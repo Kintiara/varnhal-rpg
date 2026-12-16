@@ -19,7 +19,7 @@ const approval=document.getElementById('lvApproval');if(approval)approval.onchan
 const hpEl=document.getElementById('lvHP');if(hpEl)hpEl.onchange=e=>{hpMode=e.target.value;render()};
 const subEl=document.getElementById('lvSubclass');if(subEl)subEl.onchange=e=>{sub=e.target.value;render()};
 app.querySelectorAll('[data-asi]').forEach(e=>e.onchange=()=>{picks[Number(e.dataset.asi)]=Number(e.value);render()});
-const advance=document.getElementById('lvAdvance');if(advance)advance.onclick=()=>{const oldHP=hp(c),a=P.advance(c,plan,die,species,roll);if(!a.ok){msg='Gelişim koşulları karşılanmadı.';render();return}msg='Seviye '+a.level+'! Azami SP '+signed(hp(c)-oldHP)+'.';approved=false;sub='';picks=[-1,-1];persist();render()};
+const advance=document.getElementById('lvAdvance');if(advance)advance.onclick=async()=>{const oldHP=hp(c);let value=null;if(plan.hpMode==='roll'){const v=await GameDice.batch(die,1,'Seviye '+n+' · Can puanı');if(!v)return;value=v[0]}const a=P.advance(c,plan,die,species,()=>value);if(!a.ok){msg='Gelişim koşulları karşılanmadı.';render();return}msg='Seviye '+a.level+'! Azami SP '+signed(hp(c)-oldHP)+'.';approved=false;sub='';picks=[-1,-1];persist();render()};
 }
 render();
 }
