@@ -59,7 +59,7 @@ document.getElementById('eqFilter').onchange=e=>{shopFilter=e.target.value;rende
 document.getElementById('eqQty').oninput=e=>{qty=Math.max(1,Math.min(100,Math.trunc(Number(e.target.value)||1)));document.getElementById('eqPrice').textContent=money(Equipment.item(shopId).price*qty)};
 document.getElementById('eqTarget').onchange=e=>{ac=Number(e.target.value)};
 on('eqBuy',()=>{if(Equipment.buy(inv,shopId,qty)){status=(qty*(Equipment.item(shopId).bundle||1))+' × '+name(shopId)+' satın alındı.';persist()}else status='Yetersiz altın veya geçersiz adet.';render()});
-on('eqAttack',()=>{if(!a)return;const rolls=a.disadv?[roll(20),roll(20)]:[roll(20)],d=Math.min(...rolls),total=d+a.bonus,critical=d>=Subclasses.crit(c),hit=critical||d!==1&&total>=ac;let t=`Z20 ${rolls.join(' / ')} ${signed(a.bonus)} = ${total} / ZS ${ac} → ${hit?'İsabet':'Iska'}`;if(hit){let dice=Array.from({length:a.count*(critical?2:1)},()=>roll(a.die));if(a.great)dice=dice.map(x=>Math.max(3,x));let damage=Math.max(0,(a.count?dice.reduce((s,n)=>s+n,0):1)+a.ability);t+=` · ${critical?'Kritik! ':''}Hasar: ${a.count?dice.join(' + '):'1'} ${signed(a.ability)} = ${damage} ${a.type}`}attackLog=t;render()});
+on('eqAttack',async()=>{if(!a)return;const out=await GameDice.attack(c,a,ac,{crit:Subclasses.crit(c)},a.name);if(!out)return;attackLog='Z20 '+out.attackRolls.join(' / ')+' '+signed(a.bonus)+' = '+out.total+' / ZS '+ac+' → '+(out.hit?(out.critical?'Kritik! ':'İsabet · ')+out.damage+' '+a.type+' hasar':'Iska')+(out.damageRolls.length?' · Hasar zarları: '+out.damageRolls.join(', '):'');render()});
 }
 function doEquip(id,slot){if(Equipment.equip(c,inv,id,slot)){status='Kuşanma güncellendi.';persist()}else status='Bu eşya bu yuvaya yerleştirilemez.';render()}
 render()
