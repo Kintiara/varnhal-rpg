@@ -1,0 +1,8 @@
+import './lib/zar3d.js';
+const $=id=>document.getElementById(id), engine=window.Zar3D;
+engine.init($('tray'));
+$('status').textContent=engine.ok?'Fizik motoru hazır.':'WebGL başlatılamadı; donanım hızlandırmalı tarayıcıda deneyin.';
+$('throw').disabled=!engine.ok;
+let busy=false, history=[];
+$('drop').onchange=()=>{if($('drop').checked){$('die').value='6';$('count').value='4'}$('die').disabled=$('drop').checked;$('count').disabled=$('drop').checked};
+$('throw').onclick=async()=>{if(busy||!engine.ok)return;busy=true;for(const el of document.querySelectorAll('button,select,input'))el.disabled=true;const f=+$('die').value,n=+$('count').value,drop=$('drop').checked;engine.setTheme($('skin').value);$('result').textContent='Zarlar yuvarlanıyor…';$('status').textContent='Fizik hesaplanıyor';try{const specs=Array.from({length:n},()=>f===100?[{f:'t'},{f:'u'}]:[{f}]).flat(), values=await engine.roll(specs);const r=f===100?Array.from({length:n},(_,i)=>values[2*i]+values[2*i+1]||100):values;let total=r.reduce((a,b)=>a+b,0),excluded='';if(drop){const i=r.indexOf(Math.min(...r));total-=r[i];engine.mark(i,'drop');excluded=' · Çıkarılan: '+r[i]}if(f===20&&n===1){if(r[0]===20)engine.mark(0,'crit');if(r[0]===1)engine.mark(0,'fail')}$('result').textContent=r.join(' + ')+'  →  '+total+excluded;history.unshift(`${n}Z${f}: ${r.join(', ')} → ${total}${excluded}`);$('log').textContent=history.slice(0,8).join('\n');$('status').textContent='Zarlar durdu.'}catch(e){$('result').textContent='Geçerli yüz okunamadı.';$('status').textContent='Zar eğik kaldı veya fizik zaman aşımına uğradı; yeniden at.';console.warn(e)}finally{busy=false;for(const el of document.querySelectorAll('button,select,input'))el.disabled=false;$('drop').onchange()}};
