@@ -7,7 +7,7 @@ function resources(c){const l=L(c),cha=Math.max(1,M(c.scores[5])),wis=Math.max(1
 switch(c.class){
 case 'Barbarian':a('rage','Öfke',at(l,[[1,2],[3,3],[6,4],[12,5],[17,6]]),1);break;
 case 'Bard':a('inspiration','Ozan ilhamı',cha,l>=5?'all':0);break;
-case 'Cleric':a('channel','İlahi kanal',l>=2?(l>=6?3:2):0,1);a('intervention','İlahi müdahale',l>=10?1:0);break;
+case 'Cleric':a('channel','İlahi kanal',l>=2?(l>=18?4:l>=6?3:2):0,1);a('intervention','İlahi müdahale',l>=10?1:0);break;
 case 'Druid':a('shape','Vahşi şekil',l>=2?(l>=17?4:l>=6?3:2):0,1);if(sub(c,'Circle of the Land',6))a('recovery','Doğal yenilenme',1);break;
 case 'Fighter':a('wind','İkinci nefes',l>=10?4:l>=4?3:2,1);a('surge','Eylem patlaması',l>=2?(l>=17?2:1):0,'all');a('indomitable','Yenilmez irade',l>=9?(l>=17?3:l>=13?2:1):0);break;
 case 'Monk':a('focus','Odak puanı',l>=2?l:0,'all');a('metabolism','Olağanüstü metabolizma',l>=2?1:0);if(sub(c,'Warrior of the Open Hand',6))a('wholeness','Beden bütünlüğü',wis);break;
