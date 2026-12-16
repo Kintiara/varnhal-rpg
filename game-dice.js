@@ -18,5 +18,12 @@ const GameDice=(()=>{
  function request(specs,title='Zar atışı'){const g=groups(specs);if(!valid(g)||pending)return Promise.resolve(null);build();result.replaceChildren();status.textContent=format(g)+' · Atışa hazır';host.style.visibility='visible';retry.onclick=()=>throwPhysical();retry.textContent='Fiziksel zar at';close.textContent='İptal';lock(false);dialog.querySelector('#gdTitle').textContent=title+' · '+format(g);return new Promise(resolve=>{pending={resolve,specs:g};dialog.showModal();requestAnimationFrame(()=>throwPhysical())})}
  const batch=(f,n,title)=>request([{f,n}],title);
  const lastMode=()=>mode;
- return {request,batch,valid,unpack,lastMode};
+ async function attack(c,a,ac,opt={},title='Silah saldırısı'){
+ const n=opt.adv||a.disadv?2:1,v=await batch(20,n,title+' · İsabet');if(!v)return null;
+ const d=opt.adv&&!a.disadv?Math.max(...v):a.disadv&&!opt.adv?Math.min(...v):v[0],critical=d>=(opt.crit||20),hit=critical||d!==1&&d+a.bonus>=ac,groups=[];
+ if(hit){const mult=critical?2:1;if(a.count)groups.push({f:a.die,n:a.count*mult});if(opt.sneak)groups.push({f:6,n:ClassActions.sneak(c)*mult});if(opt.frenzy&&opt.rage&&opt.strength)groups.push({f:6,n:ClassActions.rageBonus(c)*mult});}
+ const damage=groups.length?await request(groups,title+' · Hasar'):[];if(damage===null)return null;
+ const queue=[...v,...damage];const outcome=ClassActions.attack(c,a,ac,opt,()=>queue.shift());if(queue.length)throw Error('Zar planı uyuşmadı');return {...outcome,attackRolls:v,damageRolls:damage};
+ }
+ return {request,batch,valid,unpack,lastMode,attack};
 })();
