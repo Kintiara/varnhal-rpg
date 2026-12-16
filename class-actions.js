@@ -28,7 +28,14 @@ function spend(c,s,id,n=1){if(!Number.isInteger(n)||n<1||remaining(c,s,id)<n)ret
 function rest(c,s,maxHP,long){for(const r of resources(c)){s.spent[r.id]=long||r.short==='all'?0:Math.max(0,(s.spent[r.id]||0)-r.short)}if(long){s.hp=maxHP;s.temp=0;s.hitDiceSpent=0;s.restDiceOpen=false}return s}
 function heal(s,maxHP,n){if(!Number.isInteger(n)||n<0)return 0;const gain=Math.min(n,maxHP-s.hp);s.hp+=gain;return gain}
 function damage(s,n,resist=false){if(!Number.isInteger(n)||n<0)return 0;if(resist)n=Math.floor(n/2);const t=Math.min(s.temp,n);s.temp-=t;const lost=Math.min(s.hp,n-t);s.hp-=lost;return lost}
-function hitDie(c,s,maxHP,die,rng){if(s.hp<=0||s.hp>=maxHP||s.hitDiceSpent>=L(c)||![6,8,10,12].includes(die))return null;const r=rng(die);if(!Number.isInteger(r)||r<1||r>die)return null;s.hitDiceSpent++;const modifier=M(c.scores[2]),total=Math.max(1,r+modifier);return {roll:r,modifier,total,heal:heal(s,maxHP,total)}}
+function hitDice(c,s,maxHP,die,count,rng){
+if(s.hp<=0||s.hp>=maxHP||!Number.isInteger(count)||count<1||count>L(c)-s.hitDiceSpent||![6,8,10,12].includes(die))return null;
+const rolls=Array.from({length:count},()=>rng(die));
+if(!rolls.every(r=>Number.isInteger(r)&&r>=1&&r<=die))return null;
+const modifier=M(c.scores[2]),perDie=rolls.map(r=>Math.max(1,r+modifier)),total=perDie.reduce((a,b)=>a+b,0);
+s.hitDiceSpent+=count;return {rolls,modifier,perDie,total,heal:heal(s,maxHP,total),count};
+}
+function hitDie(c,s,maxHP,die,rng){const a=hitDice(c,s,maxHP,die,1,rng);return a?{roll:a.rolls[0],modifier:a.modifier,total:a.total,heal:a.heal}:null}
 function secondWind(c,s,maxHP,rng){if(c.class!=='Fighter'||s.hp===0||s.hp>=maxHP||remaining(c,s,'wind')<1)return null;const r=rng(10);if(r<1||r>10||!Number.isInteger(r))return null;spend(c,s,'wind');return {roll:r,heal:heal(s,maxHP,r+L(c))}}
 function layHands(c,s,maxHP,n){if(c.class!=='Paladin'||s.hp===0||s.hp>=maxHP||!Number.isInteger(n)||n<1||n>maxHP-s.hp||!spend(c,s,'hands',n))return null;return heal(s,maxHP,n)}
 function preserve(c,s,maxHP){if(!sub(c,'Life Domain')||s.hp>=Math.floor(maxHP/2)||!spend(c,s,'channel'))return null;return heal(s,maxHP,Math.min(5*L(c),Math.floor(maxHP/2)-s.hp))}
@@ -36,5 +43,5 @@ function wholeness(c,s,maxHP,rng){if(!sub(c,'Warrior of the Open Hand',6)||s.hp=
 function attack(c,a,ac,opt,rng){const first=rng(20),second=opt.adv||a.disadv?rng(20):first,d=opt.adv&&!a.disadv?Math.max(first,second):a.disadv&&!opt.adv?Math.min(first,second):first,critical=d>=(opt.crit||20),total=d+a.bonus,hit=critical||d!==1&&total>=ac;
 const sum=(n,s)=>Array.from({length:n},()=>rng(s)).reduce((t,x)=>t+x,0);
 let raw=0,extra=0;if(hit){let ds=Array.from({length:a.count*(critical?2:1)},()=>rng(a.die));if(a.great)ds=ds.map(x=>Math.max(3,x));raw=a.count?ds.reduce((t,x)=>t+x,0):1; if(opt.sneak)extra+=sum(sneak(c)*(critical?2:1),6);if(opt.rage&&opt.strength)extra+=rageBonus(c);if(opt.frenzy&&opt.rage&&opt.strength)extra+=sum(rageBonus(c)*(critical?2:1),6);raw=Math.max(0,raw+a.ability+extra)}return {d,total,hit,critical,damage:raw,extra}}
-return {resources,state,remaining,spend,rest,heal,damage,hitDie,secondWind,layHands,preserve,wholeness,attacks,attack,rageBonus,arts,inspiration,sneak,sub};
+return {resources,state,remaining,spend,rest,heal,damage,hitDice,hitDie,secondWind,layHands,preserve,wholeness,attacks,attack,rageBonus,arts,inspiration,sneak,sub};
 })();
