@@ -46,6 +46,7 @@ const spellRows={
 'Draconic Sorcery':[[3,'Alter Self','Chromatic Orb','Command','Dragon’s Breath'],[5,'Fear','Fly'],[7,'Arcane Eye','Charm Monster'],[9,'Legend Lore','Summon Dragon']],
 'Fiend Patron':[[3,'Burning Hands','Command','Scorching Ray','Suggestion'],[5,'Fireball','Stinking Cloud'],[7,'Fire Shield','Wall of Fire'],[9,'Geas','Insect Plague']]
 };
-const spells=c=>has(c,c.progression?.subclass)?(spellRows[c.progression.subclass]||[]).filter(row=>row[0]<=level(c)).flatMap(row=>row.slice(1)):[];
+const landRows={arid:[[3,'Blur','Burning Hands','Fire Bolt'],[5,'Fireball'],[7,'Blight'],[9,'Wall of Stone']],polar:[[3,'Fog Cloud','Hold Person','Ray of Frost'],[5,'Sleet Storm'],[7,'Ice Storm'],[9,'Cone of Cold']],temperate:[[3,'Misty Step','Shocking Grasp','Sleep'],[5,'Lightning Bolt'],[7,'Freedom of Movement'],[9,'Tree Stride']],tropical:[[3,'Acid Splash','Ray of Sickness','Web'],[5,'Stinking Cloud'],[7,'Polymorph'],[9,'Insect Plague']]};
+const spells=c=>has(c,c.progression?.subclass)?(has(c,'Circle of the Land')?landRows[c.progression?.subclassData?.land]||[]:spellRows[c.progression.subclass]||[]).filter(row=>row[0]<=level(c)).flatMap(row=>row.slice(1)):[];
 return {list,find,current,level,has,hpBonus,crit,skillList,unlocked,spells,options:cl=>list.filter(x=>x.cl===cl)};
 })();
