@@ -1,7 +1,7 @@
 import './lib/zar3d.js';
 const $=id=>document.getElementById(id), engine=window.Zar3D;
 engine.init($('tray'));
-$('status').textContent=engine.ok?'Fizik motoru hazır.':'WebGL başlatılamadı; donanım hızlandırmalı tarayıcıda deneyin.';
+$('status').textContent=engine.ok?'Fizik motoru hazır · '+engine.renderer:'Fizik motoru başlatılamadı: '+engine.error;
 $('throw').disabled=!engine.ok;
 let busy=false, history=[];
 $('drop').onchange=()=>{if($('drop').checked){$('die').value='6';$('count').value='4'}$('die').disabled=$('drop').checked;$('count').disabled=$('drop').checked};
