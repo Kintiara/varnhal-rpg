@@ -7,14 +7,14 @@ const buildLevelFeatures=function buildLevelFeatures(M,B,S,data){
  const unlocked=(c)=>{const levels=M.read(c);return data.filter(f=>levels[f.cl]?.subclass===f.sub&&levels[f.cl].level>=f.level)};
  const status=f=>f.rule[0]==='linked'?'linked':f.rule[0]==='manual'?'manual':'new';
  const features=c=>unlocked(c).filter(f=>active.has(f.rule[0])||passive.has(f.rule[0]));
- const permitted=(c,f)=>f.cl!=='Paladin'||typeof OathRules==='undefined'||OathRules.read(c)?.status!=='broken';
+ const permitted=(c,f)=>f.cl!=='Paladin'||f.rule[0]!=='restore'||f.rule[1]!=='channel'||typeof OathRules==='undefined'||OathRules.channelAllowed(c);
  const rows=c=>features(c).filter(f=>permitted(c,f));
  function state(c,old){const out={};for(const f of features(c)){const o=old?.[f.id]||{};out[f.id]={used:o.used===true,turn:o.turn===true,guard:Number.isInteger(o.guard)?Math.max(0,Math.min(30,o.guard)):0,turns:o.turns===1||o.turns===2?o.turns:0,element:types.includes(o.element)?o.element:''}}return out}
  function resource(c,s,key){return B.resources(c).find(r=>r.key===key)}
  const cadence=f=>f.rule.at(-1)==='s'?'short':'long';
  const stats=(c,f)=>({level:M.classLevel(c,f.cl),mod:mod(c.scores[ability[f.cl]]),dc:8+M.proficiency(c)+mod(c.scores[ability[f.cl]])});
  function can(c,s,t,id,ctx={}){const f=rows(c).find(x=>x.id===id),p=t[id];if(!f||!p||!active.has(f.rule[0])||s.hp<=0)return false;const [k,a,b]=f.rule;
- if(k==='choiceResist')return s.restOpen&&ctx.approved===true&&!p.element&&types.includes(ctx.element);
+ if(k==='choiceResist')return ctx.approved===true&&!p.element&&types.includes(ctx.element);
  if(k==='check')return ctx.approved===true&&Number.isInteger(ctx.checkBonus)&&Number.isInteger(ctx.checkDC);
  if(k==='healres')return s.bonus&&s.hp<ctx.maxHP&&B.left(c,s,f.cl+':'+f.rule[3])>0;
  if(p.used)return false;
