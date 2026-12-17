@@ -57,16 +57,16 @@ const Multiclass=(function buildMulticlass(){
   }
   const classLevel=(c,k)=>read(c)[k]?.level||0;
   function casting(c){
-    let effective=0,pact={level:0,count:0},knownMax={};
+    let effective=0,pact={level:0,count:0},knownMax={},casters=0,soloThird=null;
     for(const [k,v] of Object.entries(read(c))){
-      let n=0;const type=rules[k].caster,l=v.level;
+      let n=0;const type=rules[k].caster,l=v.level;const third=(k==='Fighter'&&v.subclass==='Eldritch Knight'||k==='Rogue'&&v.subclass==='Arcane Trickster')&&l>=3;
       if(type==='full')n=l;
       else if(type==='half')n=Math.ceil(l/2);
-      else if((k==='Fighter'&&v.subclass==='Eldritch Knight'||k==='Rogue'&&v.subclass==='Arcane Trickster')&&l>=3)n=Math.floor(l/3);
+      else if(third)n=Math.floor(l/3);
       if(type==='pact'){pact={level:Math.min(5,Math.ceil(l/2)),count:l>=17?4:l>=11?3:l>=2?2:1};knownMax[k]=pact.level}
-      else if(n){effective+=n;knownMax[k]=slots[n].length}
+      else if(n){effective+=n;casters++;if(third){soloThird=l===3?[2]:l<7?[3]:l<10?[4,2]:l<13?[4,3]:l<16?[4,3,2]:l<19?[4,3,3]:[4,3,3,1];knownMax[k]=soloThird.length}else knownMax[k]=slots[n].length}
     }
-    return {effective,regular:Array.from({length:9},(_,i)=>slots[effective][i]||0),pact,knownMax};
+    return {effective,regular:Array.from({length:9},(_,i)=>(casters===1&&soloThird?soloThird:slots[effective])[i]||0),pact,knownMax};
   }
   function attacks(c){return Math.max(1,...Object.entries(read(c)).map(([k,v])=>k==='Fighter'?(v.level>=20?4:v.level>=11?3:v.level>=5?2:1):['Barbarian','Monk','Paladin','Ranger'].includes(k)&&v.level>=5?2:1))}
   function hitDice(c){const counts={};for(const [k,v] of Object.entries(read(c))){const d=rules[k].die;counts[d]=(counts[d]||0)+v.level}return counts}
