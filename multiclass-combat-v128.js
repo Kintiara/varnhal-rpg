@@ -29,7 +29,25 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
  function hands(c,s,max,n){if(s.hp===0||!s.bonus||!Number.isInteger(n)||n<1||n>max-s.hp||!spend(c,s,'Paladin:hands',n))return null;s.bonus=false;return heal(s,max,n)}
  function next(s){s.round=Math.min(9999,s.round+1);s.action=true;s.bonus=true;s.extra=0;s.attackLeft=0;s.surged=false;s.restOpen=false}
  function expire(list){return list.flatMap(e=>e.turns===1?[]:[e.turns>1?{...e,turns:e.turns-1}:e])}
- return {views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire};
+ const features=[
+ {id:'dawn-flare',sub:'v-dawn',cl:'Cleric',level:2,name:'Şafak Parıltısı',resource:'Cleric:channel',save:4,die:6,type:'Işınım',effect:'Aydınlatılmış',note:'Bir sonraki hedef turuna kadar saldırılara avantaj.'},
+ {id:'thunder-echo',sub:'v-thunder',cl:'Cleric',level:2,name:'Çan Yankısı',resource:'Cleric:channel',save:2,die:8,type:'Gök gürültüsü',effect:'İtildi',note:'Başarısız kurtulma: 10 ft itme; konumu ZE yönetir.'},
+ {id:'root-snare',sub:'v-root',cl:'Cleric',level:2,name:'Kök Kapanı',resource:'Cleric:channel',save:0,die:4,type:'Ezici',effect:'Kısıtlanmış',note:'Bir sonraki hedef turuna kadar kısıtlanmış.'}
+ ];
+ function availableFeatures(c){return features.flatMap(f=>{const v=view(c,f.cl);return v&&v.level>=f.level&&v.progression.subclass===f.sub?[{...f,count:v.level>=17?4:v.level>=8?3:v.level>=6?2:1,dc:8+M.proficiency(c)+Math.floor((c.scores[4]-10)/2)}]:[]})}
+ async function invoke(c,s,id,saveBonus,roll){
+  const f=availableFeatures(c).find(x=>x.id===id);
+  if(!f||s.hp===0||s.target.hp===0||(!s.action&&!s.extra)||left(c,s,f.resource)<1||!Number.isInteger(saveBonus))return null;
+  const check=await roll(20,1,f.name+' · Kurtulma');
+  if(!Array.isArray(check)||check.length!==1||!Number.isInteger(check[0])||check[0]<1||check[0]>20)return null;
+  const failed=check[0]+saveBonus<f.dc;
+  let damage=0;
+  if(failed){const dice=await roll(f.die,f.count,f.name+' · Hasar');if(!Array.isArray(dice)||dice.length!==f.count||dice.some(x=>!Number.isInteger(x)||x<1||x>f.die))return null;damage=dice.reduce((n,v)=>n+v,0)}
+  if(!spend(c,s,f.resource)||!useAction(s))return null;
+  if(failed){s.target.hp=Math.max(0,s.target.hp-damage);s.target.effects=S.add(s.target.effects,{label:f.effect,spell:f.id,note:f.note,conc:false,repeat:false,repeatSave:null,dc:f.dc,source:'self',turns:1})}
+  return {failed,damage,roll:check[0],dc:f.dc,name:f.name};
+ }
+ return {views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,invoke};
 };
 const MixedCombat=typeof Multiclass!=='undefined'?buildMixedCombat(Multiclass,ClassActions,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildMixedCombat;
