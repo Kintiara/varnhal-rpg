@@ -55,3 +55,12 @@ function openMixedCombat(c,example=false,back){
  });
  }render();
 }
+
+function wizardExample(){
+ let selected='v-ward',level=5;
+ function render(){const options=VarnhalSubclassCatalog.filter(x=>x.cl==='Wizard');
+ app.innerHTML='<div class="eyebrow">Dev.12.11 · Büyücü deneme alanı</div><h2>Dokuz uzmanlığı dene</h2><p>Bu örnek gerçek karakterlerini değiştirmez.</p><section class="panel"><label>Uzmanlık<select id="wDemoSub">'+selectOptions(options.map(x=>[x.id,x.name]),selected)+'</select></label><label>Büyücü seviyesi<select id="wDemoLevel">'+selectOptions([2,3,5,6,10,14,20].map(n=>[n,n]),level)+'</select></label><button class="primary" id="wDemoPlay">Savaş atölyesini aç</button><button id="wDemoHome">Ana menü</button></section>';
+ document.getElementById('wDemoSub').onchange=e=>selected=e.target.value;document.getElementById('wDemoLevel').onchange=e=>level=Number(e.target.value);
+ on('wDemoHome',home);on('wDemoPlay',()=>{const c={name:'Örnek Büyücü',class:'Wizard',level,scores:[10,14,14,18,12,10],species:'İnsan',background:'Bilge',progression:{subclass:selected},spellChoices:{can:['Fire Bolt','Ray of Frost','Chill Touch'],prepared:['Magic Missile','Burning Hands','Ray of Sickness','Scorching Ray','Fireball']},actionState:{hp:15}};openMixedCombat(c,true,render)});
+ }render();
+}
