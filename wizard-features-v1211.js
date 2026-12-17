@@ -17,7 +17,7 @@ const buildWizardRules=function buildWizardRules(M,S){
  const row=c=>M.read(c).Wizard;
  const int=c=>Math.floor((c.scores[3]-10)/2);
  function feature(c){const r=row(c),p=paths[r?.subclass];if(!p||r.level<(p.min||2))return null;return {...p,id:r.subclass,level:r.level,dc:8+M.proficiency(c)+int(c),max:p.kind==='passive'||p.kind==='echo'?0:p.kind==='omen'?2:p.kind==='stance'?Math.max(1,Math.min(3,M.proficiency(c))):1}}
- function state(c,old){const f=feature(c),same=old?.id===f?.id;const o=same?old:{};return {id:f?.id||'',used:clamp(o.used,f?.max||0),barrier:clamp(o.barrier,Math.max(1,2*(f?.level||0)+int(c))),omen:clamp(o.omen,4),omenTurns:clamp(o.omenTurns,2),image:clamp(o.image,2),echo:clamp(o.echo,2),resist:elements.includes(o.resist)?o.resist:'',stance:clamp(o.stance,3),distance:clamp(o.distance,999)}}
+ function state(c,old){const f=feature(c),same=!!old&&old.id===f?.id;const o=same?old:{};return {id:f?.id||'',used:clamp(o.used,f?.max||0),barrier:clamp(o.barrier,Math.max(1,2*(f?.level||0)+int(c))),omen:clamp(o.omen,4),omenTurns:clamp(o.omenTurns,2),image:clamp(o.image,2),echo:clamp(o.echo,2),resist:elements.includes(o.resist)?o.resist:'',stance:clamp(o.stance,3),distance:clamp(o.distance,999)}}
  const left=(c,w)=>Math.max(0,(feature(c)?.max||0)-w.used);
  function canUse(c,s,w,ctx={}){const f=feature(c);if(!f||s.hp<=0||f.kind==='passive')return false;
  if(f.kind==='echo')return w.echo>0&&s.bonus&&s.target.hp>0;
