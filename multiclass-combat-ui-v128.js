@@ -82,3 +82,12 @@ function fighterExample(){
  on('fDemoHome',home);on('fDemoPlay',()=>{const weapon=selected==='v-archer'?'Longbow':'Longsword',c={name:'Örnek Savaşçı',class:'Fighter',level,scores:[18,16,14,14,10,10],species:'İnsan',background:'Asker',progression:{subclass:selected},spellChoices:{can:['Fire Bolt','Ray of Frost'],prepared:['Magic Missile','Burning Hands']},actionState:{hp:20},equipment:{cp:0,items:{[weapon]:1,'Chain Mail':1},armor:'Chain Mail',weapon,shield:'',grip:selected==='v-archer'?'two':'one'}};openMixedCombat(c,true,render)});
  }render();
 }
+
+function barbarianExample(){
+ let selected='v-beast',level=5;
+ function render(){const options=VarnhalSubclassCatalog.filter(x=>x.cl==='Barbarian');
+ app.innerHTML='<div class="eyebrow">Dev.12.13 · Barbar deneme alanı</div><h2>Dört Barbar uzmanlığını dene</h2><p>Örnek karakter gerçek kayıtlarını değiştirmez.</p><section class="panel"><label>Uzmanlık<select id="rDemoSub">'+selectOptions(options.map(x=>[x.id,x.name]),selected)+'</select></label><label>Barbar seviyesi<select id="rDemoLevel">'+selectOptions([3,5,6,9,10,14,15,16,20].map(n=>[n,n]),level)+'</select></label><button class="primary" id="rDemoPlay">Savaş atölyesini aç</button><button id="rDemoHome">Ana menü</button></section>';
+ document.getElementById('rDemoSub').onchange=e=>selected=e.target.value;document.getElementById('rDemoLevel').onchange=e=>level=Number(e.target.value);
+ on('rDemoHome',home);on('rDemoPlay',()=>{const c={name:'Örnek Barbar',class:'Barbarian',level,scores:[18,14,16,10,12,10],species:'İnsan',background:'Asker',progression:{subclass:selected},actionState:{hp:20},equipment:{cp:0,items:{Greataxe:1},armor:'',weapon:'Greataxe',shield:'',grip:'two'}};openMixedCombat(c,true,render)});
+ }render();
+}
