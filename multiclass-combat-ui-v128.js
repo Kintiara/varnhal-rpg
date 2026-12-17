@@ -68,3 +68,12 @@ function wizardExample(){
  on('wDemoHome',home);on('wDemoPlay',()=>{const c={name:'Örnek Büyücü',class:'Wizard',level,scores:[10,14,14,18,12,10],species:'İnsan',background:'Bilge',progression:{subclass:selected},spellChoices:{can:['Fire Bolt','Ray of Frost','Chill Touch'],prepared:['Magic Missile','Burning Hands','Ray of Sickness','Scorching Ray','Fireball']},actionState:{hp:15}};openMixedCombat(c,true,render)});
  }render();
 }
+
+function fighterExample(){
+ let selected='v-tactician',level=7;
+ function render(){const options=VarnhalSubclassCatalog.filter(x=>x.cl==='Fighter');
+ app.innerHTML='<div class="eyebrow">Dev.12.12 · Savaşçı deneme alanı</div><h2>Dört uzmanlığı dene</h2><p>Örnek karakter gerçek kayıtlarını değiştirmez.</p><section class="panel"><label>Uzmanlık<select id="fDemoSub">'+selectOptions(options.map(x=>[x.id,x.name]),selected)+'</select></label><label>Savaşçı seviyesi<select id="fDemoLevel">'+selectOptions([3,5,7,10,15,18,20].map(n=>[n,n]),level)+'</select></label><button class="primary" id="fDemoPlay">Savaş atölyesini aç</button><button id="fDemoHome">Ana menü</button></section>';
+ document.getElementById('fDemoSub').onchange=e=>selected=e.target.value;document.getElementById('fDemoLevel').onchange=e=>level=Number(e.target.value);
+ on('fDemoHome',home);on('fDemoPlay',()=>{const weapon=selected==='v-archer'?'Longbow':'Longsword',c={name:'Örnek Savaşçı',class:'Fighter',level,scores:[18,16,14,14,10,10],species:'İnsan',background:'Asker',progression:{subclass:selected},spellChoices:{can:['Fire Bolt','Ray of Frost'],prepared:['Magic Missile','Burning Hands']},actionState:{hp:20},equipment:{cp:0,items:{[weapon]:1,'Chain Mail':1},armor:'Chain Mail',weapon,shield:'',grip:selected==='v-archer'?'two':'one'}};openMixedCombat(c,true,render)});
+ }render();
+}
