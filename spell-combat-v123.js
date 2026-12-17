@@ -1,0 +1,55 @@
+'use strict';
+// Dev.12.1 single-target spell resolution. SRD 5.2.1, CC BY 4.0.
+// https://www.dndbeyond.com/srd ; original Turkish summaries and UI icons.
+const SpellCombat=(()=>{
+const symbols={'Kör':'eye','Büyülenmiş':'heart','Sağır':'ear','Korkmuş':'fear','Yakalanmış':'chain','Etkisiz':'stop','Görünmez':'ghost','Felçli':'bolt','Taşlaşmış':'stone','Zehirlenmiş':'skull','Yere düşmüş':'fall','Kısıtlanmış':'chain','Sersemlemiş':'stars','Bilinçsiz':'moon','Hız azaldı':'slow','Saldırı dezavantajı':'sword','İyileşme engeli':'heartoff','Aydınlatılmış':'sun','Saldırı avantajı':'target','İşaretli':'target','Lanetli':'skull','İtildi':'fall','Emir altında':'voice','Kutsanmış':'sun','İnanç kalkanı':'shield','Büyü zırhı':'shield','Agathys zırhı':'shield','Kalkan':'shield','Uzun adım':'slow'};
+const paths={eye:'M2 12Q12 2 22 12Q12 22 2 12 M3 3L21 21',heart:'M12 21L3 12Q0 4 7 4Q11 4 12 8Q13 4 17 4Q24 4 21 12Z',ear:'M7 16V8a5 5 0 0 1 10 0v3q0 3-4 5l-2 4H8 M3 3L21 21',fear:'M4 20L12 3L20 20Z M12 9v5 M12 17h.1',chain:'M9 7l3-3a4 4 0 0 1 6 6l-3 3 M15 17l-3 3a4 4 0 0 1-6-6l3-3 M9 15l6-6',stop:'M8 4h8l4 4v8l-4 4H8l-4-4V8Z M9 9v6 M15 9v6',ghost:'M5 20V9a7 7 0 0 1 14 0v11l-4-3-3 3-3-3Z M9 10h.1 M15 10h.1',bolt:'M13 2L4 13h7l-1 9 10-13h-7Z',stone:'M4 17L6 7l8-4 6 7-3 10H8Z M6 7l8 6 6-3',skull:'M6 17Q2 14 3 8Q4 3 12 3Q20 3 21 8Q22 14 18 17v4H6Z M8 10h.1 M16 10h.1 M10 17v4 M14 17v4',fall:'M3 20h18 M7 15l5-4 6 3 M12 11l-4-5 M15 7h.1',stars:'M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z M20 17v5 M17.5 19.5h5',moon:'M19 17A9 9 0 0 1 8 4a9 9 0 1 0 11 13Z',slow:'M3 6h18 M5 11h12 M8 16h6 M11 21h2',sword:'M4 20l5-5 M7 13l4 4 M10 14L20 4l-1 7-7 7 M3 3l18 18',heartoff:'M12 21L3 12Q0 4 7 4Q11 4 12 8Q13 4 17 4Q24 4 21 12Z M3 3l18 18',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2',target:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',voice:'M3 9h4l5-5v16l-5-5H3Z M16 8q6 4 0 8',shield:'M12 2l9 4v6q0 6-9 10Q3 18 3 12V6Z'};
+function icon(label){const p=paths[symbols[label]]||paths.target;return '<svg class="condition-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>'}
+const rules={
+ 'Ray of Frost':{effect:'Hız azaldı',note:'−10 ft; büyücünün sonraki turunun başlangıcına kadar',turns:1},
+ 'Vicious Mockery':{effect:'Saldırı dezavantajı',note:'Sonraki saldırı; hedefin sonraki turunun sonuna kadar',turns:1},
+ 'Chill Touch':{effect:'İyileşme engeli',note:'Büyücünün sonraki turunun sonuna kadar',turns:1},
+ 'Guiding Bolt':{effect:'Saldırı avantajı',note:'Hedefe sonraki saldırı; büyücünün sonraki turunun sonuna kadar',turns:1},
+ 'Entangle':{save:0,effect:'Kısıtlanmış',note:'Konsantrasyon; kurtulma eylemi ZE onaylı',conc:true},
+ 'Faerie Fire':{save:1,effect:'Aydınlatılmış',note:'Görünmezlik yararı yok; görünür hedefe saldırı avantajı',conc:true},
+ 'Sleep':{save:4,effect:'Etkisiz',note:'İlk başarısız kurtulma; hedefin sonraki turunun sonunda tekrar kurtulma',conc:true,repeat:true},
+ 'Charm Person':{save:4,effect:'Büyülenmiş',note:'1 saat; uygun insansı hedef ve savaşta avantaj ZE kontrolünde'},
+ 'Animal Friendship':{save:4,effect:'Büyülenmiş',note:'24 saat; uygun hayvan'},
+ 'Command':{save:4,effect:'Emir altında',note:'Sonraki tur; emir ZE tarafından uygulanır',turns:1},
+ 'Thunderwave':{effect:'İtildi',note:'10 ft; konum ZE tarafından değiştirilir',turns:1},
+ 'Hunter’s Mark':{effect:'İşaretli',note:'Konsantrasyon; sonraki isabetlerde ek hasar',conc:true},
+ 'Hex':{effect:'Lanetli',note:'Konsantrasyon; seçilen kabiliyet kontrolü ve ek hasar ZE takibinde',conc:true},
+ 'Bless':{effect:'Kutsanmış',note:'Saldırı ve kurtulmalara Z4; konsantrasyon',conc:true,benefit:true},
+ 'Shield of Faith':{effect:'İnanç kalkanı',note:'+2 ZS; konsantrasyon',conc:true,benefit:true},
+ 'Mage Armor':{effect:'Büyü zırhı',note:'8 saat; zırhsız hedef için 13 + Çeviklik',benefit:true},
+ 'Shield':{effect:'Kalkan',note:'+5 ZS; reaksiyon koşulu ZE onaylı',turns:1,benefit:true},
+ 'Longstrider':{effect:'Uzun adım',note:'+10 ft; 1 saat',benefit:true},
+ 'Armor of Agathys':{effect:'Agathys zırhı',note:'Geçici SP ve karşı hasar takibi',benefit:true,temp:true}
+};
+const scalable={'Magic Missile':1,'Cure Wounds':2,'Healing Word':2,'Guiding Bolt':1,'Thunderwave':1,'Burning Hands':1,'Dissonant Whispers':1};
+const bounded=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,Math.trunc(v))):d;
+function effects(v){return Array.isArray(v)?v.filter(e=>e&&Object.hasOwn(symbols,e.label)&&typeof e.spell==='string').slice(0,40).map(e=>({label:e.label,spell:e.spell,note:String(e.note||'').slice(0,180),conc:e.conc===true,repeat:e.repeat===true,repeatSave:Number.isInteger(e.repeatSave)?e.repeatSave:null,dc:bounded(e.dc,1,40,13),source:e.source==='self'?'self':'enemy',turns:bounded(e.turns,0,10,0)})):[]}
+function target(old){return {hp:bounded(old?.hp,0,30,30),effects:effects(old?.effects)}}
+function add(list,e){return [...list.filter(v=>v.spell!==e.spell||v.source!==e.source),e]}
+function clearConc(list){return list.filter(e=>!(e.conc&&e.source==='self'))}
+function hostile(s){return !!(s.attack||s.save!==undefined||s.auto||rules[s.id]?.save!==undefined||rules[s.id]&&!rules[s.id].benefit||s.condition&&!s.benefit)}
+async function resolve(s,ctx,roll){
+ const rule=rules[s.id]||{},r={damage:0,parts:[],heal:0,temp:0,effect:null,logs:[],manual:false,cleanse:s.cleanse||[]};let success=true,crit=false;
+ if(s.id==='Produce Flame'||s.id==='Divine Smite'){r.manual=true;return r}
+ const save=s.save??rule.save,slot=Math.max(s.level,ctx.slot||0),extra=Math.max(0,slot-s.level),scale=s.level===0?1+Number(ctx.level>=5)+Number(ctx.level>=11)+Number(ctx.level>=17):1;
+ const dice=s.dice?[s.dice[0]*(s.id==='Eldritch Blast'?1:scale)+(s.up??scalable[s.id]??0)*extra,s.dice[1]]:null;
+ async function take(f,n,label){const v=await roll(f,n,s.tr+' · '+label);if(v===null||!Array.isArray(v)||v.length!==n||v.some(x=>!Number.isInteger(x)||x<1||x>f))throw Error('cancel');r.logs.push(label+' ['+v.join(', ')+']');return v}
+ const sum=async(n,f,label)=>(await take(f,n,label)).reduce((a,b)=>a+b,0);
+ try{
+ if(s.attack){const shots=s.id==='Eldritch Blast'?scale:(s.rays||1)+(s.raysUp||0)*extra;success=false;for(let i=0;i<shots;i++){const aa=!!ctx.attackAdv,ad=!!ctx.attackDis,ar=await take(20,aa!==ad?2:1,'Büyü saldırısı'),v=aa&&!ad?Math.max(...ar):ad&&!aa?Math.min(...ar):ar[0];crit=v===20;const hit=crit||(v!==1&&v+ctx.attack>=ctx.ac);r.logs.push('İsabet '+(v+ctx.attack)+' / ZS '+ctx.ac+' · '+(hit?(crit?'Kritik':'İsabet'):'Iska'));if(hit){success=true;if(dice)r.damage+=await sum(dice[0]*(crit?2:1),dice[1],'Hasar')}}}
+ else if(save!==undefined){const automatic=ctx.autoStrDexFail&&[0,1].includes(save);let v=0,bonus=ctx.saves[save]??0;if(!automatic){const a=await take(20,ctx.dexSaveDis&&save===1?2:1,'Hedef '+['KUV','ÇEV','DAY','ZEK','BİL','KAR'][save]+' kurtulması');v=Math.min(...a)}success=automatic||v+bonus<ctx.dc;r.logs.push(automatic?'Otomatik başarısız kurtulma':('Kurtulma '+(v+bonus)+' / ZD '+ctx.dc+' · '+(success?'Başarısız':'Başarılı')));if(dice&&(success||s.half)){const n=await sum(...dice,'Hasar')+(s.flat||0);r.damage=success?n:Math.floor(n/2);if(s.secondDice){const raw=await sum(...s.secondDice,'Ek '+s.secondDamage+' hasarı');r.parts=[{type:s.damage,value:r.damage},{type:s.secondDamage,value:success?raw:Math.floor(raw/2)}];r.damage=r.parts.reduce((a,b)=>a+b.value,0)}}}
+ else if(s.auto&&dice){r.damage=await sum(...dice,'Hasar')+(s.id==='Magic Missile'?dice[0]:(s.flat||0))}
+ else if(s.heal&&dice){const raw=ctx.maxHeal?dice[0]*dice[1]:await sum(...dice,'İyileştirme');r.heal=Math.max(0,raw+ctx.mod+(ctx.lifeBonus||0))}
+ if(s.fixedHeal)r.heal=s.fixedHeal+(s.healUp||0)*extra;if(s.fullHeal)r.heal=ctx.maxTargetHP||30;if(r.damage&&!r.parts.length)r.parts=[{type:s.damage,value:r.damage}];if(rule.temp)r.temp=5*slot;
+ if((rule.effect||s.condition)&&success)r.effect={label:rule.effect||s.condition,spell:s.id,note:rule.note||s.desc,conc:!!(rule.conc||s.conc),repeat:!!rule.repeat,repeatSave:Number.isInteger(s.repeatSave)?s.repeatSave:null,dc:ctx.dc,source:ctx.source,turns:rule.turns||0};
+ if(!s.attack&&save===undefined&&!s.auto&&!s.heal&&!rule.effect&&!s.condition&&!s.fixedHeal&&!s.fullHeal&&!s.cleanse)r.manual=true;
+ return r;
+ }catch(e){if(e.message==='cancel')return null;throw e}
+}
+return {icon,rules,effects,target,add,clearConc,hostile,resolve};
+})();
