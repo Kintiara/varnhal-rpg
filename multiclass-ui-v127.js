@@ -7,12 +7,12 @@ function installMulticlassUI(){
  const normal=c=>({...c,level:P.level(c)}), levels=c=>M.read(normal(c)), mixed=c=>Object.keys(levels(c)).length>1;
  const path=c=>Object.entries(levels(c)).map(([k,v])=>label(k)+' '+v.level).join(' / ');
  const bonus=c=>c.speciesChoices&&validSpecies(c.species,c.background,c.speciesChoices)?speciesProfile(c.species,c.speciesChoices).hp:0;
- const oldSummary=progressionUI.summary,oldSubOpen=subclassUI.open,oldRoll=rollSheet,oldLab=spellLab,oldActions=classActionUI.open;
- const primaryView=c=>({...c,level:levels(c)[c.class].level,progression:{...c.progression,subclass:levels(c)[c.class].subclass}});
+ const oldSubOpen=subclassUI.open,oldRoll=rollSheet,oldLab=spellLab,oldActions=classActionUI.open;
  const oldHPBonus=Subclasses.hpBonus;
  Subclasses.hpBonus=c=>c.progression?.classLevels?Object.entries(levels(c)).reduce((n,[k,v])=>n+(v.subclass==='Draconic Sorcery'?v.level:0),0):oldHPBonus(c);
- const oldFind=Subclasses.find;
- Subclasses.find=(cl,id)=>oldFind(cl,id)||C.find(x=>x.cl===cl&&x.id===id&&x.source==='Varnhal')&&({...C.find(x=>x.cl===cl&&x.id===id),features:[]});
+ const oldFind=Subclasses.find,oldCurrent=Subclasses.current;
+ Subclasses.find=(cl,id)=>{const row=C.find(x=>x.cl===cl&&x.id===id);return oldFind(cl,id)||(row?{...row,features:[]}:undefined)};
+ Subclasses.current=c=>oldCurrent(c)||Subclasses.find(c.class,c.progression?.subclass);
  // Existing legacy subclasses remain resolvable. The new catalog is the authoritative selection UI.
  function catalogue(){let filter='all',q='';function render(){
   const found=C.filter(x=>(filter==='all'||x.cl===filter)&&(x.name+' '+x.concept).toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr')));
@@ -20,7 +20,7 @@ function installMulticlassUI(){
   on('mcHome',home);document.getElementById('mcFilter').onchange=e=>{filter=e.target.value;render()};on('mcSearch',()=>{q=document.getElementById('mcQuery').value;render()});
  }render()}
  function dashboard(c,example=false){const v=levels(c),magic=M.casting(normal(c));
-  app.innerHTML='<div class="eyebrow">Dev.12.7 · Çoklu sınıf karakter kâğıdı</div><h2>'+esc(c.name)+'</h2><p>'+esc(path(c))+'</p><div class="actions"><button id="mcDashBack">'+(example?'Ana menü':'Karakterlerim')+'</button><button id="mcDashLevel">Karakter gelişimi</button></div><section class="panel"><div class="stats"><div class="stat"><small>Toplam seviye</small><strong>'+P.level(c)+'</strong></div><div class="stat"><small>Azami SP</small><strong>'+hp(c)+'</strong></div><div class="stat"><small>Yeterlilik</small><strong>+'+P.prof(c)+'</strong></div><div class="stat"><small>Temel saldırı adedi</small><strong>'+M.attacks(normal(c))+'</strong></div></div><p>Can zarları: '+Object.entries(M.hitDice(normal(c))).map(([d,n])=>n+'Z'+d).join(' + ')+'</p><div class="stats">'+c.scores.map((s,i)=>'<div class="stat"><small>'+abilities[i]+'</small><strong>'+s+'</strong>'+signed(mod(s))+'</div>').join('')+'</div><h3>Kurtulma atışları</h3><p>'+abilities.map((a,i)=>a+' '+signed(mod(c.scores[i])+(classes[c.class].saves.includes(i)?P.prof(c):0))).join(' · ')+'</p></section><section class="panel"><h3>Sınıf yolları ve kaynak kapasiteleri</h3>'+Object.entries(v).map(([k,r])=>{const cv={...c,class:k,level:r.level,progression:{subclass:r.subclass}};return '<div class="sub-feature"><b>'+esc(label(k)+' '+r.level+' · '+title(r.subclass))+'</b><p>'+ClassActions.resources(cv).map(x=>esc(x.name)+' '+x.max).join(' · ')+'</p><small>Öğrenilebilir en yüksek büyü derecesi: '+(magic.knownMax[k]||0)+'</small></div>'}).join('')+'</section><section class="panel"><h3>Ortak büyü hakkı kapasitesi</h3><p>'+magic.regular.map((n,i)=>n?(i+1)+'. derece: '+n:'').filter(Boolean).join(' · ')+'</p><p>Antlaşma: '+magic.pact.count+' hak · '+magic.pact.level+'. derece</p><p class="muted">Bunlar kapasitelerdir, kalan kullanım hakları değildir. Çoklu sınıf savaş, büyü tüketimi ve dinlenme henüz bu ekrana bağlanmadı. Eski tek sınıf savaş araçları hatalı kaynak tüketimini önlemek için çoklu sınıflarda açılmaz.</p></section>';
+  app.innerHTML='<div class="eyebrow">Dev.12.7 · Çoklu sınıf karakter kâğıdı</div><h2>'+esc(c.name)+'</h2><p>'+esc(path(c))+'</p><div class="actions"><button id="mcDashBack">'+(example?'Ana menü':'Karakterlerim')+'</button><button id="mcDashLevel">Karakter gelişimi</button></div><section class="panel"><div class="stats"><div class="stat"><small>Toplam seviye</small><strong>'+P.level(c)+'</strong></div><div class="stat"><small>Azami SP</small><strong>'+hp(c)+'</strong></div><div class="stat"><small>Yeterlilik</small><strong>+'+P.prof(c)+'</strong></div><div class="stat"><small>Temel saldırı adedi</small><strong>'+M.attacks(normal(c))+'</strong></div></div><p>Can zarları: '+Object.entries(M.hitDice(normal(c))).map(([d,n])=>n+'Z'+d).join(' + ')+'</p><div class="stats">'+c.scores.map((s,i)=>'<div class="stat"><small>'+abilities[i]+'</small><strong>'+s+'</strong>'+signed(mod(s))+'</div>').join('')+'</div><h3>Kurtulma atışları</h3><p>'+abilities.map((a,i)=>a+' '+signed(mod(c.scores[i])+(classes[c.class].saves.includes(i)?P.prof(c):0))).join(' · ')+'</p></section><section class="panel"><h3>Sınıf yolları ve kaynak kapasiteleri</h3>'+Object.entries(v).map(([k,r])=>{const cv={...c,class:k,level:r.level,progression:{subclass:r.subclass}};return '<div class="sub-feature"><b>'+esc(label(k)+' '+r.level+' · '+title(r.subclass))+'</b><p>'+ClassActions.resources(cv).map(x=>esc(x.name)+' '+x.max).join(' · ')+'</p><small>Öğrenilebilir en yüksek büyü derecesi: '+(magic.knownMax[k]||0)+'</small></div>'}).join('')+'</section><section class="panel"><h3>Ortak büyü hakkı kapasitesi</h3><p>'+magic.regular.map((n,i)=>n?(i+1)+'. derece: '+n:'').filter(Boolean).join(' · ')+'</p><p>Antlaşma: '+magic.pact.count+' hak · '+magic.pact.level+'. derece</p><p class="muted">Bunlar kapasitelerdir, kalan kullanım hakları değildir. İkinci sınıftan gelen ekipman ve beceri eğitimleri henüz otomatik uygulanmaz. Çoklu sınıf savaş, büyü tüketimi ve dinlenme henüz bu ekrana bağlanmadı. Eski tek sınıf savaş araçları hatalı kaynak tüketimini önlemek için çoklu sınıflarda açılmaz.</p></section>';
   on('mcDashBack',()=>example?home():library());on('mcDashLevel',()=>open(c,example));
  }
  function open(c,example=false,after=null){if(!c)return;let k=c.class,strict=c.progression?.strictMulticlass===true,approved=false,hpMode='fixed',sub='',asi=[-1,-1],msg='',busy=false;
@@ -35,7 +35,7 @@ function installMulticlassUI(){
  (plan?'<p>Toplam '+plan.total+' · '+esc(label(k))+' '+plan.next+' · Z'+plan.die+'</p><label>Can puanı<select id="mcHP">'+selectOptions([['fixed','Sabit '+(plan.die/2+1)],['roll','Z'+plan.die+' at']],hpMode)+'</select></label>'+
  (plan.subclassDue?'<label>Alt sınıf<select id="mcSub">'+selectOptions(opts(k),sub)+'</select></label><p>'+esc(C.find(r=>r.id===sub)?.concept||'')+'</p>':'')+
  (plan.asi?'<h4>Kabiliyet geliştirme (+2)</h4>'+asi.map((a,i)=>'<select data-mc-asi="'+i+'">'+selectOptions([[-1,'Kabiliyet seç'],...abilities.map((n,j)=>[j,n+' ('+c.scores[j]+')'])],a)+'</select>').join(''):'')+
- (plan.newClass?'<p class="muted">Yeni sınıf eğitimi: '+esc(plan.training.join(', ')||'Yok')+' · Savaş motoru entegrasyonu bekliyor.</p>':'')+
+ (plan.newClass?'<p class="muted">Yeni sınıf eğitimi (taslak): '+esc(plan.training.join(', ')||'Yok')+' · Savaş motoru entegrasyonu bekliyor.</p>':'')+
  '<button class="primary" id="mcAdvance" '+(ready&&!missing.length&&!busy&&(!plan.subclassDue||sub)&&(!plan.asi||P.validASI(c,asi))?'':'disabled')+'>Seviye '+plan.total+' ol</button>':'<p>Bu sınıf şu an seçilemiyor veya azami seviyedesin.</p>')+'</section><section class="panel"><h3>Gelişim geçmişi</h3><div class="log">'+(c.progression?.history||[]).slice().reverse().map(h=>esc('Seviye '+h.level+' · '+(h.class?label(h.class)+' '+h.classLevel:label(c.class))+' · SP '+signed(h.hpGain))).join('\n')+'</div><p class="muted">Özgün alt sınıfların savaş etkileri ve çoklu sınıf kaynak tüketimi henüz tamamlanmadı.</p></section>';
  on('mcBack',()=>example?home():library());on('mcSheet',()=>dashboard(c,example));on('mcCatalog',catalogue);
  document.getElementById('mcMode').onchange=e=>{P.setMode(c,e.target.value);approved=false;persist();render()};
@@ -56,13 +56,14 @@ function installMulticlassUI(){
  progressionUI.summary=c=>'<section class="species-summary"><h3>Karakter gelişimi</h3><p>'+esc(path(c))+' · Toplam '+P.level(c)+' · XP '+P.xp(c).toLocaleString('tr-TR')+' · Yeterlilik +'+P.prof(c)+'</p></section>';
  progressionUI.open=open;progressionUI.example=()=>open({name:'Çoklu sınıf denemesi',class:'Cleric',species:'İnsan',background:'Bilge',scores:[14,12,14,10,18,10],level:10,progression:{xp:85000,mode:'xp',subclass:'Life Domain',hpMax:73}},true);
  subclassUI.catalog=catalogue;
+ const oldSubSummary=subclassUI.summary;subclassUI.summary=c=>{const r=C.find(x=>x.id===c.progression?.subclass);return r?.source==='Varnhal'?'<section class="species-summary"><h3>'+esc(r.name)+'</h3><p>'+esc(r.concept)+'</p><p class="muted">Özgün mekanik taslağı; otomasyon henüz tamamlanmadı.</p></section>':oldSubSummary(c)};
  subclassUI.open=(c,example=false)=>mixed(c)||!Subclasses.current(c)||C.some(x=>x.id===c.progression?.subclass&&x.source==='Varnhal'&&x.id.startsWith('v-'))?open(c,example):oldSubOpen(c,example);
  rollSheet=(c,example=false,...args)=>mixed(c)?dashboard(c,example):oldRoll(c,example,...args);
  spellLab=c=>mixed(c)?dashboard(c):oldLab(c);
  classActionUI.open=(c,example=false)=>mixed(c)?dashboard(c,example):oldActions(c,example);
  // The old library summary calls single-class helpers; use an explicit mixed summary instead.
  const oldSheet=sheet;sheet=c=>mixed(c)?'<h3>'+esc(c.name)+'</h3>'+progressionUI.summary(c)+'<p>Azami SP '+hp(c)+' · Çoklu sınıf kâğıdını açarak sınıf dağılımını incele.</p>':oldSheet(c);
- // Existing campaign remains available, but only single-class training combat is implemented.
- const oldBegin=begin;begin=id=>{const c=db.characters.find(x=>x.id===id);if(c&&mixed(c)){dashboard(c);return}oldBegin(id)};
+ // The existing narrative campaign continues to use the shared ability scores and total proficiency.
+ // Secondary training and skill grants are not yet applied; the mixed dashboard states that limitation.
  return {open,dashboard,catalogue};
 }
