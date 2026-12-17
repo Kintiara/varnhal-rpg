@@ -528,9 +528,9 @@ const VarnhalSubclassCatalog = [
   {
     "id": "v-oathbreaker",
     "cl": "Paladin",
-    "name": "Kül Yemini",
+    "name": "Yeminbozan (Oathbreaker)",
     "source": "Varnhal",
-    "concept": "Yemin ihlali ve onay sonrası açılır; korku alanı ve gölge hizmetkârı; kefaret yolu.",
+    "concept": "Her kampanyada ZE onayıyla, en az 3 Paladin seviyesinde ve bilinçli yemin terkinde seçilebilen özgün yol; korku ve karanlık güçler. Tek ihlal otomatik dönüşüm değildir.",
     "levels": [
       1,
       3,
