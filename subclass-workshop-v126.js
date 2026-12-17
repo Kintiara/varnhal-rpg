@@ -82,7 +82,7 @@ const modAt=(c,i)=>Math.floor(((c.scores?.[i]??10)-10)/2);
 function psi(c){if(!is(c,'Psi Warrior')&&!is(c,'Soulknife'))return null;const l=c.level;return {max:l>=17?12:l>=13?10:l>=9?8:l>=5?6:4,die:l>=17?12:l>=11?10:l>=5?8:6}}
 function healing(c){return is(c,'Celestial Patron')?{max:c.level+1,per:Math.max(1,modAt(c,5))}:null}
 function wardMax(c){return is(c,'Abjurer')?Math.max(1,2*c.level+modAt(c,3)):0}
-const wardSpells=['Mage Armor','Shield','Protection from Evil and Good','Shield of Faith','Sanctuary','Lesser Restoration','Heal','Power Word Heal'];
+const wardSpells=['Mage Armor','Shield','Protection from Evil and Good','Shield of Faith','Sanctuary','Lesser Restoration','Heal','Cure Wounds','Healing Word','Mass Cure Wounds','Armor of Agathys'];
 function wardCast(c,x,id,slot){const max=wardMax(c);if(!max||!wardSpells.includes(id)||!Number.isInteger(slot)||slot<1)return false;x.ward=x.wardReady?Math.min(max,x.ward+2*slot):max;x.wardReady=true;return true}
 function absorb(c,x,raw){const n=Math.min(wardMax(c),x.ward||0,Math.max(0,raw));x.ward-=n;return raw-n}
 function state(c,old){const pool=dice(c);return {psiUsed:psi(c)?Math.max(0,Math.min(psi(c).max,Math.trunc(Number(old?.psiUsed)||0))):0,healingUsed:healing(c)?Math.max(0,Math.min(healing(c).max,Math.trunc(Number(old?.healingUsed)||0))):0,ward:Math.max(0,Math.min(wardMax(c),Math.trunc(Number(old?.ward)||0))),wardReady:!!wardMax(c)&&old?.wardReady===true,masterUsed:pool?Math.max(0,Math.min(pool.max,Math.trunc(Number(old?.masterUsed)||0))):0,portent:is(c,'Diviner')&&Array.isArray(old?.portent)?old.portent.filter(v=>Number.isInteger(v)&&v>=1&&v<=20).slice(0,c.level>=14?3:2):[],portentReady:is(c,'Diviner')&&old?.portentReady===true}}
