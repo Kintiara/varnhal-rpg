@@ -40,26 +40,26 @@ const buildRemaining=function buildRemaining(M,B,S){
  };
  const mod=x=>Math.floor((x-10)/2),clamp=(x,n)=>Number.isInteger(x)?Math.max(0,Math.min(n,x)):0;
  const rows=c=>Object.entries(M.read(c)).flatMap(([cl,r])=>(defs[cl]||[]).filter(d=>d[0]===r.subclass&&r.level>=d[2]).map(d=>({cl,id:d[0],name:d[1],min:d[2],title:d[3],kind:d[4],note:d[5],level:r.level,dc:8+M.proficiency(c)+mod(c.scores[['Rogue','Monk','Ranger','Druid','Bard','Sorcerer','Warlock'].includes(cl)?({Rogue:1,Monk:4,Ranger:4,Druid:4,Bard:5,Sorcerer:5,Warlock:5}[cl]):0])})));
- const kinds=new Set(Object.values(defs).flat().map(x=>x[4]));
+ 
  const passive=new Set(['assassin','duel','hunter','gloom','swarm','lore','blade','dragon','fiend']);
  const short=new Set(['mist','shadow','fey','void','hex']);
  const elements=['Asit','Ateş','Soğuk','Yıldırım','Zehir'];
  const inspiration=l=>l>=15?12:l>=10?10:l>=5?8:6,arts=l=>l>=17?12:l>=11?10:l>=5?8:6;
- function state(c,old){const paths={};for(const f of rows(c)){const o=old?.paths?.[f.kind]||{};paths[f.kind]={used:clamp(o.used,1),turn:!!o.turn,ready:!!o.ready,turns:clamp(o.turns,100),guard:clamp(o.guard,30),mode:typeof o.mode==='string'?o.mode.slice(0,30):'',element:elements.includes(o.element)?o.element:'',temp:clamp(o.temp,100)}}
+ function state(c,old){const paths={};for(const f of rows(c)){const o=old?.paths?.[f.kind]||{};paths[f.kind]={used:clamp(o.used,1),turn:!!o.turn,ready:!!o.ready,turns:clamp(o.turns,100),guard:clamp(o.guard,30),mode:typeof o.mode==='string'?o.mode.slice(0,30):'',element:elements.includes(o.element)?o.element:f.kind==='dragon'?({acid:'Asit',fire:'Ateş',cold:'Soğuk',lightning:'Yıldırım',poison:'Zehir'}[c.progression?.subclassData?.element]||''):'',temp:clamp(o.temp,100)}}
  return {paths,sneak:!!old?.sneak,supportTemp:clamp(old?.supportTemp,100),distance:clamp(old?.distance,999),mark:!!old?.mark,hidden:!!old?.hidden,rogueBonus:clamp(old?.rogueBonus,1),firstTurn:old?.firstTurn!==false,reaction:old?.reaction!==false}}
  const find=(c,k)=>rows(c).find(x=>x.kind===k);
  const node=(z,k)=>z.paths[k];
  const resource=(f)=>({open:'Monk:focus',step:'Monk:focus',element:'Monk:focus',drunk:'Monk:focus',land:'Druid:shape',moon:'Druid:shape',spore:'Druid:shape',stars:'Druid:shape',banner:'Bard:inspiration',glamour:'Bard:inspiration',wild:'Sorcerer:sorcery'}[f.kind]);
  const useAction=s=>B.useAction(s),useBonus=s=>{s.bonus=false;s.restOpen=false};
  async function take(roll,d,n,title){const a=await roll(d,n,title);return Array.isArray(a)&&a.length===n&&a.every(x=>Number.isInteger(x)&&x>=1&&x<=d)?a:null}
- const effect=(s,k,label,dc,note)=>{s.target.effects=S.add(s.target.effects,{label,spell:'path-'+k,note,source:'self',turns:1,dc})};
- function can(c,s,z,k,ctx={}){const f=find(c,k),p=node(z,k);if(!f||!p||s.hp<=0)return false;if(k==='dragon')return f.level>=6&&elements.includes(ctx.element);if(passive.has(k))return false;
+ const effect=(s,k,label,dc,note,turns=1)=>{s.target.effects=S.add(s.target.effects,{label,spell:'path-'+k,note,source:'self',turns,dc})};
+ function can(c,s,z,k,ctx={}){const f=find(c,k),p=node(z,k);if(!f||!p||s.hp<=0)return false;if(k==='dragon')return f.level>=6&&!p.element&&elements.includes(ctx.element)&&ctx.approved===true;if(passive.has(k))return false;
  const res=resource(f);if(res&&B.left(c,s,res)<1)return false;
  if(short.has(k)&&p.used&&!(k==='shadow'&&B.left(c,s,'Sorcerer:sorcery')>0))return false;
  if(['hands','mist','step','open','drunk','companion','moon','stars','storm','fey','shadow','hex'].includes(k)&&!s.bonus&&!(k==='hands'&&z.rogueBonus))return false;
  if(['land','element','spore','void','banner','glamour','wild'].includes(k)&&!s.action&&!s.extra)return false;
  if(['step','companion','storm','fey','hands'].includes(k)&&!ctx.approved)return false;
- if(k==='storm'&&!p.ready)return false;
+ if(k==='storm'&&!p.ready)return false;if(k==='spore'&&s.temp>0&&p.turns)return false;
  if(['moon','spore','stars','hex'].includes(k)&&p.turns)return false;
  if(k==='moon'&&!['hunter','guard','scout'].includes(ctx.profile)||k==='stars'&&!['archer','chalice','dragon'].includes(ctx.profile))return false;
  if(['open','companion','element','void','shadow','hex'].includes(k)&&s.target.hp<=0)return false;
@@ -92,7 +92,7 @@ const buildRemaining=function buildRemaining(M,B,S){
  if(short.has(k))p.used=1;if(ready)p.ready=true;if(turns){p.turns=turns;p.mode=ctx.profile||''}if(guard){p.guard=guard;p.turns=Math.max(p.turns,2)}
  if(temp){s.temp=Math.max(s.temp,temp);p.temp=temp}if(support)z.supportTemp=Math.max(z.supportTemp,support);
  if(heal>0)B.heal(s,ctx.maxHP,heal);if(heal<0)B.damage(s,-heal);
- if(damage)s.target.hp=Math.max(0,s.target.hp-damage);if(condition)effect(s,k,condition,dc,'Bir hedef turu; ZE uygun hedefi doğrular.');
+ if(damage)s.target.hp=Math.max(0,s.target.hp-damage);if(condition)effect(s,k,condition,dc,k==='hex'?'10 tur; tek hedef.':'Bir hedef turu; ZE uygun hedefi doğrular.',k==='hex'?10:1);
  if(distance)z.distance=Math.min(999,z.distance+distance);
  return f.title+' · '+[log,damage?damage+' hasar':'',heal?heal+' SP':'',temp?temp+' geçici SP':'',support?support+' müttefik geçici SP':'',guard?guard+' koruma':'',distance?distance+' ft (ZE)':'',condition].filter(Boolean).join(' · ');
  }
@@ -116,10 +116,10 @@ const buildRemaining=function buildRemaining(M,B,S){
  return p}
  function commitAttack(c,s,z,p){z.hidden=false;for(const k of ['mist','step'])if(node(z,k))node(z,k).ready=false;if(p.sneak)z.sneak=true;for(const k of p.used){node(z,k).turn=true;if(k==='gloom')node(z,k).used=1}for(const k of p.spend)B.spend(c,s,k);if(p.guard&&node(z,'blade')){node(z,'blade').guard=p.guard;node(z,'blade').turns=2}for(const [k,l,dc] of p.effects)effect(s,k,l,dc,'Bir hedef turu; konum ZE kontrolünde.')}
  function kill(c,s,z,before){const f=find(c,'fiend');if(f&&before>0&&s.target.hp===0)s.temp=Math.max(s.temp,Math.max(1,f.level+mod(c.scores[5])))}
- function afterSpell(c,s,z,d,out,ctx){const dragon=find(c,'dragon'),p=node(z,'dragon');if(dragon?.level>=6&&p.element&&d.damage===p.element&&out.damage>0)out.damage+=Math.max(0,mod(c.scores[5]));
- if(find(c,'storm')&&out.damage>0&&['Yıldırım','Gök gürültüsü'].includes(d.damage))node(z,'storm').ready=true;
+ function afterSpell(c,s,z,d,out,ctx){const dragon=find(c,'dragon'),p=node(z,'dragon');if(dragon?.level>=6&&ctx.classId==='Sorcerer'&&p.element&&d.damage===p.element&&out.damage>0)out.damage+=Math.max(0,mod(c.scores[5]));
+ if(find(c,'storm')&&ctx.classId==='Sorcerer'&&out.damage>0&&['Yıldırım','Gök gürültüsü'].includes(d.damage))node(z,'storm').ready=true;
  const stars=node(z,'stars');if(stars?.turns&&stars.mode==='chalice'&&out.heal>0&&d.level>0)B.heal(s,ctx.maxHP,Math.max(1,mod(c.scores[4])+4));}
- function concentration(c,z){const p=node(z,'stars');return p?.turns&&p.mode==='dragon'?Math.max(0,10):0}
+ function concentration(c,z,raw){const p=node(z,'stars');return p?.turns&&p.mode==='dragon'?Math.max(10,raw):raw}
  function resistance(c,z,n,type){const f=find(c,'dragon');return f?.level>=6&&node(z,'dragon')?.element===type?Math.floor(n/2):n}
  async function incoming(c,s,z,n,ctx,roll){let val=n;const lore=find(c,'lore');if(lore&&ctx.lore&&z.reaction&&B.left(c,s,'Bard:inspiration')>0&&n>0){const a=await take(roll,inspiration(lore.level),1,'Keskin sözler · Hasar azalt');if(!a)return null;if(B.spend(c,s,'Bard:inspiration')){z.reaction=false;val=Math.max(0,val-a[0])}}
  if(ctx.attack)for(const k of ['drunk','blade','wild','fey']){const p=node(z,k);if(p?.guard&&val>0){val=Math.max(0,val-p.guard);p.guard=0}}
