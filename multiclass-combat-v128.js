@@ -11,7 +11,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   for(const [die,n] of Object.entries(hd))hit[die]=clamp(old?old.hit?.[die]:Number(die)===M.rules[c.class].die?legacy.hitDiceSpent:0,n);
   const regular=magic.regular.map((n,i)=>clamp(old?old.regular?.[i]:oldPool?.pact?0:oldPool?.used?.[i],n));
   const pact=clamp(old?old.pact:oldPool?.pact?oldPool.used?.reduce((a,b)=>a+(Number(b)||0),0):0,magic.pact.count);
-  return {hp:clamp(old?.hp??legacy.hp??maxHP,maxHP),temp:clamp(old?.temp??legacy.temp,99999),spent,hit,regular,pact,round:Math.max(1,clamp(old?.round,9999)),action:old?.action!==false,bonus:old?.bonus!==false,extra:clamp(old?.extra,1),attackLeft:clamp(old?.attackLeft,M.attacks(c)),surged:old?.surged===true,restOpen:old?.restOpen===true,target:S.target(old?.target??c.sheetState?.targets?.[0]??c.sheetState?.spellTarget),effects:S.effects(old?.effects??c.sheetState?.spellEffects),conc:typeof (old?.conc??c.sheetState?.spells?.conc)==='string'?(old?.conc??c.sheetState?.spells?.conc):'',pending:clamp(old?.pending??c.sheetState?.spells?.pending,999),manual:Array.isArray(old?.manual??c.sheetState?.conditions)?(old?.manual??c.sheetState?.conditions).filter(x=>typeof x==='string').slice(0,30):[],log:Array.isArray(old?.log??legacy.log)?(old?.log??legacy.log).slice(0,40):[]};
+  return {hp:clamp(old?.hp??legacy.hp??maxHP,maxHP),temp:clamp(old?.temp??legacy.temp,99999),spent,hit,regular,pact,round:Math.max(1,clamp(old?.round,9999)),action:old?.action!==false,bonus:old?.bonus!==false,extra:clamp(old?.extra,1),attackLeft:clamp(old?.attackLeft,M.attacks(c)),surged:old?.surged===true,restOpen:old?.restOpen===true,ward:clamp(old?.ward,2),warMark:clamp(old?.warMark,2),claimed:old?.claimed===true,target:S.target(old?.target??c.sheetState?.targets?.[0]??c.sheetState?.spellTarget),effects:S.effects(old?.effects??c.sheetState?.spellEffects),conc:typeof (old?.conc??c.sheetState?.spells?.conc)==='string'?(old?.conc??c.sheetState?.spells?.conc):'',pending:clamp(old?.pending??c.sheetState?.spells?.pending,999),manual:Array.isArray(old?.manual??c.sheetState?.conditions)?(old?.manual??c.sheetState?.conditions).filter(x=>typeof x==='string').slice(0,30):[],log:Array.isArray(old?.log??legacy.log)?(old?.log??legacy.log).slice(0,40):[]};
  }
  const left=(c,s,key)=>Math.max(0,(resources(c).find(r=>r.key===key)?.max||0)-(s.spent[key]||0));
  function spend(c,s,key,n=1){if(!Number.isInteger(n)||n<1||left(c,s,key)<n)return false;s.spent[key]=(s.spent[key]||0)+n;return true}
@@ -19,25 +19,62 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
  function spendSlot(c,s,kind,degree,base){if(!Number.isInteger(base)||base<1||!slots(c,s,base).some(x=>x.kind===kind&&x.degree===degree))return false;if(kind==='pact')s.pact++;else s.regular[degree-1]++;return true}
  function heal(s,max,n){if(s.hp===0||!Number.isInteger(n)||n<0)return 0;const gain=Math.min(n,max-s.hp);s.hp+=gain;return gain}
  function dieHeal(c,s,max,die,raw){const n=M.hitDice(c)[die]||0;if(!s.restOpen||![6,8,10,12].includes(die)||!Number.isInteger(raw)||raw<1||raw>die||s.hp<=0||s.hp>=max||s.hit[die]>=n)return null;s.hit[die]++;return heal(s,max,Math.max(1,raw+Math.floor((c.scores[2]-10)/2)))}
- function damage(s,n){if(!Number.isInteger(n)||n<0)return false;const t=Math.min(n,s.temp);s.temp-=t;s.hp=Math.max(0,s.hp-(n-t));if(s.hp===0){drop(s);s.pending=0}else if(s.conc&&n>0)s.pending=Math.max(s.pending,Math.min(30,Math.max(10,Math.floor(n/2))));return true}
+ function damage(s,n,attack=false){if(!Number.isInteger(n)||n<0)return false;if(attack&&n>0&&s.ward){n=Math.floor(n/2);s.ward=0}const t=Math.min(n,s.temp);s.temp-=t;s.hp=Math.max(0,s.hp-(n-t));if(s.hp===0){drop(s);s.pending=0}else if(s.conc&&n>0)s.pending=Math.max(s.pending,Math.min(30,Math.max(10,Math.floor(n/2))));return true}
  function drop(s){s.conc='';s.pending=0;s.effects=S.clearConc(s.effects);s.target.effects=S.clearConc(s.target.effects)}
- function rest(c,s,max,long){if(s.hp===0)return false;for(const r of resources(c))s.spent[r.key]=long||r.short==='all'?0:Math.max(0,s.spent[r.key]-r.short);s.pact=0;if(long){s.regular.fill(0);Object.keys(s.hit).forEach(d=>s.hit[d]=0);s.hp=max;s.temp=0;drop(s);s.effects=[];s.target.effects=[]}s.action=true;s.bonus=true;s.extra=0;s.attackLeft=0;s.surged=false;s.restOpen=!long;return true}
+ function rest(c,s,max,long){if(s.hp===0)return false;for(const r of resources(c))s.spent[r.key]=long||r.short==='all'?0:Math.max(0,s.spent[r.key]-r.short);s.pact=0;if(long){s.regular.fill(0);Object.keys(s.hit).forEach(d=>s.hit[d]=0);s.hp=max;s.temp=0;drop(s);s.effects=[];s.target.effects=[];s.ward=0;s.warMark=0}s.action=true;s.bonus=true;s.extra=0;s.attackLeft=0;s.surged=false;s.restOpen=!long;s.ward=0;s.warMark=0;return true}
  function useAction(s){s.restOpen=false;if(s.action){s.action=false;return true}if(s.extra){s.extra=0;return true}return false}
  function strike(c,s){if(s.hp===0||s.target.hp===0)return false;s.restOpen=false;if(!s.attackLeft){if(!useAction(s))return false;s.attackLeft=M.attacks(c)}s.attackLeft--;return true}
  function surge(c,s){if(s.hp===0||s.extra||s.surged||!spend(c,s,'Fighter:surge'))return false;s.extra=1;s.surged=true;s.restOpen=false;return true}
  function wind(c,s,max,raw){if(s.hp===0||s.hp>=max||!s.bonus||!Number.isInteger(raw)||raw<1||raw>10||!spend(c,s,'Fighter:wind'))return null;s.bonus=false;return heal(s,max,raw+M.classLevel(c,'Fighter'))}
  function hands(c,s,max,n){if(s.hp===0||!s.bonus||!Number.isInteger(n)||n<1||n>max-s.hp||!spend(c,s,'Paladin:hands',n))return null;s.bonus=false;return heal(s,max,n)}
- function next(s){s.round=Math.min(9999,s.round+1);s.action=true;s.bonus=true;s.extra=0;s.attackLeft=0;s.surged=false;s.restOpen=false}
+ function next(s){s.round=Math.min(9999,s.round+1);s.action=true;s.bonus=true;s.extra=0;s.attackLeft=0;s.surged=false;s.restOpen=false;s.ward=Math.max(0,s.ward-1);s.warMark=Math.max(0,s.warMark-1)}
  function expire(list){return list.flatMap(e=>e.turns===1?[]:[e.turns>1?{...e,turns:e.turns-1}:e])}
  const features=[
  {id:'dawn-flare',sub:'v-dawn',cl:'Cleric',level:2,name:'Şafak Parıltısı',resource:'Cleric:channel',save:4,die:6,type:'Işınım',effect:'Aydınlatılmış',note:'Bir sonraki hedef turuna kadar saldırılara avantaj.'},
  {id:'thunder-echo',sub:'v-thunder',cl:'Cleric',level:2,name:'Çan Yankısı',resource:'Cleric:channel',save:2,die:8,type:'Gök gürültüsü',effect:'İtildi',note:'Başarısız kurtulma: 10 ft itme; konumu ZE yönetir.'},
- {id:'root-snare',sub:'v-root',cl:'Cleric',level:2,name:'Kök Kapanı',resource:'Cleric:channel',save:0,die:4,type:'Ezici',effect:'Kısıtlanmış',note:'Bir sonraki hedef turuna kadar kısıtlanmış.'}
+ {id:'root-snare',sub:'v-root',cl:'Cleric',level:2,name:'Kök Kapanı',resource:'Cleric:channel',save:0,die:4,type:'Ezici',effect:'Kısıtlanmış',note:'Bir sonraki hedef turuna kadar kısıtlanmış.'},
+ {id:'archive-recall',sub:'v-archive',cl:'Cleric',level:2,name:'Arşiv Yankısı',resource:'Cleric:channel',kind:'check',note:'Zekâ tabanlı bilgi kontrolü; ilk başarısız atışı ilahi kanal ile bir kez yeniden at.'},
+ {id:'mirror-veil',sub:'v-mirror',cl:'Cleric',level:2,name:'Yansıma Perdesi',resource:'Cleric:channel',kind:'ward',note:'Eylem: bir sonraki isabetin hasarını yarıya indir; iki kendi turu içinde sona erer.'},
+ {id:'iron-blessing',sub:'v-war',cl:'Cleric',level:2,name:'Demir Mihrap Mührü',resource:'Cleric:channel',kind:'mark',note:'Bonus eylem: sonraki silah saldırısına Z4 (6. seviyeden Z6, 17. seviyeden Z8); iki kendi turu içinde sona erer.'},
+ {id:'last-lantern',sub:'v-death',cl:'Cleric',level:2,name:'Son Kandilin Yankısı',resource:'Cleric:channel',kind:'lantern',die:6,note:'Düşmüş deneme hedefinin yankısı: bir kez geçici SP kazan; eylem ve ilahi kanal tüketir.'},
+ {id:'preserve-life',sub:'Life Domain',cl:'Cleric',level:3,name:'Yaşamı Koru',resource:'Cleric:channel',kind:'heal',note:'Eylem: kendi SP değerini en fazla yarı azami SP düzeyine kadar iyileştir; havuz sınıf seviyesi ×5. Bu sahne kendi karakterini destekler.'}
  ];
- function availableFeatures(c){return features.flatMap(f=>{const v=view(c,f.cl);return v&&v.level>=f.level&&v.progression.subclass===f.sub?[{...f,count:v.level>=17?4:v.level>=8?3:v.level>=6?2:1,dc:8+M.proficiency(c)+Math.floor((c.scores[4]-10)/2)}]:[]})}
- async function invoke(c,s,id,saveBonus,roll){
-  const f=availableFeatures(c).find(x=>x.id===id);
-  if(!f||s.hp===0||s.target.hp===0||(!s.action&&!s.extra)||left(c,s,f.resource)<1||!Number.isInteger(saveBonus))return null;
+ function availableFeatures(c){return features.flatMap(f=>{const v=view(c,f.cl);return v&&v.level>=f.level&&v.progression.subclass===f.sub?[{...f,kind:f.kind||'hostile',classLevel:v.level,count:v.level>=17?4:v.level>=8?3:v.level>=6?2:1,dc:8+M.proficiency(c)+Math.floor((c.scores[4]-10)/2),...(f.kind==='mark'?{die:v.level>=17?8:v.level>=6?6:4}:{})}]:[]})}
+ function canUse(c,s,f,maxHP){if(!f||s.hp<=0||left(c,s,f.resource)<1)return false;
+  if(f.kind==='check')return true;
+  if(f.kind==='mark')return s.bonus&&!s.warMark;
+  if(!s.action&&!s.extra)return false;
+  if(f.kind==='ward')return !s.ward;
+  if(f.kind==='lantern')return s.target.hp===0&&!s.claimed;
+  if(f.kind==='heal')return s.hp<Math.floor(maxHP/2);
+  return s.target.hp>0;
+ }
+ function resetTarget(s){s.target=S.target();s.claimed=false}
+ async function markRoll(c,s,roll){if(!s.warMark)return 0;const f=availableFeatures(c).find(x=>x.kind==='mark');if(!f)return 0;
+  const r=await roll(f.die,1,'Demir Mihrap · İsabet bonusu');return Array.isArray(r)&&r.length===1&&Number.isInteger(r[0])&&r[0]>=1&&r[0]<=f.die?r[0]:null}
+ function afterStrike(s){s.warMark=0}
+ function blessedHeal(c,s,maxHP,slot,otherHealed){const life=view(c,'Cleric');return life?.progression.subclass==='Life Domain'&&life.level>=6&&Number.isInteger(slot)&&slot>=1&&otherHealed>0?heal(s,maxHP,2+slot):0}
+ async function invoke(c,s,id,saveBonus,roll,ctx={}){
+  const f=availableFeatures(c).find(x=>x.id===id),maxHP=ctx.maxHP??s.hp;
+  if(!canUse(c,s,f,maxHP)||!Number.isInteger(saveBonus))return null;
+  if(f.kind==='check'){
+   const dc=ctx.checkDC,bonus=ctx.checkBonus;
+   if(!Number.isInteger(dc)||dc<1||dc>40||!Number.isInteger(bonus))return null;
+   const take=async t=>{const a=await roll(20,1,t);return Array.isArray(a)&&a.length===1&&Number.isInteger(a[0])&&a[0]>=1&&a[0]<=20?a[0]:null};
+   const first=await take(f.name+' · Bilgi kontrolü');if(first===null)return null;
+   if(first+bonus>=dc)return {name:f.name,message:'İlk atış '+(first+bonus)+' / '+dc+' başarılı; kanal harcanmadı.'};
+   const second=await take(f.name+' · Yeniden dene');if(second===null)return null;
+   if(!spend(c,s,f.resource))return null;
+   return {name:f.name,message:'İlk '+(first+bonus)+' · Yeni '+(second+bonus)+' / '+dc+' · '+(second+bonus>=dc?'Başarılı':'Başarısız')};
+  }
+  if(f.kind==='ward'){if(!spend(c,s,f.resource)||!useAction(s))return null;s.ward=2;return {name:f.name,message:'Yansıma perdesi etkin; sıradaki saldırı hasarı yarıya iner.'}}
+  if(f.kind==='mark'){if(!spend(c,s,f.resource))return null;s.bonus=false;s.restOpen=false;s.warMark=2;return {name:f.name,message:'Sonraki silah saldırısına Z'+f.die+' isabet bonusu.'}}
+  if(f.kind==='heal'){if(!spend(c,s,f.resource)||!useAction(s))return null;const gain=heal(s,maxHP,Math.min(5*f.classLevel,Math.floor(maxHP/2)-s.hp));return {name:f.name,message:gain+' SP iyileştirildi.'}}
+  if(f.kind==='lantern'){
+   const dice=await roll(f.die,f.count,f.name+' · Geçici SP');if(!Array.isArray(dice)||dice.length!==f.count||dice.some(x=>!Number.isInteger(x)||x<1||x>f.die))return null;
+   if(!spend(c,s,f.resource)||!useAction(s))return null;
+   s.claimed=true;const n=Math.max(1,dice.reduce((a,b)=>a+b,0)+Math.floor((c.scores[4]-10)/2));s.temp=Math.max(s.temp,n);return {name:f.name,message:n+' geçici SP; mevcut daha yüksek geçici SP korunur.'};
+  }
   const check=await roll(20,1,f.name+' · Kurtulma');
   if(!Array.isArray(check)||check.length!==1||!Number.isInteger(check[0])||check[0]<1||check[0]>20)return null;
   const failed=check[0]+saveBonus<f.dc;
@@ -47,7 +84,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   if(failed){s.target.hp=Math.max(0,s.target.hp-damage);s.target.effects=S.add(s.target.effects,{label:f.effect,spell:f.id,note:f.note,conc:false,repeat:false,repeatSave:null,dc:f.dc,source:'self',turns:1})}
   return {failed,damage,roll:check[0],dc:f.dc,name:f.name};
  }
- return {views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,invoke};
+ return {views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
 };
 const MixedCombat=typeof Multiclass!=='undefined'?buildMixedCombat(Multiclass,ClassActions,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildMixedCombat;
