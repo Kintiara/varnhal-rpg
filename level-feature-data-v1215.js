@@ -1406,9 +1406,9 @@ const LevelFeatureData=[
   "level": 11,
   "name": "Çevik Adım",
   "rule": [
-   "manual"
+   "linked"
   ],
-  "note": "Bonus eylem sonrası Rüzgâr Adımı; harita ve eylem zinciri gerekli.",
+  "note": "Bonus eylem sonrası ek Rüzgâr Adımı, odak seçimi ve hareket durumu. Hareket mesafesi/harita ZE takibinde.",
   "source": "SRD"
  },
  {
@@ -1418,9 +1418,9 @@ const LevelFeatureData=[
   "level": 17,
   "name": "Titreşen Avuç",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Odakla titreşim işareti, ayrı sonlandırma eylemi; tam tetikleyici bekliyor.",
+  "note": "Silahsız isabet ve Flurry ile 4 odaklık işaret; aynı düzlem, eylem veya saldırı yerine 10Z12 kuvvet, Dayanıklılık kurtulması, zararsız sonlandırma. Gün takibi dinlenme ile.",
   "source": "SRD"
  },
  {
@@ -2144,9 +2144,9 @@ const LevelFeatureData=[
   "level": 9,
   "name": "Üstün Gizlilik",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Sinsi saldırı zarından harcayıp uygun siper altında gizliliği koruma.",
+  "note": "Gizliyken uygun siper ZE onayıyla bir sinsi saldırı zarından vazgeçilir ve gizlilik korunur.",
   "source": "SRD"
  },
  {
@@ -2168,9 +2168,9 @@ const LevelFeatureData=[
   "level": 17,
   "name": "Hırsız Refleksleri",
   "rule": [
-   "manual"
+   "linked"
   ],
-  "note": "İlk turda inisiyatif −10 ek sıra; mevcut bonus eylem prototipi tam karşılığı değil.",
+  "note": "İnisiyatif ve −10 ikinci tam tur; ilk raund ve tek kullanım, ZE sıra onayı. Tüm savaşçıların inisiyatif listesi yok.",
   "source": "SRD"
  },
  {
@@ -2592,9 +2592,9 @@ const LevelFeatureData=[
   "level": 14,
   "name": "Cehenneme Fırlat",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Uygun isabet, Karizma kurtulması ve uzaklaştırma; tam dönüş tetikleyicisi bekliyor.",
+  "note": "Silah, büyü ve reaksiyon isabetinde Karizma kurtulması; 8Z10 psişik (iblis hariç), uzaklaştırma, sonraki kendi turunun sonu, antlaşma yuvasıyla yenileme.",
   "source": "SRD"
  },
  {

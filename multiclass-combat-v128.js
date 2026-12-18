@@ -31,7 +31,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
  function drop(s){s.conc='';s.pending=0;s.effects=S.clearConc(s.effects);for(const t of s.targets||[s.target])t.effects=S.clearConc(t.effects)}
  function rest(c,s,max,long){if(s.hp===0)return false;for(const r of resources(c))s.spent[r.key]=long||r.short==='all'?0:Math.max(0,s.spent[r.key]-r.short);s.pact=0;if(long){s.regular.fill(0);Object.keys(s.hit).forEach(d=>s.hit[d]=0);s.hp=max;s.temp=0;drop(s);s.effects=[];for(const t of s.targets||[s.target])t.effects=[];s.ward=0;s.warMark=0}s.action=true;s.bonus=true;s.reaction=true;s.styleOpen=true;s.extra=0;s.attackLeft=0;s.surged=false;s.restOpen=!long;s.ward=0;s.warMark=0;return true}
  function useAction(s){s.restOpen=false;s.styleOpen=false;if(s.action){s.action=false;return true}if(s.extra){s.extra=0;return true}return false}
- function strike(c,s){if(s.hp===0||s.target.hp===0)return false;s.restOpen=false;s.styleOpen=false;if(!s.attackLeft){if(!useAction(s))return false;s.attackLeft=M.attacks(c)}s.attackLeft--;return true}
+ function strike(c,s){if(s.hp===0||(s.target.hp===0||s.target.effects.some(e=>e.label==='Sürgünde')))return false;s.restOpen=false;s.styleOpen=false;if(!s.attackLeft){if(!useAction(s))return false;s.attackLeft=M.attacks(c)}s.attackLeft--;return true}
  function surge(c,s){if(s.hp===0||s.extra||s.surged||!spend(c,s,'Fighter:surge'))return false;s.extra=1;s.surged=true;s.restOpen=false;s.styleOpen=false;return true}
  function wind(c,s,max,raw){if(s.hp===0||s.hp>=max||!s.bonus||!Number.isInteger(raw)||raw<1||raw>10||!spend(c,s,'Fighter:wind'))return null;s.bonus=false;return heal(s,max,raw+M.classLevel(c,'Fighter'))}
  function hands(c,s,max,n){if(s.hp===0||!s.bonus||!Number.isInteger(n)||n<1||n>max-s.hp||!spend(c,s,'Paladin:hands',n))return null;s.bonus=false;return heal(s,max,n)}
@@ -60,7 +60,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   if(f.kind==='ward')return !s.ward;
   if(f.kind==='lantern')return s.target.hp===0&&!s.claimed;
   if(f.kind==='heal')return s.hp<Math.floor(maxHP/2);
-  return s.target.hp>0;
+  return s.target.hp>0&&!s.target.effects.some(e=>e.label==='Sürgünde');
  }
  function selectTarget(s,i){if(!Number.isInteger(i)||i<0||i>=s.targets.length)return false;s.targetIndex=i;return true}
  function useReaction(s){if(s.hp<=0||s.reaction===false)return false;s.reaction=false;s.restOpen=false;s.styleOpen=false;return true}
