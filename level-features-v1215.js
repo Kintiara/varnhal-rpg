@@ -5,7 +5,7 @@ const buildLevelFeatures=function buildLevelFeatures(M,B,S,data){
  const types=['Asit','Ateş','Soğuk','Yıldırım','Zehir','Nekrotik','Işınım','Psişik','Kuvvet','Gök gürültüsü','Ezici','Kesici','Delici'];
  const mod=n=>Math.floor((n-10)/2),ability={Barbarian:0,Bard:5,Cleric:4,Druid:4,Fighter:0,Monk:4,Paladin:5,Ranger:4,Rogue:1,Sorcerer:5,Warlock:5,Wizard:3};
  const unlocked=(c)=>{const levels=M.read(c);return data.filter(f=>levels[f.cl]?.subclass===f.sub&&levels[f.cl].level>=f.level)};
- const status=f=>f.rule[0]==='linked'?'linked':f.rule[0]==='manual'?'manual':f.rule[0]==='tactics'?'tactics':'new';
+ const status=f=>f.rule[0]==='linked'?'linked':f.rule[0]==='manual'?'manual':f.rule[0]==='tactics'?'tactics':f.rule[0]==='configured'?'configured':'new';
  const features=c=>unlocked(c).filter(f=>active.has(f.rule[0])||passive.has(f.rule[0]));
  const permitted=(c,f)=>f.cl!=='Paladin'||f.rule[0]!=='restore'||f.rule[1]!=='channel'||typeof OathRules==='undefined'||OathRules.channelAllowed(c);
  const rows=c=>features(c).filter(f=>permitted(c,f));
