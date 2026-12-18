@@ -5,7 +5,7 @@ const buildLevelFeatures=function buildLevelFeatures(M,B,S,data){
  const types=['Asit','Ateş','Soğuk','Yıldırım','Zehir','Nekrotik','Işınım','Psişik','Kuvvet','Gök gürültüsü','Ezici','Kesici','Delici'];
  const mod=n=>Math.floor((n-10)/2),ability={Barbarian:0,Bard:5,Cleric:4,Druid:4,Fighter:0,Monk:4,Paladin:5,Ranger:4,Rogue:1,Sorcerer:5,Warlock:5,Wizard:3};
  const unlocked=(c)=>{const levels=M.read(c);return data.filter(f=>levels[f.cl]?.subclass===f.sub&&levels[f.cl].level>=f.level)};
- const status=f=>f.rule[0]==='linked'?'linked':f.rule[0]==='manual'?'manual':'new';
+ const status=f=>f.rule[0]==='linked'?'linked':f.rule[0]==='manual'?'manual':f.rule[0]==='tactics'?'tactics':'new';
  const features=c=>unlocked(c).filter(f=>active.has(f.rule[0])||passive.has(f.rule[0]));
  const permitted=(c,f)=>f.cl!=='Paladin'||f.rule[0]!=='restore'||f.rule[1]!=='channel'||typeof OathRules==='undefined'||OathRules.channelAllowed(c);
  const rows=c=>features(c).filter(f=>permitted(c,f));
@@ -14,7 +14,7 @@ const buildLevelFeatures=function buildLevelFeatures(M,B,S,data){
  const cadence=f=>f.rule.at(-1)==='s'?'short':'long';
  const stats=(c,f)=>({level:M.classLevel(c,f.cl),mod:mod(c.scores[ability[f.cl]]),dc:8+M.proficiency(c)+mod(c.scores[ability[f.cl]])});
  function can(c,s,t,id,ctx={}){const f=rows(c).find(x=>x.id===id),p=t[id];if(!f||!p||!active.has(f.rule[0])||s.hp<=0)return false;const [k,a,b]=f.rule;
- if(k==='choiceResist')return ctx.approved===true&&!p.element&&types.includes(ctx.element);
+ if(k==='choiceResist')return ctx.approved===true&&!p.element&&types.includes(ctx.element)&&(f.sub!=='Fiend Patron'||ctx.element!=='Kuvvet')&&(s.styleOpen||s.restOpen);
  if(k==='check')return ctx.approved===true&&Number.isInteger(ctx.checkBonus)&&Number.isInteger(ctx.checkDC);
  if(k==='healres')return s.bonus&&s.hp<ctx.maxHP&&B.left(c,s,f.cl+':'+f.rule[3])>0;
  if(p.used)return false;
@@ -43,7 +43,7 @@ const buildLevelFeatures=function buildLevelFeatures(M,B,S,data){
  function next(t){for(const p of Object.values(t)){p.turn=false;if(p.turns>0)p.turns--;if(!p.turns)p.guard=0}}
  function rest(c,t,long){for(const f of features(c)){const p=t[f.id];if(!p)continue;p.turn=false;p.guard=0;p.turns=0;if(f.rule[0]==='choiceResist')p.element='';if(long||cadence(f)==='short')p.used=false}}
  function resistance(c,t,type){return !!type&&rows(c).some(f=>f.rule[0]==='resist'&&f.rule[1]===type||f.rule[0]==='choiceResist'&&t[f.id]?.element===type)}
- function immunity(c,labels){const immune=rows(c).filter(f=>f.rule[0]==='immune').map(f=>f.rule[1]);return labels.filter(l=>!immune.includes(l))}
+ function immunity(c,labels){const immune=rows(c).filter(f=>f.rule[0]==='immune').map(f=>f.rule[1]);if(M.read(c).Druid?.subclass==='Circle of the Land'&&M.classLevel(c,'Druid')>=10)immune.push('Zehirlenmiş');return labels.filter(l=>!immune.includes(l))}
  function incoming(c,t,n,type,attack,alreadyResistant=false){let v=n;if(attack&&v>0){const p=rows(c).map(f=>t[f.id]).find(x=>x?.guard>0);if(p){v=Math.max(0,v-p.guard);p.guard=0;p.turns=0}}if(!alreadyResistant&&resistance(c,t,type))v=Math.floor(v/2);return v}
  // Higher same-subclass hit features replace lower versions; different subclasses may combine.
  async function prepareHit(c,t,ctx,out,roll){const p={damage:0,ids:[],notes:[]};if(!out.hit||!ctx.melee)return p;const chosen=new Map();for(const f of rows(c).filter(f=>f.rule[0]==='hit'))chosen.set(f.sub,f);
