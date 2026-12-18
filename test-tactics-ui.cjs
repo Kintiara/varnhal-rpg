@@ -1,0 +1,33 @@
+'use strict';
+// DOM wiring smoke test: substitutes deterministic dice and a minimal DOM.
+// This exercises actual page script/handlers, not browser layout or 3D physics.
+const fs=require('node:fs'),path=require('node:path');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+const scripts=[...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)].map(m=>m[1]?fs.readFileSync(path.join(__dirname,m[1]),'utf8'):m[2].replace(/installMulticlassUI\(\);\s*if\(location.hash[\s\S]*$/,''));
+let markup='',elements=[];
+function element(attrs=''){const el={dataset:{},style:{},value:'',checked:/\bchecked\b/.test(attrs),disabled:/\bdisabled\b/.test(attrs),addEventListener(name,fn){this['on'+name]=fn},classList:{add(){},remove(){},toggle(){}}};for(const m of attrs.matchAll(/([\w-]+)="([^"]*)"/g)){const [,k,v]=m;if(k.startsWith('data-'))el.dataset[k.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=v;else el[k]=v}return el}
+const app={get innerHTML(){return markup},set innerHTML(v){markup=v;elements=[...v.matchAll(/<(?:button|input|select|textarea|div|section)\b([^>]*)>/g)].map(m=>element(m[1]))},querySelectorAll(sel){const m=sel.match(/\[data-([\w-]+)\]/);if(!m)return [];const key=m[1].replace(/-([a-z])/g,(_,c)=>c.toUpperCase());return elements.filter(e=>Object.hasOwn(e.dataset,key))}};
+const staticEls={};const document={querySelector(s){return s==='#app'?app:staticEls[s]??=element()},querySelectorAll(){return []},getElementById(id){return elements.find(e=>e.id===id)||null},addEventListener(){}};
+const localStorage={getItem(){return null},setItem(){}};const confirm=()=>true;
+const test=async(api)=>{
+ let n=0;
+ const check=(x,v)=>{if(!v)throw Error(x+'\n'+markup.slice(-1000));n++};
+ const get=id=>{const e=document.getElementById(id);if(!e)throw Error('missing '+id);return e};
+ const change=(id,v)=>{const e=get(id);if(typeof v==='boolean')e.checked=v;else e.value=String(v);if(!e.onchange)throw Error('unbound '+id);e.onchange({target:e})};
+ const click=async id=>{const e=get(id);if(e.disabled)throw Error('disabled '+id);if(!e.onclick)throw Error('unbound '+id);await e.onclick({target:e});if(markup.includes('İşlem tamamlanamadı:'))throw Error(markup.match(/İşlem tamamlanamadı:[^<]*/)?.[0]);};
+ const selectTarget=i=>app.querySelectorAll('[data-mb-target-select]')[i].onclick();
+ const mk=(cl,sub,level)=>{const weapon=cl==='Ranger'?'Longbow':cl==='Barbarian'?'Greataxe':cl==='Fighter'?'Longsword':cl==='Rogue'?'Dagger':'Quarterstaff';return {name:'Test',class:cl,level,scores:[18,18,14,18,18,18],species:'İnsan',background:'Bilge',progression:{subclass:sub},spellChoices:{can:['Fire Bolt'],prepared:['Fireball','Shield','Burning Hands']},actionState:{hp:40},equipment:{items:{[weapon]:1},weapon,armor:'',shield:'',grip:['Longbow','Greataxe'].includes(weapon)?'two':'one'}}};
+ for(const f of api.catalog){const c=mk(f.cl,f.id,20);api.open(c,true,()=>{});check(f.id+' renders',markup.includes('Savaş hedefleri')&&markup.includes('Reaksiyon ve karşı saldırı'))}
+ let c=mk('Barbarian','Berserker',10);api.open(c,true,()=>{});
+ change('mbDamage',5);change('mbDamageAttack',true);await click('mbHurt');check('retaliation ready',markup.includes('Misilleme hazır'));await click('mbRetaliate');check('retaliation applied',c.mixedCombat.target.hp===23&&!c.mixedCombat.reaction);
+ selectTarget(1);check('target switch',c.mixedCombat.target.hp===30);await click('mbStrike');check('target 2 attacked',c.mixedCombat.targets[1].hp===23&&c.mixedCombat.targets[0].hp===23);
+ selectTarget(0);await click('mbNext');change('mbVoluntary',true);await click('mbOpportunity');check('opportunity attack',c.mixedCombat.target.hp===16&&!c.mixedCombat.reaction);
+ c=mk('Ranger','Hunter',15);api.open(c,true,()=>{});change('mbDamage',11);change('mbDamageType','Ateş');change('mbHunterReaction',true);await click('mbHurt');check('hunter resistance damage',c.mixedCombat.hp===35&&c.mixedCombat.tactics.hunterResist==='Ateş');await click('mbHurt');check('same type resistant',c.mixedCombat.hp===30);await click('mbTargetTurn');check('resistance expires',!c.mixedCombat.tactics.hunterResist);
+ c=mk('Wizard','Evoker',14);api.open(c,true,()=>{});change('mbSpell','Wizard:Fireball');change('mbSlot','regular:3');change('mbArea0',true);change('mbArea1',true);change('mbAreaApproved',true);change('mbProtect1',true);change('mbOverchannel',true);await click('mbCast');check('area sculpt',c.mixedCombat.targets[0].hp===0&&c.mixedCombat.targets[1].hp===30&&c.mixedCombat.regular[2]===1&&c.mixedCombat.tactics.overchannel===1);
+ await click('mbNext');selectTarget(2);change('mbArea0',false);change('mbArea1',false);await click('mbCast');check('overchannel backlash',c.mixedCombat.hp===16&&c.mixedCombat.tactics.overchannel===2&&c.mixedCombat.regular[2]===2);
+ c=mk('Wizard','Evoker',5);api.open(c,true,()=>{});change('mbShieldSlot','regular:1');change('mbEnemyBonus',0);await click('mbEnemyAttack');check('shield reaction',!c.mixedCombat.reaction&&c.mixedCombat.regular[0]===1&&c.mixedCombat.effects.some(e=>e.label==='Kalkan'));await click('mbNext');check('shield expiration',c.mixedCombat.reaction&&!c.mixedCombat.effects.some(e=>e.label==='Kalkan'));
+ c=mk('Bard','College of Lore',14);api.open(c,true,()=>{});change('mbLevelApproved',true);change('mbLevelDC',20);change('mbLevelBonus',3);await click('mbPeerless');check('peerless check',c.mixedCombat.spent['Bard:inspiration']===1&&markup.includes('Eşsiz beceri · 18 → 22/20'));
+ c=mk('Druid','Circle of the Land',10);c.progression.subclassData={land:'arid'};api.open(c,true,()=>{});change('mbLand','polar');check('Land climate choice',c.mixedCombat.tactics.landType==='polar'&&markup.includes('Soğuk direnci'));change('mbSpell','Druid:Hold Person');change('mbSlot','free:2');await click('mbCast');check('free domain cast',c.mixedCombat.tactics.landFreeUsed&&!c.mixedCombat.regular[1]);await click('mbNext');change('mbSlot','regular:2');await click('mbCast');check('normal domain cast',c.mixedCombat.regular[1]===1);await click('mbShort');const recover=app.querySelectorAll('[data-mb-recovery]').find(x=>x.dataset.mbRecovery==='2');await recover.onclick();check('Natural Recovery',c.mixedCombat.regular[1]===0&&c.mixedCombat.tactics.landRecoveryUsed);
+ return n;
+};
+new Function('document','localStorage','confirm','window','test',scripts.join('\n')+'\nGameDice.batch=async(d,n)=>Array(n).fill(d===20?15:Math.min(4,d));GameDice.attack=async()=>({hit:true,critical:false,damage:7,total:20});return test({catalog:VarnhalSubclassCatalog,open:openMixedCombat});')(document,localStorage,confirm,{addEventListener(){}},test).then(n=>console.log(n+' simulated DOM checks passed')).catch(e=>{console.error(e);process.exitCode=1});

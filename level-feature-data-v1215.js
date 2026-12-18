@@ -1,5 +1,5 @@
 'use strict';
-// Level roadmap: linked = existing prototype, manual = GM-managed, other kinds = automated rules.
+// Level roadmap: linked = partial mechanics, manual = GM-managed, tactics = combat workshop rules.
 const LevelFeatureData=[
  {
   "id": "Berserker:3",
@@ -32,9 +32,9 @@ const LevelFeatureData=[
   "level": 10,
   "name": "Misilleme",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Yakın saldırgana tepki saldırısı; reaksiyon ve mesafe ZE takibinde.",
+  "note": "5 ft içindeki hedef hasar verdiğinde ortak reaksiyon hakkıyla yakın silah veya silahsız misilleme. ZE mesafeyi ve kaynağı onaylar.",
   "source": "SRD"
  },
  {
@@ -246,9 +246,9 @@ const LevelFeatureData=[
   "level": 14,
   "name": "Eşsiz Beceri",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Başarısız kendi saldırı veya beceri atışına ilham zarı; tetikleyici ZE takibinde.",
+  "note": "Başarısız beceri kontrolü, silah veya büyü saldırısı için ilham zarı; sonuç başarıya dönmezse ilham harcanmaz. Doğal 1 saldırıda otomatik ıskadır.",
   "source": "SRD"
  },
  {
@@ -927,9 +927,9 @@ const LevelFeatureData=[
   "level": 6,
   "name": "Doğal Yenilenme",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Toprak büyülerinin ücretsiz kullanımı ve kısa dinlenmede slot yenileme; eski araç kısmi.",
+  "note": "Her uzun dinlenmede bir mevcut toprak büyüsünü ücretsiz kullan; kısa dinlenmede sınıf seviyesinin yarısı (yukarı yuvarla) kadar toplam slot derecesi, 5. derecenin üstünde değil. Katalogda olmayan büyüler ayrı eksik.",
   "source": "SRD"
  },
  {
@@ -939,9 +939,9 @@ const LevelFeatureData=[
   "level": 10,
   "name": "Doğanın Koruması",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "İklim seçimine bağlı direnç ve zehirlenme bağışıklığı; eski karakter kâğıdı kısmi.",
+  "note": "Zehirlenme bağışıklığı ve seçilen iklime göre Ateş, Soğuk, Yıldırım veya Zehir direnci. Uzun dinlenme sonrası iklim seçimi.",
   "source": "SRD"
  },
  {
@@ -1933,9 +1933,9 @@ const LevelFeatureData=[
   "level": 7,
   "name": "Savunma Taktikleri",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Fırsat veya ardışık saldırıya karşı seçilen savunma; tepki motoru gerekli.",
+  "note": "Dinlenme seçiminde Sürüden Kaçış veya Çoklu Saldırı Savunması; gelen Z20 saldırısına uygun dezavantaj uygulanır.",
   "source": "SRD"
  },
  {
@@ -1945,9 +1945,9 @@ const LevelFeatureData=[
   "level": 11,
   "name": "Üstün Av",
   "rule": [
-   "manual"
+   "linked"
   ],
-  "note": "İşaret hasarını ikinci yakın hedefe aktar; çoklu hedef gerekli.",
+  "note": "İşaretli hedefe silah isabette av işaretinin ek hasarını onaylanan ikinci hedefe turda bir kez aktarır; diğer hasar kaynakları bekliyor.",
   "source": "SRD"
  },
  {
@@ -1957,9 +1957,9 @@ const LevelFeatureData=[
   "level": 15,
   "name": "Üstün Savunma",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Tepkiyle hasar türüne direnç; tam tepki takibi gerekli.",
+  "note": "Gelen hasar türüne ortak reaksiyonla direnç; ilgili hedef turu sonunda silinir, diğer dirençlerle birikmez.",
   "source": "SRD"
  },
  {
@@ -2783,9 +2783,9 @@ const LevelFeatureData=[
   "level": 6,
   "name": "Büyü Biçimlendirme",
   "rule": [
-   "manual"
+   "linked"
   ],
-  "note": "Alan büyüsündeki müttefikleri koru; çoklu hedef gerekli.",
+  "note": "Seçili alan çağrışım büyüsünde en fazla 1 + temel büyü derecesi kadar hedefi otomatik korur; üç eğitim hedefiyle sınırlı.",
   "source": "SRD"
  },
  {
@@ -2795,9 +2795,9 @@ const LevelFeatureData=[
   "level": 10,
   "name": "Güçlendirilmiş Çağrışım",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Uygun Wizard çağrışım büyüsüne Zekâ ekle; büyü okulu verisi tamamlanmadı.",
+  "note": "Wizard çağrışım büyüsünün bir hasar zarına Zekâ değiştiricisi; kurtulmada yarım hasardan önce, tek büyüde bir kez.",
   "source": "SRD"
  },
  {
@@ -2807,9 +2807,9 @@ const LevelFeatureData=[
   "level": 14,
   "name": "Aşırı Güç",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "1–5 derece büyüde azami hasar, tekrarda geri tepme; tam hasar kaynağı modeli bekliyor.",
+  "note": "1–5. derece Wizard hasar büyüsünü azamiye çıkar; ilk kullanım ücretsiz, sonraki kullanımlar artan nekrotik geri tepme ve uzun dinlenme sıfırlaması.",
   "source": "SRD"
  },
  {

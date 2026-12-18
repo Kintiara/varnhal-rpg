@@ -112,7 +112,7 @@ const buildRemaining=function buildRemaining(M,B,S){
  if(k==='blade'&&ctx.blade&&B.left(c,s,'Bard:inspiration')>0){const a=await take(roll,inspiration(f.level),critical,f.title);if(!a)return null;p.damage+=a.reduce((a,b)=>a+b,0);p.guard=a[0];p.spend.push('Bard:inspiration');p.used.push(k)}
  if(k==='hex'&&t.turns&&s.target.effects.some(e=>e.spell==='path-hex')){p.damage+=M.proficiency(c);p.notes.push(f.title)}
  }
- if(ranger&&z.mark&&s.conc==='Ranger:mark'&&s.target.effects.some(e=>e.spell==='ranger-mark'))if(!await add('Av işareti',6))return null;
+ if(ranger&&['Ranger:mark','Hunter’s Mark'].includes(s.conc)&&s.target.effects.some(e=>['ranger-mark','Hunter’s Mark'].includes(e.spell))){const before=p.damage;if(!await add('Av işareti',6))return null;p.markDamage=p.damage-before}
  return p}
  function commitAttack(c,s,z,p){z.hidden=false;for(const k of ['mist','step'])if(node(z,k))node(z,k).ready=false;if(p.sneak)z.sneak=true;for(const k of p.used){node(z,k).turn=true;if(k==='gloom')node(z,k).used=1}for(const k of p.spend)B.spend(c,s,k);if(p.guard&&node(z,'blade')){node(z,'blade').guard=p.guard;node(z,'blade').turns=2}for(const [k,l,dc] of p.effects)effect(s,k,l,dc,'Bir hedef turu; konum ZE kontrolünde.')}
  function kill(c,s,z,before){const f=find(c,'fiend');if(f&&before>0&&s.target.hp===0)s.temp=Math.max(s.temp,Math.max(1,f.level+mod(c.scores[5])))}
@@ -121,11 +121,11 @@ const buildRemaining=function buildRemaining(M,B,S){
  if(find(c,'storm')&&ctx.classId==='Sorcerer'&&out.damage>0&&['Yıldırım','Gök gürültüsü'].includes(d.damage))node(z,'storm').ready=true;
  const stars=node(z,'stars');if(stars?.turns&&stars.mode==='chalice'&&out.heal>0&&d.level>0)B.heal(s,ctx.maxHP,Math.max(1,mod(c.scores[4])+4));}
  function concentration(c,z,raw){const p=node(z,'stars');return p?.turns&&p.mode==='dragon'?Math.max(10,raw):raw}
- function resistance(c,z,n,type){const f=find(c,'dragon');return f?.level>=6&&node(z,'dragon')?.element===type?Math.floor(n/2):n}
- async function incoming(c,s,z,n,ctx,roll){let val=n;const lore=find(c,'lore');if(lore&&ctx.lore&&z.reaction&&B.left(c,s,'Bard:inspiration')>0&&n>0){const a=await take(roll,inspiration(lore.level),1,'Keskin sözler · Hasar azalt');if(!a)return null;if(B.spend(c,s,'Bard:inspiration')){z.reaction=false;val=Math.max(0,val-a[0])}}
+ function resistance(c,z,n,type){const f=find(c,'dragon');return !!type&&f?.level>=6&&node(z,'dragon')?.element===type?Math.floor(n/2):n}
+ async function incoming(c,s,z,n,ctx,roll){let val=n;const lore=find(c,'lore');if(lore&&ctx.lore&&s.reaction!==false&&B.left(c,s,'Bard:inspiration')>0&&n>0){const a=await take(roll,inspiration(lore.level),1,'Keskin sözler · Hasar azalt');if(!a)return null;if(B.spend(c,s,'Bard:inspiration')){B.useReaction(s);z.reaction=false;val=Math.max(0,val-a[0])}}
  if(ctx.attack)for(const k of ['drunk','blade','wild','fey']){const p=node(z,k);if(p?.guard&&val>0){val=Math.max(0,val-p.guard);p.guard=0}}
  return resistance(c,z,val,ctx.type)}
- function next(c,z){z.sneak=false;z.firstTurn=false;z.reaction=true;z.rogueBonus=M.classLevel(c,'Rogue')>=17&&find(c,'hands')?1:0;for(const p of Object.values(z.paths)){p.turn=false;if(p.turns>0)p.turns--;if(!p.turns)p.guard=0}if(node(z,'storm'))node(z,'storm').ready=false}
+ function next(c,z){z.sneak=false;z.firstTurn=false;z.reaction=true;z.rogueBonus=0;for(const p of Object.values(z.paths)){p.turn=false;if(p.turns>0)p.turns--;if(!p.turns)p.guard=0}if(node(z,'storm'))node(z,'storm').ready=false}
  function rest(c,z,long){const fresh=state(c,null);for(const [k,p] of Object.entries(z.paths)){const el=p.element;Object.assign(p,fresh.paths[k]);if(k==='dragon')p.element=el}z.sneak=false;z.firstTurn=true;z.reaction=true;z.hidden=false;z.mark=false;z.distance=0;z.rogueBonus=0;if(long)z.supportTemp=0}
  function resetTarget(z){z.mark=false;for(const k of ['hex'])if(node(z,k))node(z,k).turns=0}
  function encounter(z){z.firstTurn=true;z.sneak=false;z.hidden=false;z.reaction=true;for(const p of Object.values(z.paths))p.turn=false;if(node(z,'gloom'))node(z,'gloom').used=0}
