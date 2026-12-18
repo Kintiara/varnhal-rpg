@@ -38,7 +38,7 @@ const level=c=>Number.isInteger(c.level)?c.level:1;
 const has=(c,id,n=3)=>typeof id==='string'&&level(c)>=n&&current(c)?.id===id;
 const hpBonus=c=>has(c,'Draconic Sorcery')?level(c):0;
 const crit=c=>has(c,'Champion',15)?18:has(c,'Champion')?19:20;
-const skillList=c=>has(c,'College of Lore')?(c.progression?.subclassData?.loreSkills||[]).filter(x=>typeof x==='string').slice(0,3):[];
+const skillList=c=>{const bard=c.progression?.classLevels?.Bard,on=bard?bard.subclass==='College of Lore'&&bard.level>=3:has(c,'College of Lore');if(!on)return [];const d=c.class==='Bard'?c.progression?.subclassData:c.progression?.classData?.Bard;return [...new Set((d?.loreSkills||[]).filter(x=>typeof x==='string'))].slice(0,3)};
 const unlocked=(c)=>current(c)?.features.filter(f=>f.level<=level(c))||[];
 const spellRows={
 'Life Domain':[[3,'Aid','Bless','Cure Wounds','Lesser Restoration'],[5,'Mass Healing Word','Revivify'],[7,'Aura of Life','Death Ward'],[9,'Greater Restoration','Mass Cure Wounds']],

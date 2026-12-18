@@ -8,9 +8,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Çılgınlık",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Pervasız saldırıda öfke hasar zarları.",
+  "note": "Öfke ve pervasızlıkla ilk başarılı Kuvvet saldırısına (silahsız dahil) öfke bonusu kadar Z6; kritik çift zar; bir kez/tur.",
   "source": "SRD"
  },
  {
@@ -20,9 +20,9 @@ const LevelFeatureData=[
   "level": 6,
   "name": "Zihinsiz Öfke",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Öfke sırasında korku ve büyülenme bağışıklığı.",
+  "note": "Öfke başında ve sürerken korku/büyülenmeyi temizler ve bu durumları yok sayar.",
   "source": "SRD"
  },
  {
@@ -44,9 +44,9 @@ const LevelFeatureData=[
   "level": 14,
   "name": "Yıldırıcı Varlık",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Tek hedefli korku denemesi; alan ve tam süre henüz ZE takibinde.",
+  "note": "30 ft alan; seçilen canlı hedeflere ayrı Bilgelik kurtulması. 10 tur korku, tekrar kurtulma, haritada kaynağa yaklaşamama; ilk kullanım ücretsiz, yenileme öfke hakkı.",
   "source": "SRD"
  },
  {
@@ -56,9 +56,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Hayvan Biçimleri",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Kurt, ayı veya şahin öfkesi.",
+  "note": "Her öfkede kurt (turda bir Z4), ayı (sınıf seviyesi + Dayanıklılık geçici SP) veya şahin (+10 ft gerçek hareket).",
   "source": "Varnhal"
  },
  {
@@ -109,9 +109,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Rün Dalgalanması",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Öfke başında Z6 rün.",
+  "note": "Öfke başında fiziksel Z6: hız, siper, itme (harita/engel), geçici SP, ek kuvvet zarı, şifa. Kaynak/tur sınırları otomatik.",
   "source": "Varnhal"
  },
  {
@@ -167,9 +167,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Dağ Omuzu",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "İsabet sonrası itme; erişim ve taşıma ZE takibinde.",
+  "note": "Öfkede 2 kat taşıma kapasitesi, +5 ft erişim; isabet ve başarısız Kuvvet kurtulmasında 10 ft itme, engellerde durur. Turda bir.",
   "source": "Varnhal"
  },
  {
@@ -222,9 +222,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Keskin Sözler ve Bilgi",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Hasar azaltma prototipi; üç beceri seçimi eski kâğıtta.",
+  "note": "Üç ayrı ek beceri yeterliliği karakter kâğıdına işlenir. Görülen 60 ft hedefin başarılı saldırısı, beceri kontrolü veya hasar zarı reaksiyonla İlham zarından düşer.",
   "source": "SRD"
  },
  {
@@ -258,9 +258,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Sancak İlhamı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "İlhamla müttefik geçici SP kazanır.",
+  "note": "İlham seçilen canlı müttefikin bağımsız geçici SP kaydına işlenir; menzil/görüş veya ZE onayı. Hasarı önce geçici SP emer.",
   "source": "Varnhal"
  },
  {
@@ -299,9 +299,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Çelik Ezgi",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "İsabet sonrası ilhamla hasar ve siper.",
+  "note": "İsabet sonrası İlham zarı ek hasarı; siper, 10 ft ek hareket veya bitişik ikinci hedefe İlham zarı kadar hasar seçenekleri.",
   "source": "Varnhal"
  },
  {
@@ -341,9 +341,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Ay Işığı Ezgisi",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Kendine ve müttefike geçici SP.",
+  "note": "İlham ile kendine ve iki uygun müttefike geçici SP veya haritada iki müttefike 15 ft güvenli hareket; tek İlham ve eylem.",
   "source": "Varnhal"
  },
  {
