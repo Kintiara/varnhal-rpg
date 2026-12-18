@@ -29,15 +29,25 @@ const buildBarbarianRules=function buildBarbarianRules(M,B,S){
  function status(c,s,t){if(s.hp<=0)stop(t);if(mindless(c,t)){s.effects=s.effects.filter(e=>!['Büyülenmiş','Korkmuş'].includes(e.label));s.manual=s.manual.filter(x=>!['Büyülenmiş','Korkmuş'].includes(x))}}
  function attackOptions(c,t,strength){return {adv:t.reckless&&strength}}
  async function prepare(c,s,t,ctx,out,roll){const f=feature(c);if(!f||!out.hit||!active(t))return {damage:0};let damage=ctx.strength?f.bonus:0,effect=null,used=false,frenzy=false,rune=false,note=[];
- if(ctx.strength&&f.id==='Berserker'&&t.reckless&&!t.frenzyUsed){const a=await take(roll,6,f.bonus*(out.critical?2:1),'Çılgın saldırı · Hasar');if(!a)return null;damage+=a.reduce((n,x)=>n+x,0);frenzy=true;note.push('Çılgın saldırı')}
+ if(ctx.strength&&f.id==='Berserker'&&f.level>=3&&t.reckless&&!t.frenzyUsed){const a=await take(roll,6,f.bonus*(out.critical?2:1),'Çılgın saldırı · Hasar');if(!a)return null;damage+=a.reduce((n,x)=>n+x,0);frenzy=true;note.push('Çılgın saldırı')}
  if(ctx.strength&&f.id==='v-beast'&&t.form==='wolf'&&!t.subUsed){const a=await take(roll,4,out.critical?2:1,'Kurt dişi');if(!a)return null;damage+=a.reduce((n,x)=>n+x,0);used=true;note.push('Kurt dişi')}
  if(f.id==='v-chaos'&&!t.runeUsed&&[3,5].includes(t.rune)){if(t.rune===5){const a=await take(roll,6,out.critical?2:1,'Kuvvet rünü');if(!a)return null;damage+=a.reduce((n,x)=>n+x,0);note.push('Kuvvet rünü')}else {const a=await take(roll,20,1,'İtme rünü · Kuvvet kurtulması');if(!a)return null;if(a[0]+ctx.saveBonus<f.dc)effect='İtildi'}rune=true}
  if(ctx.strength&&f.id==='v-colossus'&&ctx.pushApproved&&!t.subUsed){const a=await take(roll,20,1,'Dağ Omuzu · Kuvvet kurtulması');if(!a)return null;if(a[0]+ctx.saveBonus<f.dc)effect='İtildi';used=true;note.push('Dağ Omuzu')}
  return {damage,effect,used,frenzy,rune,note:note.join(' · '),dc:f.dc}}
  function commit(s,t,p,attack=true){if(attack){t.attacked=true;if(active(t))t.maintained=true}if(p.frenzy)t.frenzyUsed=true;if(p.used)t.subUsed=true;if(p.rune)t.runeUsed=true;if(p.effect)s.target.effects=S.add(s.target.effects,{label:p.effect,spell:'barbarian-push',note:'10 ft itme; konumu ZE yönetir.',source:'self',turns:1,dc:p.dc})}
+ const carrying=(c,t)=>feature(c)?.id==='v-colossus'&&active(t)?c.scores[0]*30:c.scores[0]*15;
  function move(t){return active(t)?(t.form==='hawk'?10:0)+(t.rune===1?10:0):0}
- async function frighten(c,s,t,saveBonus,roll){const f=feature(c);if(f?.id!=='Berserker'||f.level<14||s.hp<=0||!s.bonus||s.target.hp<=0||t.subUsed||(t.frightUsed&&B.left(c,s,'Barbarian:rage')<1))return null;const a=await take(roll,20,1,'Korkutucu duruş · Bilgelik kurtulması');if(!a)return null;const fail=a[0]+saveBonus<f.dc;if(t.frightUsed&&!B.spend(c,s,'Barbarian:rage'))return null;t.frightUsed=true;s.bonus=false;t.subUsed=true;s.restOpen=false;if(fail)s.target.effects=S.add(s.target.effects,{label:'Korkmuş',spell:'berserker-fright',note:'Deneme hedefi; bir hedef turu.',source:'self',turns:1,dc:f.dc});return fail?'Hedef korktu':'Hedef kurtuldu'}
- return {feature,state,start,canStart,stop,active,extend,next,rest,canReckless,setReckless,resistance,incoming,mindless,conditionList,status,attackOptions,prepare,commit,move,frighten,forms,runes};
+ async function frighten(c,s,t,saveBonus,roll){const r=await frightenArea(c,s,t,[{index:s.targetIndex,distance:0,bonus:saveBonus}],roll);return r?r[0].failed?'Hedef korktu':'Hedef kurtuldu':null}
+ // Resolve all selected targets first. Cancellation never spends a use.
+ const canFright=(c,s,t)=>feature(c)?.id==='Berserker'&&feature(c).level>=14&&s.hp>0&&s.bonus&&(!t.frightUsed||B.left(c,s,'Barbarian:rage')>0);
+ async function frightenArea(c,s,t,rows,roll){
+  if(!canFright(c,s,t)||!Array.isArray(rows))return null;const f=feature(c),picked=[...new Map(rows.filter(r=>Number.isInteger(r.index)&&s.targets[r.index]?.hp>0&&!s.targets[r.index].effects.some(e=>e.label==='Sürgünde')&&r.distance<=30&&r.distance>=0&&Number.isInteger(r.bonus)).map(r=>[r.index,r])).values()];if(!picked.length)return null;
+  const results=[];for(const r of picked){const a=await take(roll,20,1,'Yıldırıcı Varlık · Hedef '+(r.index+1)+' Bilgelik');if(!a)return null;const total=a[0]+r.bonus;results.push({index:r.index,total,failed:total<f.dc})}
+  if(t.frightUsed&&!B.spend(c,s,'Barbarian:rage'))return null;t.frightUsed=true;s.bonus=false;s.restOpen=false;s.styleOpen=false;
+  for(const r of results)if(r.failed)s.targets[r.index].effects=S.add(s.targets[r.index].effects,{label:'Korkmuş',spell:'berserker-fright',note:'1 dakika; her hedef turunun sonunda Bilgelik kurtulması.',source:'self',turns:10,repeat:true,repeatSave:4,dc:f.dc});
+  return results;
+ }
+ return {carrying,canFright,frightenArea,feature,state,start,canStart,stop,active,extend,next,rest,canReckless,setReckless,resistance,incoming,mindless,conditionList,status,attackOptions,prepare,commit,move,frighten,forms,runes};
 };
 const BarbarianRules=typeof Multiclass!=='undefined'?buildBarbarianRules(Multiclass,MixedCombat,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildBarbarianRules;
