@@ -75,11 +75,11 @@ const buildTactics=(M,B,S)=>{
  function evocationOptions(c,d,ctx){return {maxDamage:!!ctx.overchannel&&canOverchannel(c,d,ctx),damageBonus:evoker(c,ctx.classId,10)&&evocations.has(d.id)?Math.floor((c.scores[3]-10)/2):0}}
  async function backlash(t,slot,roll){if(!t.overchannel)return 0;let remaining=(t.overchannel+1)*slot,total=0;while(remaining>0){const n=Math.min(remaining,10),a=await take(roll,12,n,'Aşırı güç · Nekrotik geri tepme');if(!a)return null;total+=a.reduce((x,y)=>x+y,0);remaining-=n}return total}
  async function resolveArea(c,s,d,indices,protectedIndices,ctx,roll){
-   if(!d.area||!Array.isArray(indices)||!indices.length||indices.some(i=>typeof i==='string'?!['ally1','ally2'].includes(i)||ctx.friendValid?.(i)!==true:!Number.isInteger(i)||!s.targets[i]||s.targets[i].effects.some(e=>e.label==='Sürgünde')))return null;
+   if(!d.area||!Array.isArray(indices)||!indices.length||indices.some(i=>typeof i==='string'?!['self','ally1','ally2'].includes(i)||ctx.friendValid?.(i)!==true:!Number.isInteger(i)||!s.targets[i]||s.targets[i].effects.some(e=>e.label==='Sürgünde')))return null;
    const selected=[...new Set(indices)],sculpt=evoker(c,ctx.classId,6)&&evocations.has(d.id)&&Number.isInteger(d.save??S.rules[d.id]?.save);
-   const protectedSet=new Set(sculpt&&ctx.approved?[...new Set(protectedIndices)].filter(i=>selected.includes(i)&&ctx.protectValid?.(i)!==false).slice(0,1+d.level):[]);
+   const protectedSet=new Set(sculpt&&ctx.approved?[...new Set(protectedIndices)].filter(i=>i!=='self'&&selected.includes(i)&&ctx.protectValid?.(i)!==false).slice(0,1+d.level):[]);
    const cache=new Map(),results=[];
-   const sharedRoll=async(die,n,label)=>{if(/ · (Hasar|Ek |İyileştirme|Yarım hasar)/.test(label)){const k=die+':'+n+':'+label;if(cache.has(k))return [...cache.get(k)];const val=await roll(die,n,label);if(val)cache.set(k,[...val]);return val}return roll(die,n,label)};
+   const sharedRoll=async(die,n,label)=>{if(/ · (Hasar|Ek |İyileştirme|Yarım hasar)/.test(label)){const k=die+':'+n+':'+label.replace('Yarım hasar','Hasar');if(cache.has(k))return [...cache.get(k)];const val=await roll(die,n,label);if(val)cache.set(k,[...val]);return val}return roll(die,n,label)};
    for(const i of selected){
      if(protectedSet.has(i)){results.push({i,out:{damage:0,heal:0,temp:0,logs:['Büyü biçimlendirme · başarı ve hasar yok'],effect:null,cleanse:[],hits:0,parts:[]},protected:true});continue}
      const out=await S.resolve(d,{...ctx,...ctx.forTarget(i)},sharedRoll);if(!out||out.manual)return null;results.push({i,out,protected:false});
