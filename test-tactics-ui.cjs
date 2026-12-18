@@ -3,7 +3,7 @@
 // This exercises actual page script/handlers, not browser layout or 3D physics.
 const fs=require('node:fs'),path=require('node:path');
 const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
-const scripts=[...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)].map(m=>m[1]?fs.readFileSync(path.join(__dirname,m[1]),'utf8'):m[2].replace(/installMulticlassUI\(\);\s*if\(location.hash[\s\S]*$/,''));
+const scripts=[...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)].map(m=>m[1]?fs.readFileSync(path.join(__dirname,m[1].split('?')[0]),'utf8'):m[2].replace(/installMulticlassUI\(\);\s*if\(location.hash[\s\S]*$/,''));
 let markup='',elements=[];
 function element(attrs=''){const el={dataset:{},style:{},value:'',checked:/\bchecked\b/.test(attrs),disabled:/\bdisabled\b/.test(attrs),addEventListener(name,fn){this['on'+name]=fn},classList:{add(){},remove(){},toggle(){}}};for(const m of attrs.matchAll(/([\w-]+)="([^"]*)"/g)){const [,k,v]=m;if(k.startsWith('data-'))el.dataset[k.slice(5).replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]=v;else el[k]=v}return el}
 const app={get innerHTML(){return markup},set innerHTML(v){markup=v;elements=[...v.matchAll(/<(?:button|input|select|textarea|div|section)\b([^>]*)>/g)].map(m=>element(m[1]))},querySelectorAll(sel){const m=sel.match(/\[data-([\w-]+)\]/);if(!m)return [];const key=m[1].replace(/-([a-z])/g,(_,c)=>c.toUpperCase());return elements.filter(e=>Object.hasOwn(e.dataset,key))}};
