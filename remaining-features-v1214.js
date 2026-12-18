@@ -33,7 +33,7 @@ const buildRemaining=function buildRemaining(M,B,S){
  ['v-storm','Fırtına Damarı',1,'Fırtına Adımı','storm','Yıldırım/gök gürültüsü büyüsüyle hasar verdikten sonra bonus eylemle 10 ft ZE onaylı hareket.'],
  ['v-shadowmagic','Tutulma Soyu',1,'Gölge İzi','shadow','Kısa dinlenme başına bir veya 1 büyücülük puanı; hedefe kısa süreli saldırı avantajı.']],
  Warlock:[
- ['Fiend Patron','İblis Hamisi',1,'Karanlık Lütuf','fiend','Düşmanı 0 SP’ye indirdiğinde Warlock seviyesi + Karizma kadar geçici SP.'],
+ ['Fiend Patron','İblis Hamisi',3,'Karanlık Lütuf','fiend','Düşmanı 0 SP’ye indirdiğinde Warlock seviyesi + Karizma kadar geçici SP.'],
  ['v-fey','Dikenli Saray',1,'Dikenli Geçit','fey','Kısa dinlenme başına bir, bonus eylemle ZE onaylı 15 ft geçiş ve tek isabet koruması.'],
  ['v-void','Uykusuz Ufuk',1,'Ufuk Fısıltısı','void','Kısa dinlenme başına bir, eylemle Bilgelik kurtulması; başarısızsa korku.'],
  ['v-hex','Yitik Kılıç',1,'Yitik Kılıç Laneti','hex','Kısa dinlenme başına bir, bonus eylemle hedefi lanetle; isabet başına yeterlilik kadar ek hasar.']]
@@ -59,20 +59,24 @@ const buildRemaining=function buildRemaining(M,B,S){
  if(['hands','mist','step','open','drunk','companion','moon','stars','storm','fey','shadow','hex'].includes(k)&&!s.bonus&&!(k==='hands'&&z.rogueBonus))return false;
  if(['land','element','spore','void','banner','glamour','wild'].includes(k)&&!s.action&&!s.extra)return false;
  if(['step','companion','storm','fey','hands'].includes(k)&&!ctx.approved)return false;
+ if(['step','storm','fey'].includes(k)&&ctx.mapMoveValid===false)return false;
+ if(ctx.targetReach===false&&['open','element','void','shadow','hex','companion'].includes(k))return false;
  if(['banner','glamour'].includes(k)&&ctx.supportValid===false)return false;
  if(k==='storm'&&!p.ready)return false;if(k==='spore'&&(s.temp>2*f.level||s.temp>0&&p.turns))return false;
  if(['moon','spore','stars','hex'].includes(k)&&p.turns)return false;
  if(k==='moon'&&!['hunter','guard','scout'].includes(ctx.profile)||k==='stars'&&!['archer','chalice','dragon'].includes(ctx.profile))return false;
  if(['open','companion','element','void','shadow','hex'].includes(k)&&(s.target.hp<=0||s.target.effects.some(e=>e.label==='Sürgünde')))return false;
  return true}
- async function invoke(c,s,z,k,ctx,roll){if(!can(c,s,z,k,ctx))return null;const f=find(c,k),p=node(z,k),res=resource(f),dc=f.dc;let damage=0,heal=0,temp=0,guard=0,condition='',ready=false,turns=0,distance=0,log='',support=0,spendRes=res;
+ async function invoke(c,s,z,k,ctx,roll){if(!can(c,s,z,k,ctx))return null;const f=find(c,k),p=node(z,k),res=resource(f),dc=f.dc;let damage=0,heal=0,temp=0,guard=0,condition='',ready=false,turns=0,distance=0,log='',support=0,spendRes=res,push=0,openEffects=[];
  if(k==='dragon'){p.element=ctx.element;return f.title+' · '+p.element+' seçildi (ZE onaylı soy)'}
  if(k==='hands')log='ZE onaylı eşya etkileşimi';
  if(k==='mist'||k==='step'){ready=true;distance=k==='step'?15:0;log='Sonraki silah saldırısına avantaj'}
  if(k==='open'||k==='companion'){
-  const count=k==='open'?(f.level>=10?3:2):1,die=k==='open'?arts(f.level):8,ability=mod(c.scores[k==='open'?1:4]);let hits=0;
-  for(let i=0;i<count;i++){const a=await take(roll,20,1,f.title+' · İsabet');if(!a)return null;if(a[0]===20||a[0]!==1&&a[0]+M.proficiency(c)+ability>=ctx.ac){hits++;const v=await take(roll,die,a[0]===20?2:1,f.title+' · Hasar');if(!v)return null;damage+=Math.max(0,v.reduce((a,b)=>a+b,0)+ability)}}
-  if(k==='open'&&hits){const a=await take(roll,20,1,'Açık el · Kuvvet kurtulması');if(!a)return null;if(a[0]+ctx.saveBonus<dc)condition='Yere düşmüş'}log=hits+'/'+count+' isabet';if(k==='open'&&hits)ctx.onFlurryHit?.();
+  const count=k==='open'?(f.level>=10?3:2):1,die=k==='open'?arts(f.level):8,ability=k==='open'?Math.max(mod(c.scores[0]),mod(c.scores[1])):mod(c.scores[4]);let hits=0;
+  for(let i=0;i<count;i++){const a=await take(roll,20,1,f.title+' · İsabet');if(!a)return null;if(a[0]===20||a[0]!==1&&a[0]+M.proficiency(c)+ability>=ctx.ac){hits++;const v=await take(roll,die,a[0]===20?2:1,f.title+' · Hasar');if(!v)return null;damage+=Math.max(0,v.reduce((a,b)=>a+b,0)+ability);
+   if(k==='open'){const mode=ctx.openModes?.[i]||ctx.openMode||'topple';if(mode==='addle')openEffects.push('Fırsat saldırısı yok');else{const a=await take(roll,20,1,'Açık el · '+(mode==='push'?'Kuvvet':'Çeviklik')+' kurtulması');if(!a)return null;if(a[0]+ctx.saveBonus<dc){if(mode==='push')push+=15;else openEffects.push('Yere düşmüş')}}}
+  }}
+  log=hits+'/'+count+' isabet';if(k==='open'&&hits)ctx.onFlurryHit?.();
  }
  if(k==='element'||k==='void'||k==='land'&&ctx.profile!=='heal'){const a=await take(roll,20,1,f.title+' · Kurtulma');if(!a)return null;const fail=a[0]+ctx.saveBonus<dc;
  if(k!=='void'){const v=await take(roll,k==='land'?6:arts(f.level),k==='land'?(f.level>=14?4:f.level>=10?3:2):1,f.title+' · Hasar');if(!v)return null;const total=v.reduce((a,b)=>a+b,0);damage=fail?total:Math.floor(total/2)}
@@ -83,7 +87,7 @@ const buildRemaining=function buildRemaining(M,B,S){
  if(k==='spore'){temp=2*f.level;turns=100;log='Spor biçimi etkin'}
  if(k==='stars'){turns=100;log='Yıldız biçimi: '+ctx.profile}
  if(k==='banner'||k==='glamour'){const a=await take(roll,inspiration(f.level),1,f.title);if(!a)return null;support=a[0]+(k==='glamour'?M.proficiency(c):0);if(k==='glamour')temp=support}
- if(k==='wild'){const a=await take(roll,6,1,f.title);if(!a)return null;log='Z6: '+a[0];if(a[0]===1){damage=0;heal=-Math.min(2,s.hp-1)}if(a[0]===2)temp=4;if(a[0]===3)distance=10;if(a[0]===4)guard=4;if(a[0]===5&&s.target.hp>0)damage=4;if(a[0]===6)heal=4}
+ if(k==='wild'){const a=await take(roll,6,1,f.title);if(!a)return null;ctx.onWild?.(a[0]);log='Z6: '+a[0];if(a[0]===1){damage=0;heal=-Math.min(2,s.hp-1)}if(a[0]===2)temp=4;if(a[0]===3)distance=10;if(a[0]===4)guard=4;if(a[0]===5&&s.target.hp>0&&ctx.targetReach!==false)damage=4;if(a[0]===6)heal=4}
  if(k==='storm'||k==='fey'){distance=k==='storm'?10:15;if(k==='fey')guard=M.proficiency(c)+2;p.ready=false}
  if(k==='shadow'){condition='Saldırı avantajı';if(p.used)spendRes='Sorcerer:sorcery'}
  if(k==='hex'){turns=10;condition='Lanetli'}
@@ -94,9 +98,12 @@ const buildRemaining=function buildRemaining(M,B,S){
  if(temp){s.temp=Math.max(s.temp,temp);p.temp=temp}if(support)z.supportTemp=Math.max(z.supportTemp,support);
  if(support)ctx.onSupport?.(support);
  if(heal>0)B.heal(s,ctx.maxHP,heal);if(heal<0)B.damage(s,-heal);
- if(damage)s.target.hp=Math.max(0,s.target.hp-damage);if(condition)effect(s,k,condition,dc,k==='hex'?'10 tur; tek hedef.':'Bir hedef turu; ZE uygun hedefi doğrular.',k==='hex'?10:1);
+ if(damage){if(k==='element')damage=ctx.damageAdjust?.(damage,ctx.element)??damage;s.target.hp=Math.max(0,s.target.hp-damage)}if(condition){if(k==='hex')for(const t of s.targets)t.effects=t.effects.filter(e=>e.spell!=='path-hex');effect(s,k,condition,dc,k==='hex'?'10 tur; tek hedef.':'Bir hedef turu; ZE uygun hedefi doğrular.',k==='hex'?10:1)}
+ for(const label of [...new Set(openEffects)]){s.target.effects=S.add(s.target.effects,{label,spell:'path-open-'+label,note:'Sonraki hedef turuna kadar',source:'self',turns:1,dc})}
+ if(push){const actual=ctx.onPush?ctx.onPush(push):push;log+=' · '+actual+' ft itme'}
+ if(['step','storm','fey'].includes(k)&&ctx.onMove)ctx.onMove(k,distance);if(k==='drunk')ctx.onDrunk?.();
  if(distance)z.distance=Math.min(999,z.distance+distance);
- return f.title+' · '+[log,damage?damage+' hasar':'',heal?heal+' SP':'',temp?temp+' geçici SP':'',support?support+' müttefik geçici SP':'',guard?guard+' koruma':'',distance?distance+' ft (ZE)':'',condition].filter(Boolean).join(' · ');
+ return f.title+' · '+[log,damage?damage+(k==='element'?' '+ctx.element:'')+' hasar':'',heal?heal+' SP':'',temp?temp+' geçici SP':'',support?support+' müttefik geçici SP':'',guard?guard+' koruma':'',distance?distance+' ft':'',condition].filter(Boolean).join(' · ');
  }
  function weaponContext(a,props){return {weapon:!!a,eligible:!!a&&(/[fr]/.test(props||'')),melee:!!a&&!String(props||'').includes('r')}}
  function advantage(c,z){return !!(z.hidden||node(z,'mist')?.ready||node(z,'step')?.ready)}
@@ -107,8 +114,8 @@ const buildRemaining=function buildRemaining(M,B,S){
  for(const f of rows(c)){const t=node(z,f.kind),k=f.kind;if(t.turn)continue;
  if(k==='assassin'&&z.firstTurn&&ctx.approved&&ctx.eligible){if(!await add(f.title,6))return null;p.used.push(k)}
  if(k==='duel'&&ctx.duel&&ctx.melee&&ctx.eligible){if(!await add(f.title,4))return null;p.used.push(k)}
- if(k==='hunter'&&s.target.hp<30){if(!await add(f.title,8))return null;p.used.push(k)}
- if(k==='gloom'&&z.firstTurn&&!t.used){if(!await add(f.title,8))return null;p.used.push(k)}
+ if(k==='hunter'&&ctx.hunterPrey!=='horde'&&ctx.weapon!==false&&s.target.hp<30){if(!await add(f.title,8))return null;p.used.push(k)}
+ if(k==='gloom'&&z.firstTurn&&!t.used&&ctx.weapon!==false){if(!await add(f.title,8))return null;p.used.push(k)}
  if(k==='swarm'&&ctx.swarm){if(ctx.swarm==='push'){const a=await take(roll,20,1,f.title+' · Kuvvet kurtulması');if(!a)return null;if(a[0]+ctx.saveBonus<f.dc)p.effects.push([k,'İtildi',f.dc])}else if(!await add(f.title,6))return null;p.used.push(k)}
  if(k==='spore'&&t.turns&&!t.turn&&t.temp>0&&s.temp>0&&s.temp<=t.temp&&ctx.melee){if(!await add(f.title,6))return null;p.used.push(k)}
  if(k==='blade'&&ctx.blade&&B.left(c,s,'Bard:inspiration')>0){
@@ -117,13 +124,13 @@ const buildRemaining=function buildRemaining(M,B,S){
   p.spend.push('Bard:inspiration');p.used.push(k);p.notes.push(f.title)}
  if(k==='hex'&&t.turns&&s.target.effects.some(e=>e.spell==='path-hex')){p.damage+=M.proficiency(c);p.notes.push(f.title)}
  }
- if(ranger&&['Ranger:mark','Hunter’s Mark'].includes(s.conc)&&s.target.effects.some(e=>['ranger-mark','Hunter’s Mark'].includes(e.spell))){const before=p.damage;if(!await add('Av işareti',6))return null;p.markDamage=p.damage-before}
+ if(ranger&&ctx.weapon!==false&&['Ranger:mark','Hunter’s Mark'].includes(s.conc)&&s.target.effects.some(e=>['ranger-mark','Hunter’s Mark'].includes(e.spell))){const before=p.damage;if(!await add('Av işareti',6))return null;p.markDamage=p.damage-before}
  return p}
  function commitAttack(c,s,z,p){if(!p.keepHidden)z.hidden=false;for(const k of ['mist','step'])if(node(z,k))node(z,k).ready=false;if(p.sneak)z.sneak=true;for(const k of p.used){node(z,k).turn=true;if(k==='gloom')node(z,k).used=1}for(const k of p.spend)B.spend(c,s,k);if(p.guard&&node(z,'blade')){node(z,'blade').guard=p.guard;node(z,'blade').turns=2}for(const [k,l,dc] of p.effects)effect(s,k,l,dc,'Bir hedef turu; konum ZE kontrolünde.')}
  function kill(c,s,z,before){const f=find(c,'fiend');if(f&&before>0&&s.target.hp===0)s.temp=Math.max(s.temp,Math.max(1,f.level+mod(c.scores[5])))}
- function afterSpell(c,s,z,d,out,ctx){const dragon=find(c,'dragon'),p=node(z,'dragon');if(dragon?.level>=6&&ctx.classId==='Sorcerer'&&p.element&&d.damage===p.element&&out.damage>0)out.damage+=Math.max(0,mod(c.scores[5]));
+ function afterSpell(c,s,z,d,out,ctx){const dragon=find(c,'dragon'),p=node(z,'dragon');if(!ctx.integratedAffinity&&dragon?.level>=6&&ctx.classId==='Sorcerer'&&p.element&&d.damage===p.element&&out.damage>0)out.damage+=Math.max(0,mod(c.scores[5]));
  if(node(z,'hex')?.turns&&s.target.effects.some(e=>e.spell==='path-hex')&&!ctx.self&&out.hits>0)out.damage+=M.proficiency(c)*out.hits;
- if(find(c,'storm')&&ctx.classId==='Sorcerer'&&out.damage>0&&['Yıldırım','Gök gürültüsü'].includes(d.damage))node(z,'storm').ready=true;
+ if(find(c,'storm')&&ctx.classId==='Sorcerer'&&out.damage>0&&(['Yıldırım','Gök gürültüsü'].includes(d.damage)||out.parts?.some(x=>x.value>0&&['Yıldırım','Gök gürültüsü'].includes(x.type))))node(z,'storm').ready=true;
  const stars=node(z,'stars');if(!ctx.integratedHealing&&stars?.turns&&stars.mode==='chalice'&&out.heal>0&&d.level>0)B.heal(s,ctx.maxHP,Math.max(1,mod(c.scores[4])+4));}
  async function chalice(c,s,z,slot,healing,roll){const p=node(z,'stars');if(!p?.turns||p.mode!=='chalice'||!slot||!healing)return 0;const a=await take(roll,8,1,'Yıldız Biçimi · Kadeh şifası');return a?Math.max(0,a[0]+mod(c.scores[4])):null}
  function concentration(c,z,raw){const p=node(z,'stars');return p?.turns&&p.mode==='dragon'?Math.max(10,raw):raw}
@@ -143,8 +150,9 @@ const buildRemaining=function buildRemaining(M,B,S){
  async function formAttack(c,s,z,ctx,roll){const moon=node(z,'moon'),stars=node(z,'stars');const k=moon?.turns?'moon':stars?.turns&&stars.mode==='archer'?'stars':'';if(k==='stars'&&(ctx.distance>60||ctx.visible===false))return null;if(!k||s.hp<=0||(s.target.hp<=0||s.target.effects.some(e=>e.label==='Sürgünde'))||k==='moon'&&!s.action&&!s.extra||k==='stars'&&!s.bonus)return null;const a=await take(roll,20,1,'Biçim · İsabet');if(!a)return null;const hit=a[0]===20||a[0]!==1&&a[0]+M.proficiency(c)+mod(c.scores[4])>=ctx.ac;let dmg=0;if(hit){const v=await take(roll,8,a[0]===20?2:1,'Biçim · Hasar');if(!v)return null;dmg=Math.max(0,v.reduce((a,b)=>a+b,0)+mod(c.scores[4]))}
  if(k==='moon')useAction(s);else useBonus(s);const before=s.target.hp;s.target.hp=Math.max(0,before-dmg);kill(c,s,z,before);return hit?'Biçim saldırısı · '+dmg+' hasar':'Biçim saldırısı · Iska'}
  function cunning(c,s,approved){const l=M.classLevel(c,'Warlock'),cap=M.casting(c).pact.count;if(l<2||!approved||s.hp<=0||!s.pact||!B.spend(c,s,'Warlock:cunning'))return 0;const n=Math.min(s.pact,Math.ceil(cap/2));s.pact-=n;return n}
+ async function luckAfter(c,s,z,base,roll){const f=find(c,'fiend');if(!f||f.level<6||!B.left(c,s,'Warlock:luck')||!Number.isInteger(base))return null;const r=await take(roll,10,1,'Karanlık Talih · Z10');if(!r||!B.spend(c,s,'Warlock:luck'))return null;return {total:base+r[0],used:true}}
  async function luck(c,s,z,ctx,roll){const f=find(c,'fiend');if(!f||f.level<6||!B.left(c,s,'Warlock:luck')||!Number.isInteger(ctx.bonus)||!Number.isInteger(ctx.dc))return null;const a=await take(roll,20,1,'Karanlık talih · Kontrol');if(!a)return null;const base=a[0]+ctx.bonus;if(base>=ctx.dc)return {total:base,used:false};const d=await take(roll,10,1,'Karanlık talih · Z10');if(!d||!B.spend(c,s,'Warlock:luck'))return null;return {total:base+d[0],used:true}}
- return {chalice,canCut,cutting,defs,rows,find,state,can,invoke,passive,short,elements,weaponContext,advantage,prepareAttack,commitAttack,kill,afterSpell,concentration,resistance,incoming,next,rest,resetTarget,encounter,hide,mark,formAttack,cunning,luck};
+ return {luckAfter,chalice,canCut,cutting,defs,rows,find,state,can,invoke,passive,short,elements,weaponContext,advantage,prepareAttack,commitAttack,kill,afterSpell,concentration,resistance,incoming,next,rest,resetTarget,encounter,hide,mark,formAttack,cunning,luck};
 };
 const RemainingRules=typeof Multiclass!=='undefined'?buildRemaining(Multiclass,MixedCombat,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildRemaining;

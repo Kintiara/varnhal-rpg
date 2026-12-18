@@ -20,28 +20,28 @@ const buildWizardRules=function buildWizardRules(M,S){
  function state(c,old){const f=feature(c),same=!!old&&old.id===f?.id;const o=same?old:{};return {id:f?.id||'',used:clamp(o.used,f?.max||0),barrier:clamp(o.barrier,Math.max(1,2*(f?.level||0)+int(c))),omen:clamp(o.omen,4),omenTurns:clamp(o.omenTurns,2),image:clamp(o.image,2),echo:clamp(o.echo,2),resist:elements.includes(o.resist)?o.resist:'',stance:clamp(o.stance,3),distance:clamp(o.distance,999)}}
  const left=(c,w)=>Math.max(0,(feature(c)?.max||0)-w.used);
  function canUse(c,s,w,ctx={}){const f=feature(c);if(!f||s.hp<=0||f.kind==='passive')return false;
- if(f.kind==='echo')return w.echo>0&&s.bonus&&s.target.hp>0;
+ if(f.kind==='echo')return w.echo>0&&s.bonus&&s.target.hp>0&&ctx.targetReach!==false;
  if(!left(c,w))return false;
- if(f.kind==='step')return s.bonus&&ctx.stepApproved===true;
+ if(f.kind==='step')return s.bonus&&ctx.stepApproved===true&&ctx.mapMoveValid!==false;
  if(f.kind==='stance')return s.bonus&&!w.stance&&ctx.stanceEligible===true;
- if(f.kind==='resist')return !w.resist&&elements.includes(ctx.element);
+ if(f.kind==='resist')return !w.resist&&elements.includes(ctx.element)&&(s.styleOpen!==false||s.restOpen);
  if(f.kind==='omen')return !w.omen;
  if(!s.action&&!s.extra)return false;
  if(f.kind==='barrier')return !w.barrier;
  if(f.kind==='image')return !w.image;
- return s.target.hp>0;
+ return s.target.hp>0&&ctx.targetReach!==false;
  }
  const consume=s=>{if(s.action)s.action=false;else s.extra=0;s.restOpen=false};
  const bonus=s=>{s.bonus=false;s.restOpen=false};
  async function die(roll,d,n,title){const a=await roll(d,n,title);return Array.isArray(a)&&a.length===n&&a.every(x=>Number.isInteger(x)&&x>=1&&x<=d)?a:null}
  async function invoke(c,s,w,ctx,roll){const f=feature(c);if(!canUse(c,s,w,ctx))return null;let message='';
  if(f.kind==='barrier'){w.barrier=Math.max(1,2*f.level+int(c));consume(s);message=w.barrier+' bariyer SP'}
- else if(f.kind==='step'){w.distance=Math.min(999,w.distance+15);bonus(s);message='15 ft geçit; konum ZE onaylı'}
+ else if(f.kind==='step'){w.distance=Math.min(999,w.distance+15);bonus(s);ctx.onMove?.();message='15 ft geçit'}
  else if(f.kind==='omen'){const a=await die(roll,4,1,f.name);if(!a)return null;w.omen=a[0];w.omenTurns=2;message='Sıradaki düşman büyü kurtulmasına −'+w.omen}
  else if(f.kind==='charm'||f.kind==='echo'){if(!Number.isInteger(ctx.saveBonus))return null;const a=await die(roll,20,1,f.name+' · Hedef kurtulması');if(!a)return null;const fail=a[0]+ctx.saveBonus<f.dc;let dmg=0;
  if(f.kind==='echo'&&fail){const d=await die(roll,6,1,f.name+' · Hasar');if(!d)return null;dmg=Math.max(0,d[0]+int(c))}
  if(f.kind==='charm'){consume(s);if(fail)s.target.effects=S.add(s.target.effects,{label:'Büyülenmiş',spell:'wizard-ire',note:'Bir hedef turu; rol yapma etkisini ZE yönetir.',source:'self',turns:1,dc:f.dc})}
- else{bonus(s);w.echo--;s.target.hp=Math.max(0,s.target.hp-dmg)}
+ else{bonus(s);w.echo--;dmg=ctx.damageAdjust?.(dmg,'Nekrotik')??dmg;s.target.hp=Math.max(0,s.target.hp-dmg)}
  message=(a[0]+ctx.saveBonus)+' / ZD '+f.dc+' · '+(fail?'Başarısız':'Başarılı')+(f.kind==='echo'?' · '+dmg+' nekrotik hasar':'')}
  else if(f.kind==='image'){consume(s);w.image=2;message='Ayna sureti hazır'}
  else if(f.kind==='resist'){w.resist=ctx.element;message=ctx.element+' direnci'}
@@ -50,12 +50,12 @@ const buildWizardRules=function buildWizardRules(M,S){
  }
  function rest(c,w,long){if(long)Object.assign(w,state(c,null));else{w.omen=0;w.omenTurns=0;w.image=0;w.stance=0;w.distance=0}}
  function next(w){w.omenTurns=Math.max(0,w.omenTurns-1);if(!w.omenTurns)w.omen=0;w.image=Math.max(0,w.image-1);w.stance=Math.max(0,w.stance-1)}
- function afterSpell(c,w,d,out,usedOmen){if(usedOmen){w.omen=0;w.omenTurns=0}if(feature(c)?.kind==='echo'&&out.damage>0&&(d.damage==='Nekrotik'||out.parts?.some(p=>p.type==='Nekrotik'&&p.value>0)))w.echo=Math.min(2,w.echo+1)}
- async function incoming(w,n,type,attack,roll){if(!Number.isInteger(n)||n<0)return null;let val=n,notes=[];
- if(n>0&&attack&&w.image){const a=await die(roll,6,1,'Ayna Sureti');if(!a)return null;w.image=0;if(a[0]>=4){val=0;notes.push('Ayna sureti isabeti önledi')}else notes.push('Ayna sureti dağıldı')}
+ function afterSpell(c,w,d,out,usedOmen){if(usedOmen){w.omen=0;w.omenTurns=0}if(feature(c)?.kind==='barrier'&&w.used&&d.level>0&&['Shield','Mage Armor','Counterspell','Dispel Magic','Protection from Evil and Good','Absorb Elements','Alarm'].includes(d.id))w.barrier=Math.min(Math.max(1,2*feature(c).level+int(c)),w.barrier+2*d.level);if(feature(c)?.kind==='echo'&&out.damage>0&&(d.damage==='Nekrotik'||out.parts?.some(p=>p.type==='Nekrotik'&&p.value>0)))w.echo=Math.min(2,w.echo+1)}
+ async function incoming(w,n,type,attack,roll){if(!Number.isInteger(n)||n<0)return null;let val=n,notes=[],prevented=false;
+ if(n>0&&attack&&w.image){const a=await die(roll,6,1,'Ayna Sureti');if(!a)return null;w.image=0;if(a[0]>=4){val=0;prevented=true;notes.push('Ayna sureti isabeti önledi')}else notes.push('Ayna sureti dağıldı')}
  if(type&&type===w.resist){val=Math.floor(val/2);notes.push('Madde mührü direnci')}
  if(w.barrier&&val){const absorbed=Math.min(w.barrier,val);w.barrier-=absorbed;val-=absorbed;notes.push(absorbed+' bariyer emdi')}
- return {damage:val,notes};
+ return {damage:val,notes,prevented};
  }
  const stanceBonus=(c,w)=>w.stance?Math.max(0,int(c)):0;
  const potent=c=>feature(c)?.kind==='passive';

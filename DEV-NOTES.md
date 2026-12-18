@@ -82,3 +82,10 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - 14 Node test paketi geçti; 71 yeni bağımsız kural kontrolü (13/13) ve toplam 170 simüle arayüz kontrolü (23 yeni). Simülasyon gerçek 3B fizik yerine belirli zar sonuçları kullanır; canlı tarayıcı kontrolü dağıtımdan sonra.
 
 - Canlı kontrolde Yaşamı Koru doğru çalıştı (5 → 15 SP). Ay Biçimi açılır menüsü ile düğmesinin eski ortak DOM kimliği ayrıldı; simüle testler etkileşim öncesinde benzersiz kimlik kontrolü yapar.
+
+
+## Dev.12.21 — Uzmanlık ustalığı (53 kalan aşama)
+- 245 aşama: 238 savaş motoru/pasif otomasyon, 7 yol/kurulum; 0 kısmi ve 0 bekleyen. 58 uzmanlık mevcut. Önceki 53 kısmi aşamanın davranışları test-mastery-v1221.cjs içinde tek tek doğrulanır.
+- Yeni kalıcı ustalık kaydı: hedef direnç/bağışıklık/zayıflık, av yöntemi, ek büyü kitabı, inisiyatif sırası, nesneler, antlaşma silahı. Eski kayıtlar varsayılan değerlerle açılır.
+- Ortak 3B zar motoru korunur. Kutsal Silah, ölüm kurtulması, ilhamla yeniden atış, yoldaş, gerçek harita hareketi, kilitler ve dost alan büyüsü koruması savaş işlemlerine bağlandı.
+- Varnhal özgün uzmanlıkları mevcut özgün tasarımları kullanır. Harita dışındaki yer/alan/görüş, anlatısal etkiler ve ZE sahne onayı ayrı tutulur; düşmanlar otomatik AI ile oynatılmaz. Hazırlama adet sınırları, tüm reaksiyon büyüleri ve genel kampanya otomasyonu bu sürümün kapsamı dışında.

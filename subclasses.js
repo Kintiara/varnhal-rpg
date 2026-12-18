@@ -36,7 +36,7 @@ const find=(cl,id)=>list.find(x=>x.cl===cl&&x.id===id);
 const current=c=>find(c.class,c.progression?.subclass);
 const level=c=>Number.isInteger(c.level)?c.level:1;
 const has=(c,id,n=3)=>typeof id==='string'&&level(c)>=n&&current(c)?.id===id;
-const hpBonus=c=>has(c,'Draconic Sorcery')?level(c):0;
+const hpBonus=c=>{const r=typeof Multiclass!=='undefined'?Multiclass.read(c).Sorcerer:null;return r?.subclass==='Draconic Sorcery'&&r.level>=3?r.level:!r&&has(c,'Draconic Sorcery')?level(c):0};
 const crit=c=>has(c,'Champion',15)?18:has(c,'Champion')?19:20;
 const skillList=c=>{const bard=c.progression?.classLevels?.Bard,on=bard?bard.subclass==='College of Lore'&&bard.level>=3:has(c,'College of Lore');if(!on)return [];const d=c.class==='Bard'?c.progression?.subclassData:c.progression?.classData?.Bard;return [...new Set((d?.loreSkills||[]).filter(x=>typeof x==='string'))].slice(0,3)};
 const unlocked=(c)=>current(c)?.features.filter(f=>f.level<=level(c))||[];
