@@ -193,9 +193,9 @@ const LevelFeatureData=[
   "level": 10,
   "name": "Dağ Adımı",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "ZE onayıyla büyük engelleri aşma ve geniş erişim; harita gerekir.",
+  "note": "Öfke sırasında +10 ft hareket, +5 ft yakın erişim; zorlu arazi ve alçak engelleri aşan taktik hareket.",
   "source": "Varnhal"
  },
  {
@@ -234,9 +234,9 @@ const LevelFeatureData=[
   "level": 6,
   "name": "Büyü Keşifleri",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Ruhban, Druid veya Wizard listesinden iki büyü seç; tam hazırlama denetimi bekliyor.",
+  "note": "İki farklı uygun Cleric/Druid/Wizard büyüsü daima hazırlanır ve Bard olarak kullanılır; Bard seviyesi yükselince bir seçim değiştirilebilir.",
   "source": "SRD"
  },
  {
@@ -370,9 +370,9 @@ const LevelFeatureData=[
   "level": 14,
   "name": "Ayın Perdesi",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "ZE ile müttefiklerin güvenli yer değiştirmesi; çoklu hedef gerekir.",
+  "note": "Bonus eylem ve İlham ile iki müttefiki güvenli olarak 30 ft taşı; menzil, boş kare ve tek kullanım motor tarafından doğrulanır.",
   "source": "Varnhal"
  },
  {
@@ -382,9 +382,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Yaşam Yolu",
   "rule": [
-   "manual"
+   "configured"
   ],
-  "note": "Erken uzmanlık seçimi; 2024 SRD özellikleri 3. seviyede açılır.",
+  "note": "Yaşam yolu başlangıç seçimi kayıtlıdır. SRD mekanikleri 3. sınıf seviyesinde açılır; 1. seviyede ilave güç verilmez.",
   "source": "SRD"
  },
  {
@@ -418,9 +418,9 @@ const LevelFeatureData=[
   "level": 8,
   "name": "Kutsal Vuruş Seçimi",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Ruhban temel sınıfının Blessed Strikes seçimi; tam entegrasyon bekliyor.",
+  "note": "Cleric 7. seviyeden Kutsal Vuruş tercihine göre silah isabetinde Z8/Z8×2 veya Cleric basit büyülerinde Bilgelik hasar bonusu; 14. seviye geçici SP.",
   "source": "SRD"
  },
  {
@@ -442,9 +442,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Şafak Öğretisi",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Işık, karanlık ve koruma temalı inanç; alan büyüsü listesi ZE onaylı.",
+  "note": "Şafak öğretisine ait ışık ve koruma temalı alan büyüleri daima hazır; ZE onaylı ayin kaydı.",
   "source": "Varnhal"
  },
  {
@@ -565,9 +565,9 @@ const LevelFeatureData=[
   "level": 17,
   "name": "Büyük Arşiv",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Bilgi araştırması ve unutulmuş kayıtların bulunması; kampanya içeriği ZE yönetiminde.",
+  "note": "ZE tarafından girilen kayıtlar üzerinde avantajlı Zekâ (Araştırma), ZD ve başarılı aramada gizli metnin görünmesi.",
   "source": "Varnhal"
  },
  {
@@ -577,9 +577,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Kök Öğretisi",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Doğal alan büyüleri ve bitki bilgisi ZE onaylı.",
+  "note": "Kök öğretisine ait doğa temalı alan büyüleri, araştırma ve ayin kaydı.",
   "source": "Varnhal"
  },
  {
@@ -645,9 +645,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Gök Öğretisi",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Fırtına ve yolculuk temalı alan büyüleri ZE onaylı.",
+  "note": "Gök öğretisine ait fırtına/yolculuk büyüleri daima hazır; ZE ayin kaydı.",
   "source": "Varnhal"
  },
  {
@@ -782,9 +782,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Demir Öğretisi",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Silah ve zırh eğitimi seçimi; mevcut yeterlilik denetimi ayrı.",
+  "note": "Demir öğretisi: askerî silah ve ağır zırh yeterliliği, koruyucu alan büyüleri ve öğretinin kaydı.",
   "source": "Varnhal"
  },
  {
@@ -847,9 +847,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Son Kandil Öğretisi",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Ölülerle ilgili ayin ve alan büyüleri ZE onaylı.",
+  "note": "Son Kandil öğretisi: ölümü, nekrotiği ve şifayı temsil eden alan büyüleri ve cenaze ayini kaydı.",
   "source": "Varnhal"
  },
  {
@@ -915,9 +915,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Toprak Yolu",
   "rule": [
-   "manual"
+   "configured"
   ],
-  "note": "Erken seçim; SRD toprak büyüleri ve Toprağın Yardımı 3. seviyede.",
+  "note": "Toprak yolu erken seçim olarak kayıtlı; 3. Druid seviyesinden iklim büyüleri ve Toprağın Yardımı.",
   "source": "SRD"
  },
  {
@@ -951,9 +951,9 @@ const LevelFeatureData=[
   "level": 14,
   "name": "Doğanın Sığınağı",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Alan içindeki müttefiklerin korunması; harita ve çoklu hedef gerekli.",
+  "note": "Vahşi şekil hakkı ve eylemle 15 ft küp; 120 ft menzil, 10 tur, yarım siper ve müttefiklere iklim direnci; bonus eylemle 60 ft taşınır.",
   "source": "SRD"
  },
  {
@@ -1004,9 +1004,9 @@ const LevelFeatureData=[
   "level": 14,
   "name": "Dolunay Biçimi",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "ZE onaylı geniş hayvan profili ve hareket; yaratık istatistikleri gerekli.",
+  "note": "Üç büyük hayvan biçimi; vahşi şekil hakkı, geçici SP, doğal saldırı zarları, ayrı ZS/erişim/hız/uçuş ve dönüşüm sonu.",
   "source": "Varnhal"
  },
  {
@@ -1142,9 +1142,9 @@ const LevelFeatureData=[
   "level": 7,
   "name": "Ek Dövüş Stili",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "İkinci dövüş stili seçimi ve ekipman etkileri henüz tam değil.",
+  "note": "Benzersiz ikinci Dövüş Stili seçimi; Okçuluk, Savunma, Büyük Silah ve Çift Silah gerçek ekipman/saldırı hesaplarında.",
   "source": "SRD"
  },
  {
@@ -1304,9 +1304,9 @@ const LevelFeatureData=[
   "level": 18,
   "name": "Büyülü Cephe",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "İleri silah ve büyü kombinasyonu; tam eylem değiştirme ZE takibinde.",
+  "note": "Açık iki saldırı hakkını 1–2. derece Fighter büyüsüyle değiştir; normal büyü yuvası, turda bir kullanım.",
   "source": "Varnhal"
  },
  {
@@ -1595,9 +1595,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Adanmışlık Yolu",
   "rule": [
-   "manual"
+   "configured"
   ],
-  "note": "Erken yemin seçimi; mekanik özellikler 3. seviyede.",
+  "note": "Adanmışlık yolu ve ilkeleri kayıtlı; yemin güçleri 3. Paladin seviyesinde açılır.",
   "source": "SRD"
  },
  {
@@ -1632,9 +1632,9 @@ const LevelFeatureData=[
   "level": 15,
   "name": "Koruyucu Darbe",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "İlahi darbe sonrası aura içinde yarım siper; tam smite bağlantısı bekliyor.",
+  "note": "Yakın silah veya silahsız isabet sonrası bonus eylem ve yuva/ücretsiz İlahi Darbe; aura içinde sonraki kendi turuna kadar yarım siper.",
   "source": "SRD"
  },
  {
@@ -1644,9 +1644,9 @@ const LevelFeatureData=[
   "level": 20,
   "name": "Kutsal Hale",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Alan ışınımı ve kurtulma avantajları; tam aura motoru bekliyor.",
+  "note": "Bonus eylemle 100 tur güneş ışığı, aura içindeki düşmanın tur başlangıcında ışınım, iblis/ölümsüz kaynaklı kurtulmalara avantaj; uzun dinlenme veya derece 5 yuva.",
   "source": "SRD"
  },
  {
@@ -1656,9 +1656,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Yeşil Ant İlkeleri",
   "rule": [
-   "manual"
+   "configured"
   ],
-  "note": "Kampanyadan bağımsız yemin ilkeleri ZE onaylı.",
+  "note": "Yeşil Ant ilkeleri ve ZE onaylı koruma sözü; mevcut yemin ihlali/kefaret yönetimine bağlı.",
   "source": "Varnhal"
  },
  {
@@ -1722,9 +1722,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Kızıl Ant İlkeleri",
   "rule": [
-   "manual"
+   "configured"
   ],
-  "note": "Yemin hedefi ve sınırları ZE belirler.",
+  "note": "Kızıl Ant ilkeleri ve ZE onaylı yemin hedefi; ihlal/kefaret yönetimine bağlı.",
   "source": "Varnhal"
  },
  {
@@ -1789,9 +1789,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Taş Taç İlkeleri",
   "rule": [
-   "manual"
+   "configured"
   ],
-  "note": "Kampanyadan bağımsız koruma yemini.",
+  "note": "Taş Taç ilkeleri ve ZE onaylı koruma yükümlülüğü; ihlal/kefaret yönetimine bağlı.",
   "source": "Varnhal"
  },
  {
@@ -1854,9 +1854,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Yeminbozan Koşulu",
   "rule": [
-   "manual"
+   "configured"
   ],
-  "note": "ZE onayı ve Paladin 3; tek ihlal otomatik dönüşüm değildir.",
+  "note": "Yeminbozan için 3. Paladin seviyesi, eski yemin ihlali ve ZE onayı mevcut yemin motoruyla doğrulanır; tek ihlal dönüşüm değildir.",
   "source": "Varnhal"
  },
  {
@@ -2008,9 +2008,9 @@ const LevelFeatureData=[
   "level": 15,
   "name": "Yabanın Çağrısı",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Yoldaşın ilave eylemi ve bağımsız konum/HP; yaratık motoru gerekli.",
+  "note": "Haritada bağımsız yaratık SP/ZS/konum/hareket; bonus komutla iki saldırı, kaynaklı yaralanma ve iyileştirme.",
   "source": "Varnhal"
  },
  {
@@ -2156,9 +2156,9 @@ const LevelFeatureData=[
   "level": 13,
   "name": "Büyülü Eşya Ustalığı",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Uyumlanma yuvaları ve eşya/parşömen kuralları bekliyor.",
+  "note": "Dört uyumlanma yuvası, envanterde ayrı şarj/parşömen kaydı; şarjı Z6=6 ile koru, yüksek seviye parşömen için Zekâ (Gizem) kontrolü ve tüketim.",
   "source": "SRD"
  },
  {
@@ -2274,9 +2274,9 @@ const LevelFeatureData=[
   "level": 17,
   "name": "Büyük Sis",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Büyü çalma ve gelişmiş uzaktan etkileşim; tam reaksiyon ve büyü sahipliği gerekli.",
+  "note": "Görülen düşman büyüsüne reaksiyonla çalma ve geçici hazırlanmış büyü, menzil ve kurtulma; 60 ft içindeki nesneyle bonus uzaktan etkileşim.",
   "source": "Varnhal"
  },
  {
@@ -2362,9 +2362,9 @@ const LevelFeatureData=[
   "level": 14,
   "name": "Ejderha Kanatları",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Geçici uçuş; harita ve süre ZE takibinde.",
+  "note": "Bonus eylemle 60 ft uçuş (600 tur); 3 büyücülük puanıyla yenileme, kapatma ve düşme zarları.",
   "source": "SRD"
  },
  {
@@ -2374,9 +2374,9 @@ const LevelFeatureData=[
   "level": 18,
   "name": "Ejderha Yoldaş",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "Summon Dragon ücretsiz kullanım ve yaratık yönetimi bekliyor.",
+  "note": "Malzemesiz ve günlük ücretsiz 5. derece çağırma; konsantrasyonlu veya 10 tur konsantrasyonsuz bağımsız ejderha, SP/ZS/uçuş, çoklu saldırı, nefes ve ortak direnç.",
   "source": "SRD"
  },
  {
@@ -2898,9 +2898,9 @@ const LevelFeatureData=[
   "level": 10,
   "name": "Geçit Ustası",
   "rule": [
-   "manual"
+   "tactics"
   ],
-  "note": "ZE ile daha uzak geçit ve taşınan varlık; harita gerekli.",
+  "note": "60 ft boş kareye bonus ışınlanma ve bitişik istekli müttefiki beraber taşıma; görüş, menzil ve alan denetimi.",
   "source": "Varnhal"
  },
  {
