@@ -80,3 +80,5 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Ay Biçimi: Avcı, Muhafız, İzci ayrı ZS, hız, zar ve geçici SP değerleri; harita menzili ve engelleri, yüksek seviye biçimlerle ortak motor. Spor Zırhı tur başına ilk yakın isabete Z6 nekrotik; kendi geçici SP biterse kapanır. Yıldız: 60 ft okçu saldırısı, seçimli 30 ft Kadeh şifası ve konsantrasyon zarında en az 10. Haklar ve süreler saklanır. Özgün Varnhal sayısal tercihleridir; denge ayarı ileride yapılabilir.
 - Harita kapalıyken şifa/kanal menzilini ZE doğrular. Kadeh ekstra şifa yalnızca yuvalı büyüyle; mevcut 3D zar akışı kullanılır. SRD 5.2.1 CC BY 4.0 https://www.dndbeyond.com/srd.
 - 14 Node test paketi geçti; 71 yeni bağımsız kural kontrolü (13/13) ve toplam 170 simüle arayüz kontrolü (23 yeni). Simülasyon gerçek 3B fizik yerine belirli zar sonuçları kullanır; canlı tarayıcı kontrolü dağıtımdan sonra.
+
+- Canlı kontrolde Yaşamı Koru doğru çalıştı (5 → 15 SP). Ay Biçimi açılır menüsü ile düğmesinin eski ortak DOM kimliği ayrıldı; simüle testler etkileşim öncesinde benzersiz kimlik kontrolü yapar.
