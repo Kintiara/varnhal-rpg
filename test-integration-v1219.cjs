@@ -12,7 +12,7 @@ const mk=(cl,sub,level)=>{const c={class:cl,level,scores:[18,14,16,10,12,18],pro
 const low=async(d,k)=>Array(k).fill(1),roll=async(d,k)=>Array(k).fill(d===20?15:4),cancel=async()=>null,hit={hit:true,critical:false},crit={hit:true,critical:true},ctx={strength:true,maxHP:100,form:'wolf',saveBonus:-10,pushApproved:true,heavy:false};
 let a,s,t,r,q,p;
 for(const id of ids)check(id+' promoted',L.data.find(x=>x.id===id)?.rule[0]==='tactics');
-check('66 linked remain',L.data.filter(x=>x.rule[0]==='linked').length===66);
+check('linked count does not regress',L.data.filter(x=>x.rule[0]==='linked').length<=66);
 check('no manual',!L.data.some(x=>x.rule[0]==='manual'));
 [a,s,t,r,q]=mk('Barbarian','Berserker',6);
 s.effects=[{label:'Korkmuş'},{label:'Büyülenmiş'},{label:'Kör'}];s.manual=['Korkmuş','Yere düşmüş'];

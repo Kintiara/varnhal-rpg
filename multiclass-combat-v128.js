@@ -39,13 +39,13 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
  function expire(list){return list.flatMap(e=>e.turns===1?[]:[e.turns>1?{...e,turns:e.turns-1}:e])}
  const features=[
  {id:'dawn-flare',sub:'v-dawn',cl:'Cleric',level:2,name:'Şafak Parıltısı',resource:'Cleric:channel',save:4,die:6,type:'Işınım',effect:'Aydınlatılmış',note:'Bir sonraki hedef turuna kadar saldırılara avantaj.'},
- {id:'thunder-echo',sub:'v-thunder',cl:'Cleric',level:2,name:'Çan Yankısı',resource:'Cleric:channel',save:2,die:8,type:'Gök gürültüsü',effect:'İtildi',note:'Başarısız kurtulma: 10 ft itme; konumu ZE yönetir.'},
+ {id:'thunder-echo',sub:'v-thunder',cl:'Cleric',level:2,name:'Çan Yankısı',resource:'Cleric:channel',save:2,die:8,type:'Gök gürültüsü',effect:'İtildi',note:'Başarısız kurtulma: 10 ft itme; haritada engellere kadar otomatik.'},
  {id:'root-snare',sub:'v-root',cl:'Cleric',level:2,name:'Kök Kapanı',resource:'Cleric:channel',save:0,die:4,type:'Ezici',effect:'Kısıtlanmış',note:'Bir sonraki hedef turuna kadar kısıtlanmış.'},
  {id:'archive-recall',sub:'v-archive',cl:'Cleric',level:2,name:'Arşiv Yankısı',resource:'Cleric:channel',kind:'check',note:'Zekâ tabanlı bilgi kontrolü; ilk başarısız atışı ilahi kanal ile bir kez yeniden at.'},
  {id:'mirror-veil',sub:'v-mirror',cl:'Cleric',level:2,name:'Yansıma Perdesi',resource:'Cleric:channel',kind:'ward',note:'Eylem: bir sonraki isabetin hasarını yarıya indir; iki kendi turu içinde sona erer.'},
  {id:'iron-blessing',sub:'v-war',cl:'Cleric',level:2,name:'Demir Mihrap Mührü',resource:'Cleric:channel',kind:'mark',note:'Bonus eylem: sonraki silah saldırısına Z4 (6. seviyeden Z6, 17. seviyeden Z8); iki kendi turu içinde sona erer.'},
  {id:'last-lantern',sub:'v-death',cl:'Cleric',level:2,name:'Son Kandilin Yankısı',resource:'Cleric:channel',kind:'lantern',die:6,note:'Düşmüş deneme hedefinin yankısı: bir kez geçici SP kazan; eylem ve ilahi kanal tüketir.'},
- {id:'preserve-life',sub:'Life Domain',cl:'Cleric',level:3,name:'Yaşamı Koru',resource:'Cleric:channel',kind:'heal',note:'Eylem: kendi SP değerini en fazla yarı azami SP düzeyine kadar iyileştir; havuz sınıf seviyesi ×5. Bu sahne kendi karakterini destekler.'},
+ {id:'preserve-life',sub:'Life Domain',cl:'Cleric',level:3,name:'Yaşamı Koru',resource:'Cleric:channel',kind:'heal',note:'Eylem: 30 ft içindeki canlılara Ruhban seviyesi ×5 SP havuzu dağıt; hiçbir hedef yarı azami SP üzerine çıkamaz.'},
  {id:'devotion-ward',sub:'Oath of Devotion',cl:'Paladin',level:3,name:'Adanmışlık Mührü',resource:'Paladin:channel',kind:'mark',note:'Deneme mekaniği: bonus eylemle sonraki silah saldırısına ilave isabet zarı.'},
  {id:'green-vow',sub:'v-ancients',cl:'Paladin',level:3,name:'Yeşil Ant Bağı',resource:'Paladin:channel',save:0,die:6,type:'Ezici',effect:'Kısıtlanmış',note:'Başarısız kurtulmada kökler hedefi bir tur kısıtlar.'},
  {id:'red-verdict',sub:'v-vengeance',cl:'Paladin',level:3,name:'Kızıl Hüküm İşareti',resource:'Paladin:channel',kind:'mark',note:'Bonus eylem: sıradaki silah saldırısına ilave isabet zarı.'},
@@ -65,9 +65,9 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
  function selectTarget(s,i){if(!Number.isInteger(i)||i<0||i>=s.targets.length)return false;s.targetIndex=i;return true}
  function useReaction(s){if(s.hp<=0||s.reaction===false)return false;s.reaction=false;s.restOpen=false;s.styleOpen=false;return true}
  function resetTarget(s){s.target=S.target();s.claimed=false}
- async function markRoll(c,s,roll){if(!s.warMark)return 0;const f=availableFeatures(c).find(x=>x.kind==='mark'&&x.id===s.markSource)||availableFeatures(c).find(x=>x.kind==='mark');if(!f)return 0;
+ async function markRoll(c,s,roll,weapon=true){if(!weapon||!s.warMark)return 0;const f=availableFeatures(c).find(x=>x.kind==='mark'&&x.id===s.markSource)||availableFeatures(c).find(x=>x.kind==='mark');if(!f)return 0;
   const r=await roll(f.die,1,'Mühür · İsabet bonusu');return Array.isArray(r)&&r.length===1&&Number.isInteger(r[0])&&r[0]>=1&&r[0]<=f.die?r[0]:null}
- function afterStrike(s){s.warMark=0;s.markSource=''}
+ function afterStrike(s,weapon=true){if(!weapon)return;s.warMark=0;s.markSource=''}
  function blessedHeal(c,s,maxHP,slot,otherHealed){const life=view(c,'Cleric');return life?.progression.subclass==='Life Domain'&&life.level>=6&&Number.isInteger(slot)&&slot>=1&&otherHealed>0?heal(s,maxHP,2+slot):0}
  async function invoke(c,s,id,saveBonus,roll,ctx={}){
   const f=availableFeatures(c).find(x=>x.id===id),maxHP=ctx.maxHP??s.hp;
