@@ -11,7 +11,7 @@ return (async()=>{
  const mk=(cl,sub,level)=>{const c={class:cl,level,scores:[14,14,16,16,18,10],progression:{subclass:sub},actionState:{hp:30}},s=B.state(c,100),t=C.state(c,{},{}),q=Q.state(c);t.map=true;return [c,s,t,q]};
  const roll=async(d,k)=>Array(k).fill(Math.min(d,4)),low=async(d,k)=>Array(k).fill(1),cancel=async()=>null;
  for(const id of ids)check(id+' promoted',L.data.find(x=>x.id===id)?.rule[0]==='tactics');
- check('53 partial',L.data.filter(x=>x.rule[0]==='linked').length===53);
+ check('no partial milestones',L.data.filter(x=>x.rule[0]==='linked').length===0);
  let [c,s,t,q]=mk('Cleric','Life Domain',6);t.tokens.ally1.hp=0;t.tokens.ally2.hp=5;
  const snapshot=JSON.stringify({s,t});
  check('pool overflow rejected',C.preserveLife(c,s,t,100,{self:20,ally1:15},true)===null&&JSON.stringify({s,t})===snapshot);

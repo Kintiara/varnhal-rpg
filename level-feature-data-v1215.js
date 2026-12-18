@@ -1130,9 +1130,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Gelişmiş Kritik ve Atlet",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "19–20 kritik, inisiyatif ve Atletizm avantajı.",
+  "note": "19–20 kritik; avantajlı inisiyatif ve Atletizm, kritik sonrası yarı hız kadar güvenli harita hareketi.",
   "source": "SRD"
  },
  {
@@ -1154,9 +1154,9 @@ const LevelFeatureData=[
   "level": 10,
   "name": "Kahraman Savaşçı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Tur başlangıcında kahramanlık ilhamı.",
+  "note": "Tur başı yenilenen kahramanlık ilhamı; seçili kendi zarının ilk sonucunu yeniden at ve yeni sonucu kullan.",
   "source": "SRD"
  },
  {
@@ -1166,7 +1166,7 @@ const LevelFeatureData=[
   "level": 15,
   "name": "Üstün Kritik",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "18–20 kritik aralığı.",
   "source": "SRD"
@@ -1178,9 +1178,9 @@ const LevelFeatureData=[
   "level": 18,
   "name": "Hayatta Kalan",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Yarı SP altında tur başına şifa; ölüm kurtulmaları ayrı.",
+  "note": "Yarı SP altında tur başı 5 + Dayanıklılık şifa; ölüm kurtulması avantajı ve 18–20 sonucuyla 1 SP.",
   "source": "SRD"
  },
  {
@@ -1190,7 +1190,7 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Cephe Manevraları",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Siper, denge ve baskı manevraları.",
   "source": "Varnhal"
@@ -1215,7 +1215,7 @@ const LevelFeatureData=[
   "level": 10,
   "name": "Keskin Plan",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Manevra zarı Z10.",
   "source": "Varnhal"
@@ -1242,7 +1242,7 @@ const LevelFeatureData=[
   "level": 18,
   "name": "Üstün Manevra",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Manevra zarı Z12.",
   "source": "Varnhal"
@@ -1254,7 +1254,7 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Rün Bağı",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Silah bağı, rün hasarı ve üçte bir büyü ilerlemesi.",
   "source": "Varnhal"
@@ -1266,7 +1266,7 @@ const LevelFeatureData=[
   "level": 7,
   "name": "Savaş Büyüsü",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Bir saldırı yerine basit büyü.",
   "source": "Varnhal"
@@ -1292,7 +1292,7 @@ const LevelFeatureData=[
   "level": 15,
   "name": "Usta Rün",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Rün zarı büyür.",
   "source": "Varnhal"
@@ -1316,7 +1316,7 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Mühürlü Atışlar",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Bağlayıcı, sisli ve işaret oku.",
   "source": "Varnhal"
@@ -1355,7 +1355,7 @@ const LevelFeatureData=[
   "level": 15,
   "name": "Yedek Mühür",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Özel ok havuzu üçe çıkar.",
   "source": "Varnhal"
@@ -1367,7 +1367,7 @@ const LevelFeatureData=[
   "level": 18,
   "name": "Usta Ok",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Özel ok zarı Z8.",
   "source": "Varnhal"
@@ -1379,9 +1379,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Açık El Tekniği",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Seri saldırı ve yere düşürme; diğer seçenekler kısmi.",
+  "note": "Her seri saldırı isabetinde ayrı seçim: fırsat saldırısı engeli, 15 ft Kuvvet itişi veya Çeviklik yere düşürmesi.",
   "source": "SRD"
  },
  {
@@ -1406,9 +1406,9 @@ const LevelFeatureData=[
   "level": 11,
   "name": "Çevik Adım",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Bonus eylem sonrası ek Rüzgâr Adımı, odak seçimi ve hareket durumu. Hareket mesafesi/harita ZE takibinde.",
+  "note": "Bonus eylemden sonra ek Rüzgâr Adımı; hareket bütçesi ve odakla güvenli hareket bağlı.",
   "source": "SRD"
  },
  {
@@ -1430,9 +1430,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Gölge Geçidi",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Odakla hareket ve sonraki saldırıya avantaj.",
+  "note": "Odakla 15 ft geçiş, harita karesi ve sonraki saldırı avantajı.",
   "source": "Varnhal"
  },
  {
@@ -1486,9 +1486,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Akım Vuruşu",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Odakla hasar ve yavaşlama.",
+  "note": "Seçili element hasarı, menzil, direnç/bağışıklık ve başarısız kurtulmada yavaşlama.",
   "source": "Varnhal"
  },
  {
@@ -1542,9 +1542,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Yalpalayan Savunma",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Odakla sonraki isabette hasar azaltma.",
+  "note": "Odakla sıradaki saldırı hasarını azalt ve 10 ft güvenli hareket.",
   "source": "Varnhal"
  },
  {
@@ -1607,9 +1607,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Kutsal Silah",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "İlk savaş prototipi isabet zarı; tam SRD etkisi bekliyor.",
+  "note": "Saldırı eyleminde İlahi Kanal; bağlı yakın silaha Karizma isabet bonusu, normal/ışınım seçimi, 100 tur ve 20/40 ft ışık.",
   "source": "SRD"
  },
  {
@@ -1668,7 +1668,7 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Yeşil Ant Bağı",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "İlahi kanalla kök ve kısıtlama.",
   "source": "Varnhal"
@@ -1734,9 +1734,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Kızıl Hüküm İşareti",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "İlahi kanalla saldırı mührü.",
+  "note": "Görülen hedefe menzilli İlahi Kanal mührü; yalnız o hedefe bir sonraki silah saldırısı bonusu.",
   "source": "Varnhal"
  },
  {
@@ -1801,7 +1801,7 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Taş Taç Siperliği",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Sonraki saldırı hasarını yarıya indir.",
   "source": "Varnhal"
@@ -1866,7 +1866,7 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Külün Dehşeti",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "İlahi kanalla nekrotik hasar ve korku.",
   "source": "Varnhal"
@@ -1921,9 +1921,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Avcının Avı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Yaralı hedefe Z8; diğer av seçeneği ve hedef bilgisi ZE takibinde.",
+  "note": "Yaralı hedef veya Sürü Kıran seçimi; işaretli hedefte direnç, bağışıklık ve zayıflık bilgileri.",
   "source": "SRD"
  },
  {
@@ -1945,9 +1945,9 @@ const LevelFeatureData=[
   "level": 11,
   "name": "Üstün Av",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "İşaretli hedefe silah isabette av işaretinin ek hasarını onaylanan ikinci hedefe turda bir kez aktarır; diğer hasar kaynakları bekliyor.",
+  "note": "İşaretli hedefe hasar verildiğinde ikinci uygun hedefe turda bir kez işaret hasarı; silah ve büyü hasarı.",
   "source": "SRD"
  },
  {
@@ -1969,9 +1969,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Yoldaş Komutu",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Tek hedefe bağımsız yoldaş saldırısı.",
+  "note": "Bağımsız harita yoldaşı, SP/ZS, menzil, bonus komut ve bir saldırı.",
   "source": "Varnhal"
  },
  {
@@ -2020,7 +2020,7 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Alacakaranlık Pususu",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "İlk turda ek hasar.",
   "source": "Varnhal"
@@ -2072,9 +2072,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Sürü Dalgası",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Ek hasar veya itme.",
+  "note": "İsabette ek hasar veya kurtulma ile gerçek 15 ft harita itişi.",
   "source": "Varnhal"
  },
  {
@@ -2132,9 +2132,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Hızlı Eller",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Bonus eşya etkileşimi; tırmanma ZE takibinde.",
+  "note": "Bonus kilit, tuzak ve nesne; tırmanma, sıçrama ve şarjlı büyülü eşya.",
   "source": "SRD"
  },
  {
@@ -2168,9 +2168,9 @@ const LevelFeatureData=[
   "level": 17,
   "name": "Hırsız Refleksleri",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "İnisiyatif ve −10 ikinci tam tur; ilk raund ve tek kullanım, ZE sıra onayı. Tüm savaşçıların inisiyatif listesi yok.",
+  "note": "Canlı aktörlerin fiziksel zarla inisiyatif sırası; ilk raundda ikinci sıra −10.",
   "source": "SRD"
  },
  {
@@ -2180,9 +2180,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Pusu Vuruşu",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "İlk turda ZE onaylı pusu.",
+  "note": "İlk turda gizlenmiş pusu isabetine bir ek Z6; haritasız ZE pusu onayı.",
   "source": "Varnhal"
  },
  {
@@ -2235,9 +2235,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Sis Perdesi",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Saldırı avantajı ve üçte bir büyü ilerlemesi.",
+  "note": "Sis perdesiyle sıradaki saldırı avantajı; üçte bir büyü ilerlemesi.",
   "source": "Varnhal"
  },
  {
@@ -2286,9 +2286,9 @@ const LevelFeatureData=[
   "level": 3,
   "name": "Düello Adımı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Tek rakiple yakın dövüşte ek hasar.",
+  "note": "Haritada gerçek teke tek yakın dövüş veya ZE onayı; isabette ek Z4.",
   "source": "Varnhal"
  },
  {
@@ -2338,9 +2338,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Ejderha Yolu",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Erken seçim ve azami SP prototipi; SRD başlangıcı 3.",
+  "note": "Erken yol seçimi; SRD ejderha dayanıklılığı 3. seviyede başlar: sınıf seviyesi SP ve 10+Çeviklik+Karizma ZS.",
   "source": "SRD"
  },
  {
@@ -2350,7 +2350,7 @@ const LevelFeatureData=[
   "level": 6,
   "name": "Element Yakınlığı",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Seçilen elementte direnç ve büyü hasarı bonusu.",
   "source": "SRD"
@@ -2386,9 +2386,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Dalgalanma",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "2. seviyeden itibaren büyücülük puanıyla Z6 dalgalanma.",
+  "note": "2. seviyeden itibaren 1 puanla Z6: SP, geçici SP, güvenli hareket, koruma veya hedef hasarı.",
   "source": "Varnhal"
  },
  {
@@ -2444,9 +2444,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Fırtına Adımı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Yıldırım/gök gürültüsü büyüsü sonrası hareket.",
+  "note": "Yıldırım veya gök gürültüsü hasarı veren büyü sonrası 10 ft harita geçişi.",
   "source": "Varnhal"
  },
  {
@@ -2500,7 +2500,7 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Gölge İzi",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Hedefte saldırı avantajı.",
   "source": "Varnhal"
@@ -2556,9 +2556,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Karanlık Lütuf",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Yenilen hedef sonrası geçici SP; erken seçim prototipi.",
+  "note": "Erken yol seçimi; 3. seviyede düşman düşüşü veya 10 ft yakında düşen düşman üzerinden geçici SP.",
   "source": "SRD"
  },
  {
@@ -2568,9 +2568,9 @@ const LevelFeatureData=[
   "level": 6,
   "name": "Karanlık Talih",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Başarısız kontrolde Z10.",
+  "note": "Başarısız kontrol veya konsantrasyon kurtulmasında sonuca Z10; sınırlı uzun dinlenme hakkı.",
   "source": "SRD"
  },
  {
@@ -2604,9 +2604,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Dikenli Geçit",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Hareket ve bir isabet koruması.",
+  "note": "15 ft gerçek harita geçişi ve bir isabet koruması.",
   "source": "Varnhal"
  },
  {
@@ -2660,7 +2660,7 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Ufuk Fısıltısı",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Bilgelik kurtulmasıyla korku.",
   "source": "Varnhal"
@@ -2715,9 +2715,9 @@ const LevelFeatureData=[
   "level": 1,
   "name": "Yitik Kılıç Laneti",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Tek hedefe ek hasar; silah bağı ve ekipman kuralları kısmi.",
+  "note": "Tek hedefe süreli lanet; bonus eylemle yakın silah bağı, Karizma saldırı ve hasar türü seçimi.",
   "source": "Varnhal"
  },
  {
@@ -2771,9 +2771,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Çağrışım Yolu",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "3. seviyede güçlü basit büyü; ek kitap seçimleri manuel.",
+  "note": "Erken yol seçimi; üçüncü seviyede güçlü basit büyü ve ücretsiz çağrışım kitabı, sonraki derecelerde ek kayıt.",
   "source": "SRD"
  },
  {
@@ -2783,9 +2783,9 @@ const LevelFeatureData=[
   "level": 6,
   "name": "Büyü Biçimlendirme",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Seçili alan çağrışım büyüsünde en fazla 1 + temel büyü derecesi kadar hedefi otomatik korur; üç eğitim hedefiyle sınırlı.",
+  "note": "Alan çağrışımında seçili, görülen en fazla 1 + temel büyü derecesi kadar hedef korunur; müttefikler gerçek SP kaydıyla dahil.",
   "source": "SRD"
  },
  {
@@ -2819,9 +2819,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Hisar Bariyeri",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Hasar emen bariyer.",
+  "note": "Hasar emen bariyer; uygun koruma büyüleriyle sınırlı yenileme.",
   "source": "Varnhal"
  },
  {
@@ -2872,9 +2872,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Eşik Adımı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "ZE onaylı geçit.",
+  "note": "Bonus eylemle görülen 15 ft boş harita karesine gerçek geçiş.",
   "source": "Varnhal"
  },
  {
@@ -2927,9 +2927,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Kader İşareti",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Sonraki kurtulmaya Z4 ceza.",
+  "note": "Sonraki tek hedef veya alan büyüsü kurtulmasına Z4 ceza; iki kendi turu.",
   "source": "Varnhal"
  },
  {
@@ -2981,9 +2981,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "İrade Düğümü",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Başarısız kurtulmada büyülenme.",
+  "note": "Menzil/görüş ve Bilgelik kurtulması; büyülenmiş hedef kaynağa saldıramaz.",
   "source": "Varnhal"
  },
  {
@@ -3036,9 +3036,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Ayna Sureti",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Z6 ile bir isabeti önleme şansı.",
+  "note": "Z6 ile bir isabeti tamamen önler; gerçek isabet tetiklenmez.",
   "source": "Varnhal"
  },
  {
@@ -3092,7 +3092,7 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Kemik Yankısı",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Nekrotik büyü ile biriken yankı.",
   "source": "Varnhal"
@@ -3148,7 +3148,7 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Madde Mührü",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Seçilen elemente direnç.",
   "source": "Varnhal"
@@ -3202,7 +3202,7 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Rün Duruşu",
   "rule": [
-   "linked"
+   "tactics"
   ],
   "note": "Hafif zırh şartıyla ZS ve konsantrasyon bonusu.",
   "source": "Varnhal"
