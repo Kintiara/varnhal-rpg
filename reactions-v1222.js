@@ -1,0 +1,43 @@
+'use strict';
+// Varnhal combat reaction windows and shared spell-effect helpers.
+// SRD 5.2.1 (CC BY 4.0); Turkish summaries. Enemy casting availability is GM-managed,
+// while committed cast counts, reaction slots and outcomes are tracked in combat.
+const buildReactions=(M,B,S,T,C)=>{
+ const known=['Shield','Counterspell','Hellish Rebuke','Feather Fall'];
+ const num=(n,min,max,d=min)=>Number.isInteger(n)?Math.max(min,Math.min(max,n)):d;
+ const supported=d=>!!d&&Number.isInteger(d.level)&&d.level>=0&&!d.heal&&!d.fixedHeal&&!d.fullHeal&&!d.benefit&&!d.secondDice&&!S.rules[d.id]?.benefit&&(!/tepki|reaction|reaksiyon/i.test(d.time||''))&&(d.attack||d.auto||Number.isInteger(d.save??S.rules[d.id]?.save))&&!['Produce Flame','Divine Smite'].includes(d.id);
+ const range=d=>/kendin|self/i.test(d.range)?Number(d.area?.match(/(\d+) ft/)?.[1]||0):/temas/i.test(d.range)?5:/mil/i.test(d.range)?5280:Number(d.range?.match(/(\d+) ft/)?.[1]||0);
+ function normalizeEvent(d,e){if(!supported(d)||!Number.isInteger(e.source)||e.source<0||e.source>2||!Number.isInteger(e.slot)||e.slot<d.level||e.slot>9||d.level===0&&e.slot!==0)return null;return {spell:d.id,source:e.source,slot:e.slot,attack:num(e.attack,-10,30,5),dc:num(e.dc,1,40,13),con:num(e.con,-10,30,0),mod:num(e.mod,-10,20,3),distance:num(e.distance,0,600,5),visible:e.visible===true,components:e.components===true,approved:e.approved===true,level:num(e.level,1,20,5)}}
+ function state(old={},db={}){return {event:old?.event?normalizeEvent(db[old.event.spell],old.event):null,castCounts:Array.from({length:3},(_,i)=>Array.from({length:10},(_,j)=>num(old?.castCounts?.[i]?.[j],0,9999,0))),enemyPending:Array.from({length:3},(_,i)=>num(old?.enemyPending?.[i],0,30,0)),lastHurt:Number.isInteger(old?.lastHurt)&&old.lastHurt>=0&&old.lastHurt<3?old.lastHurt:-1,enemyConc:Array.from({length:3},(_,i)=>typeof old?.enemyConc?.[i]==='string'&&db[old.enemyConc[i]]?old.enemyConc[i]:''),feather:num(old?.feather,0,10,0)}}
+ const canReact=(s,ctx={})=>s.hp>0&&s.reaction!==false&&!ctx.incapacitated&&!ctx.raging&&!ctx.untrained;
+ const slotAvailable=(c,s,entry,slot,ctx)=>entry?.d&&known.includes(entry.d.id)&&canReact(s,ctx)&&B.slots(c,s,entry.d.level).some(x=>x.kind===slot?.kind&&x.degree===slot?.degree);
+ const dc=(c,entry)=>8+M.proficiency(c)+Math.floor((c.scores[entry.cast]-10)/2);
+ function declare(s,r,d,e){if(r.event||s.death?.dead||!s.targets[e.source]||s.targets[e.source].hp<=0||s.targets[e.source].effects.some(x=>['Sürgünde','Etkisiz','Felçli','Taşlaşmış','Sersemlemiş','Bilinçsiz'].includes(x.label)))return false;const ev=normalizeEvent(d,e);if(!ev||!ev.approved||!ev.visible||ev.distance>range(d)||range(d)<=0)return false;r.event=ev;r.lastHurt=-1;return true}
+ function reactionAllowed(c,s,entry,slot,ctx,event){if(!slotAvailable(c,s,entry,slot,ctx))return false;const id=entry.d.id;if(id==='Counterspell')return !!event&&event.visible&&event.components&&event.distance<=60;if(id==='Shield')return !!event&&!T.shielded(s)&&(event.spell==='Magic Missile'||ctx.attack===true);if(id==='Hellish Rebuke')return ctx.hurt===true&&ctx.visible===true&&ctx.distance<=60;if(id==='Feather Fall')return ctx.falling===true;return false}
+ function spend(c,s,entry,slot,ctx,event){if(!reactionAllowed(c,s,entry,slot,ctx,event))return false;if(!B.spendSlot(c,s,slot.kind,slot.degree,entry.d.level)||!B.useReaction(s))return false;if(entry.d.id==='Shield')s.effects=S.add(s.effects,{label:'Kalkan',spell:'Shield',source:'self',note:'Sonraki kendi turuna kadar +5 ZS; Büyülü füze bağışıklığı.',turns:1,dc:10});return true}
+ async function plan(c,s,r,db,choice,ctx,roll){const e=r.event,d=db[e?.spell];if(!e||!supported(d))return null;let selected=choice?.entry,slot=choice?.slot;const can=selected&&reactionAllowed(c,s,selected,slot,{...ctx,attack:!!d.attack},e);if(selected&&(!can||!["Shield","Counterspell"].includes(selected.d.id)))return null;const p={event:e,out:null,blocked:false,shield:false,counter:false,logs:[],reaction:null};
+  if(selected?.d.id==='Counterspell'){const a=await C.roll(roll,20,1,'Karşı büyü · Düşman Dayanıklılık kurtulması');if(!a)return null;const total=a[0]+e.con;p.counter=true;p.reaction=choice;p.logs.push('Karşı büyü · '+total+'/'+dc(c,selected));if(total<dc(c,selected)){p.blocked=true;p.logs.push('Büyü kesildi; düşman büyü yuvası korunur.');return p}}
+  const shieldSelected=selected?.d.id==='Shield';if(d.id==='Magic Missile'&&(T.shielded(s)||shieldSelected)){p.shield=!!shieldSelected;p.reaction=shieldSelected?choice:p.reaction;p.out={damage:0,hits:0,parts:[],heal:0,effect:null,cleanse:[],logs:['Kalkan · Büyülü füze engellendi']};return p}
+  p.out=await S.resolve(d,{slot:e.slot,level:e.level,attack:e.attack,dc:e.dc,mod:e.mod,ac:ctx.ac,saves:ctx.saves,attackAdv:ctx.attackAdv,attackDis:ctx.attackDis,autoStrDexFail:ctx.autoStrDexFail,dexSaveDis:ctx.dexSaveDis,saveAdv:ctx.saveAdv,saveExtra:ctx.saveExtra,source:'enemy',hitCheck:shieldSelected?({d:raw,total,hit,ac})=>{if(hit&&!p.shield){p.shield=true;p.reaction=choice;p.logs.push('Kalkan · +5 ZS')}return {ac:ctx.ac+(p.shield?5:0),hit:raw===20||raw!==1&&total>=ctx.ac+(p.shield?5:0)}}:null},roll);
+  if(!p.out||p.out.manual)return null;return p
+ }
+ function stopConc(s,r,i){r.enemyConc[i]='';r.enemyPending[i]=0;s.effects=s.effects.filter(e=>!(e.conc&&e.source==='enemy'&&(e.caster===i||e.caster===undefined&&i===0)))}
+ function finish(s,r,p,db){if(r.event!==p.event)return false;const e=p.event,d=db[e.spell];if(!p.blocked){r.castCounts[e.source][e.slot]=Math.min(9999,r.castCounts[e.source][e.slot]+1);if(d.conc){stopConc(s,r,e.source);r.enemyConc[e.source]=d.id}if(p.out?.effect&&s.hp>0)s.effects=S.add(s.effects,{...p.out.effect,caster:e.source});if(p.out?.cleanse?.length)s.effects=s.effects.filter(x=>!p.out.cleanse.includes(x.label))}r.event=null;return true}
+ function resetTarget(s,r,i){r.castCounts[i].fill(0);stopConc(s,r,i);if(r.event?.source===i)r.event=null;if(r.lastHurt===i)r.lastHurt=-1}
+ function next(s,r){r.lastHurt=-1;for(let i=0;i<3;i++)if(s.targets[i].hp<=0)stopConc(s,r,i)}
+ function rest(s,r,long){r.event=null;r.lastHurt=-1;r.feather=0;if(long)for(let i=0;i<3;i++)resetTarget(s,r,i)}
+ async function rebuke(c,s,r,entry,slot,ctx,roll){const source=r.lastHurt;if(entry?.d?.id!=="Hellish Rebuke"||source<0||!s.targets[source]||s.targets[source].hp<=0||!reactionAllowed(c,s,entry,slot,{...ctx,hurt:true},null))return null;const f=ctx.flags||{},out=await S.resolve(entry.d,{slot:slot.degree,level:M.read(c)[entry.v.class]?.level||1,dc:dc(c,entry),saves:Array(6).fill(ctx.saveBonus||0),autoStrDexFail:f.autoStrDexFail,dexSaveDis:f.dexSaveDis,source:'self'},roll);if(!out)return null;return {source,out}}
+ function feather(c,s,r,t,entry,slot,ctx){if(entry?.d?.id!=="Feather Fall"||r.feather||!t.fallPending||!reactionAllowed(c,s,entry,slot,{...ctx,falling:true},null)||!spend(c,s,entry,slot,{...ctx,falling:true},null))return false;r.feather=10;return descend(r,t)}
+ function descend(r,t){if(!r.feather||!t.fallPending)return false;const o=t.tokens.self,p=[...o.pos];p[2]=Math.max(0,p[2]-12);if(!p[2]&&!C.placeable(t,p,['self'])){const opts=[];for(let x=0;x<=24;x++)for(let y=0;y<=24;y++)if(C.placeable(t,[x,y,0],['self']))opts.push([x,y,0]);opts.sort((a,b)=>C.dist(a,p)-C.dist(b,p));if(!opts.length)return false;p.splice(0,3,...opts[0])}o.pos=p;t.fallPending=p[2]*5;if(!t.fallPending)r.feather=0;else r.feather--;return true}
+ const blessed=s=>s.effects.some(e=>e.spell==='Bless');
+ async function bless(s,roll,title='Kutsama · Z4'){if(!blessed(s))return 0;const a=await C.roll(roll,4,1,title);return a?a[0]:null}
+ const guide=t=>t.effects.some(e=>e.spell==='Guiding Bolt');
+ function consumeGuide(t){t.effects=t.effects.filter(e=>e.spell!=='Guiding Bolt')}
+ const hex=(s,i=s.targetIndex)=>s.conc==='Hex'&&s.targets[i]?.effects.some(e=>e.spell==='Hex'&&e.source==='self');
+ async function hexDamage(s,hits,crits,roll){if(!hex(s)||hits<=0)return 0;const a=await C.roll(roll,6,hits+crits,'Lanet · Nekrotik hasar');return a?a.reduce((x,y)=>x+y,0):null}
+ const agathys=s=>s.temp>0?s.effects.find(e=>e.spell==='Armor of Agathys')?.value||0:0;
+ function clearTemp(s){if(s.temp<=0)s.effects=s.effects.filter(e=>e.spell!=='Armor of Agathys')}
+ return {known,supported,range,state,canReact,slotAvailable,reactionAllowed,declare,plan,spend,finish,stopConc,resetTarget,next,rest,rebuke,feather,descend,blessed,bless,guide,consumeGuide,hex,hexDamage,agathys,clearTemp};
+};
+const Reactions=typeof Multiclass!=='undefined'?buildReactions(Multiclass,MixedCombat,SpellCombat,Tactics,Completion):null;
+if(typeof module!=='undefined')module.exports=buildReactions;
