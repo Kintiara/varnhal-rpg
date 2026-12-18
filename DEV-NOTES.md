@@ -89,3 +89,10 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Yeni kalıcı ustalık kaydı: hedef direnç/bağışıklık/zayıflık, av yöntemi, ek büyü kitabı, inisiyatif sırası, nesneler, antlaşma silahı. Eski kayıtlar varsayılan değerlerle açılır.
 - Ortak 3B zar motoru korunur. Kutsal Silah, ölüm kurtulması, ilhamla yeniden atış, yoldaş, gerçek harita hareketi, kilitler ve dost alan büyüsü koruması savaş işlemlerine bağlandı.
 - Varnhal özgün uzmanlıkları mevcut özgün tasarımları kullanır. Harita dışındaki yer/alan/görüş, anlatısal etkiler ve ZE sahne onayı ayrı tutulur; düşmanlar otomatik AI ile oynatılmaz. Hazırlama adet sınırları, tüm reaksiyon büyüleri ve genel kampanya otomasyonu bu sürümün kapsamı dışında.
+
+## Dev.12.22 — Düşman büyüleri ve tepki penceresi
+- Düşman büyüsü ilanı, görüş/menzil/bileşen ve ZE onayı; üç hedefe ayrı kullanım kaydı. İlan sırasında diğer savaş eylemleri kilitli; iptal kaynak harcamaz. Gerçek zar çözümleri kaynak tüketiminden önce tamamlanır.
+- Karşı Büyü (2024: düşman DAY kurtulması, başarısızsa düşmanın yuvası korunur), Kalkan (büyülü füze ve büyü saldırıları), Cehennem Azarı (son hasarı veren hedef) ve Tüy Düşüşü (kendi karakteri, turda 60 ft) hazırlanmış büyü, uygun yuva ve reaksiyona bağlı.
+- Kutsama Z4 saldırı/kurtulma, Lanet isabet başına Z6 nekrotik, Yönlendirici Ok tek sonraki saldırı, Agathys geçici SP ve yakın isabet karşı hasarı, Büyü Zırhı ZS, Görünmezliğin saldırı/büyüde sona ermesi; uyku/şifa engeli, düşman konsantrasyonu ve tekrar kurtulmaları ortak motorla işlenir.
+- Kaydedilen yeni reaksiyon ve etki değerleri eski kayıtlarla uyumlu varsayılanlara dönüştürülür. Düşmanların büyü kataloğu/yuva mevcudiyeti ve alan geometrisi ZE kontrolünde; kullanım sayacı bağımsız düşman bütçesi değildir. Birden çok hasar türüne sahip düşman büyüleri, tüm tetikleyiciler, çok hedefli Tüy Düşüşü ve tam büyü hazırlama sınırları bu aşamada yoktur. Bazı durum süreleri eğitim turu üzerinden izlenir.
+- SRD 5.2.1, CC BY 4.0: https://www.dndbeyond.com/srd. 15 Node test paketi; 199 simüle arayüz kontrolü (19 yeni). Gerçek 3B zar doğrulaması canlı dağıtım sonrasında ayrıca yapılır.
