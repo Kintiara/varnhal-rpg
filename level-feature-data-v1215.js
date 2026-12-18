@@ -394,9 +394,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Yaşam Müridi ve İlahi Kanal",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "3. seviyeden itibaren şifa bonusu ve Yaşamı Koru; 2. seviye seçim hazırlığı.",
+  "note": "2. seviyede yol seçimi; 3. seviyede yuvalı şifa +2+derece ve Yaşamı Koru: 30 ft içinde kendisi / iki müttefik için Ruhban seviyesi ×5 havuz, yarı azami SP sınırı.",
   "source": "SRD"
  },
  {
@@ -406,9 +406,9 @@ const LevelFeatureData=[
   "level": 6,
   "name": "Kutlu Şifacı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Hak kullanarak başka hedefi iyileştirirken kendi SP yenileme.",
+  "note": "Yuvalı büyü gerçekten başka canlıya SP kazandırdığında kendi SP +2+derece; kendi şifası ve ücretsiz kullanım tetiklemez.",
   "source": "SRD"
  },
  {
@@ -430,9 +430,9 @@ const LevelFeatureData=[
   "level": 17,
   "name": "Üstün Şifa",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Büyü şifa zarları en yüksek değer; kanal havuzu ZE takibinde.",
+  "note": "Şifa büyüsü zarları azami değer; sabit kanal havuzu normal sınırda. Şifa kendi veya seçili müttefiklere uygulanır.",
   "source": "SRD"
  },
  {
@@ -454,9 +454,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Şafak Parıltısı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "İlahi kanalla ışınım ve aydınlatma.",
+  "note": "30 ft ve görüş içinde Bilgelik kurtulması; başarısızsa ışınım ve hedef turu sonuna kadar Aydınlatılmış saldırı avantajı.",
   "source": "Varnhal"
  },
  {
@@ -524,9 +524,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Arşiv Yankısı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Başarısız bilgi kontrolünü ilahi kanalla tekrar at.",
+  "note": "Din/Gizem/Tarih/Doğa/Araştırma becerilerinden gerçek karakter bonusu; ilk başarısız Z20 sonrası kanal harcayan yeniden atış.",
   "source": "Varnhal"
  },
  {
@@ -589,9 +589,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Kök Kapanı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "İlahi kanalla kısıtlama.",
+  "note": "30 ft ve görüş içinde Kuvvet kurtulması; başarısızlıkta ezici hasar, hedef turu sonuna kadar gerçek hareket engeli ve saldırı koşulları.",
   "source": "Varnhal"
  },
  {
@@ -657,9 +657,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Çan Yankısı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "İlahi kanal; gök gürültüsü ve itme.",
+  "note": "30 ft ve görüş içinde Dayanıklılık kurtulması; başarısızlıkta gök gürültüsü hasarı ve haritada engelde duran 10 ft itme.",
   "source": "Varnhal"
  },
  {
@@ -726,9 +726,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Yansıma Perdesi",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Bir isabetin hasarını yarıya indir.",
+  "note": "Kanal ve eylemle iki turluk perde; sıradaki saldırı hasarını bir kez yarıya indirir.",
   "source": "Varnhal"
  },
  {
@@ -794,9 +794,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Demir Mihrap Mührü",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Sonraki silah saldırısına bonus zar.",
+  "note": "Kanal ve bonus eylem, iki tur içinde ilk gerçek silah saldırısına seviye ölçekli Z4/Z6/Z8 bonus; silahsız vuruş harcamaz.",
   "source": "Varnhal"
  },
  {
@@ -859,9 +859,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Son Kandilin Yankısı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Düşen hedef üzerinden geçici SP.",
+  "note": "30 ft ve görüş içindeki düşmüş hedefe bir kez kanal ve eylem; ölçekli Z6 ve Bilgelik ile geçici SP.",
   "source": "Varnhal"
  },
  {
@@ -963,9 +963,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Ay Biçimi",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Avcı, muhafız veya izci dönüşüm profili.",
+  "note": "Avcı / Muhafız / İzci: gerçek ZS, 40/25/50 ft kara hızı, farklı doğal hasar zarı ve geçici SP; şekil hakkı, süre ve bitirme.",
   "source": "Varnhal"
  },
  {
@@ -1016,9 +1016,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Spor Zırhı",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Vahşi şekil ile geçici SP ve nekrotik vuruş.",
+  "note": "Şekil ve eylem, Druid seviyesi ×2 geçici SP; aktifken tur başına ilk yakın isabette Z6 nekrotik, kendi geçici SP bitince sona erer.",
   "source": "Varnhal"
  },
  {
@@ -1075,9 +1075,9 @@ const LevelFeatureData=[
   "level": 2,
   "name": "Yıldız Biçimi",
   "rule": [
-   "linked"
+   "tactics"
   ],
-  "note": "Okçu, şifacı veya konsantrasyon profili.",
+  "note": "Şekil ve bonus eylem; Okçu 60 ft menzilli Z8+Bilgelik, Kadeh yuvalı şifada seçili 30 ft hedefe Z8+Bilgelik, Ejderha konsantrasyon zarı en az 10.",
   "source": "Varnhal"
  },
  {
