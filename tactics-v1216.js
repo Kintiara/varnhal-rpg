@@ -37,7 +37,7 @@ const buildTactics=(M,B,S)=>{
  function canHunter(c,s,t,ctx){return has(c,'Ranger','Hunter',15)&&canReact(s,ctx)&&ctx.damage>0&&damageTypes.includes(ctx.type)&&!resist(c,t,ctx.type)}
  function hunter(c,s,t,ctx){if(!canHunter(c,s,t,ctx)||!B.useReaction(s))return false;t.hunterResist=ctx.type;return true}
  function reactionAttackAllowed(c,s,t,k,ctx){
-   if(!canReact(s,ctx)||!ctx.melee||!ctx.visible||s.target.hp<=0)return false;
+   if(!canReact(s,ctx)||!ctx.melee||!ctx.visible||(s.target.hp<=0||s.target.effects.some(e=>e.label==='Sürgünde')))return false;
    return k==='retaliate'?has(c,'Barbarian','Berserker',10)&&t.retaliate===s.targetIndex&&ctx.distance<=5:
      k==='opportunity'&&ctx.voluntary===true&&ctx.disengage!==true&&ctx.distance<=ctx.reach;
  }
@@ -66,7 +66,7 @@ const buildTactics=(M,B,S)=>{
   return {bonus:a[0],spent:ctx.total+a[0]>=ctx.ac};
  }
  // Superior Hunter's Prey copies the extra mark damage, not the whole attack.
- function preyAllowed(c,s,t,i,approved){return has(c,'Ranger','Hunter',11)&&!t.preyUsed&&approved&&Number.isInteger(i)&&i!==s.targetIndex&&s.targets[i]?.hp>0}
+ function preyAllowed(c,s,t,i,approved){return has(c,'Ranger','Hunter',11)&&!t.preyUsed&&approved&&Number.isInteger(i)&&i!==s.targetIndex&&s.targets[i]?.hp>0&&!s.targets[i].effects.some(e=>e.label==='Sürgünde')}
  function spreadPrey(c,s,t,i,approved,damage){if(!preyAllowed(c,s,t,i,approved)||!Number.isInteger(damage)||damage<=0)return false;t.preyUsed=true;s.targets[i].hp=Math.max(0,s.targets[i].hp-damage);return true}
  // The explicitly classified spells below are the currently implemented damaging Evocations.
  const evocations=new Set(['Fire Bolt','Ray of Frost','Eldritch Blast','Sacred Flame','Magic Missile','Burning Hands','Thunderwave','Scorching Ray','Fireball','Lightning Bolt','Chain Lightning','Shatter','Wall of Fire','Cone of Cold','Ice Storm','Chromatic Orb','Guiding Bolt','Flame Strike','Sunburst','Meteor Swarm']);
@@ -75,7 +75,7 @@ const buildTactics=(M,B,S)=>{
  function evocationOptions(c,d,ctx){return {maxDamage:!!ctx.overchannel&&canOverchannel(c,d,ctx),damageBonus:evoker(c,ctx.classId,10)&&evocations.has(d.id)?Math.floor((c.scores[3]-10)/2):0}}
  async function backlash(t,slot,roll){if(!t.overchannel)return 0;let remaining=(t.overchannel+1)*slot,total=0;while(remaining>0){const n=Math.min(remaining,10),a=await take(roll,12,n,'Aşırı güç · Nekrotik geri tepme');if(!a)return null;total+=a.reduce((x,y)=>x+y,0);remaining-=n}return total}
  async function resolveArea(c,s,d,indices,protectedIndices,ctx,roll){
-   if(!d.area||!Array.isArray(indices)||!indices.length||indices.some(i=>!Number.isInteger(i)||!s.targets[i]))return null;
+   if(!d.area||!Array.isArray(indices)||!indices.length||indices.some(i=>!Number.isInteger(i)||!s.targets[i]||s.targets[i].effects.some(e=>e.label==='Sürgünde')))return null;
    const selected=[...new Set(indices)],sculpt=evoker(c,ctx.classId,6)&&evocations.has(d.id)&&Number.isInteger(d.save??S.rules[d.id]?.save);
    const protectedSet=new Set(sculpt&&ctx.approved?[...new Set(protectedIndices)].filter(i=>selected.includes(i)).slice(0,1+d.level):[]);
    const cache=new Map(),results=[];

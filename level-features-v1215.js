@@ -22,7 +22,7 @@ const buildLevelFeatures=function buildLevelFeatures(M,B,S,data){
  if(!s.action&&!s.extra)return false;
  if(k==='restore')return !!resource(c,s,f.cl+':'+a)&&s.spent[f.cl+':'+a]>0;
  if(k==='heal')return s.hp<ctx.maxHP;
- if(k==='blast')return s.target.hp>0&&Number.isInteger(ctx.saveBonus);
+ if(k==='blast')return s.target.hp>0&&!s.target.effects.some(e=>e.label==='Sürgünde')&&Number.isInteger(ctx.saveBonus);
  return false}
  async function take(roll,d,n,label){const v=await roll(d,n,label);return Array.isArray(v)&&v.length===n&&v.every(x=>Number.isInteger(x)&&x>=1&&x<=d)?v:null}
  const bonus=s=>{s.bonus=false;s.restOpen=false};
