@@ -13,3 +13,13 @@
 .condition-ghost,.condition-eye,.condition-ear,.condition-moon,.condition-stars {color:#cfd0ff;border-color:#6f7daa;background:linear-gradient(140deg,#4b4d7c,#1b1d35)}
 .condition-shield,.condition-sun,.condition-heart {color:#fff0b3;border-color:#aa8c55;background:linear-gradient(140deg,#6a5634,#241e21)}
 @media(max-width:520px){.tactics-targets {grid-template-columns:1fr}.tactics-targets button{font-size:1rem}.tactics-panel .grid{grid-template-columns:1fr}}
+
+/* Original embossed condition medallions; each shape retains its semantic label. */
+.condition-icon{border-radius:9px;background:radial-gradient(ellipse at 28% 12%,#fff5,transparent 46%),linear-gradient(150deg,#786044,#1d1820 72%);box-shadow:inset 0 1px 0 #e3cf9766,inset 0 -3px 4px #000b,0 2px 5px #0009;transition:transform .15s ease,filter .15s ease}
+.magic-effect:hover .condition-icon,.condition-icon:hover{transform:translateY(-1px);filter:drop-shadow(0 1px 2px #000) brightness(1.17)}
+.condition-portal,.condition-pulse,.condition-focus,.condition-ghost,.condition-eye,.condition-ear,.condition-moon,.condition-stars{color:#d9d7ff;border-color:#8883ca;background:radial-gradient(ellipse at 25% 12%,#b6affd55,transparent 50%),linear-gradient(140deg,#555380,#1b162d)}
+.condition-paralyze,.condition-push,.condition-fear,.condition-bolt,.condition-stop,.condition-chain,.condition-fall{color:#ffbfac;border-color:#b66c5e;background:radial-gradient(ellipse at 25% 12%,#ffd3b64d,transparent 50%),linear-gradient(140deg,#884c41,#2b151a)}
+.condition-poison,.condition-skull,.condition-heartoff{color:#d9fac2;border-color:#8dae70;background:radial-gradient(ellipse at 25% 12%,#dbffb944,transparent 50%),linear-gradient(140deg,#506f46,#13291c)}
+.condition-wing,.condition-feather,.condition-stride{color:#c7f5ff;border-color:#6facc2;background:radial-gradient(ellipse at 25% 12%,#daf9ff55,transparent 50%),linear-gradient(140deg,#41788b,#172731)}
+.condition-torch,.condition-cross,.condition-sun,.condition-shield{color:#ffe6a6;border-color:#c49d55;background:radial-gradient(ellipse at 25% 12%,#ffe7aa55,transparent 50%),linear-gradient(140deg,#876436,#2b1c1c)}
+@media(prefers-reduced-motion:reduce){.condition-icon{transition:none}}

@@ -2,8 +2,21 @@
 // Dev.12.1 single-target spell resolution. SRD 5.2.1, CC BY 4.0.
 // https://www.dndbeyond.com/srd ; original Turkish summaries and UI icons.
 const SpellCombat=(()=>{
-const symbols={'Sürgünde':'ghost','Titreşim':'bolt','Kör':'eye','Büyülenmiş':'heart','Sağır':'ear','Korkmuş':'fear','Yakalanmış':'chain','Etkisiz':'stop','Görünmez':'ghost','Felçli':'bolt','Taşlaşmış':'stone','Zehirlenmiş':'skull','Yere düşmüş':'fall','Kısıtlanmış':'chain','Sersemlemiş':'stars','Bilinçsiz':'moon','Hız azaldı':'slow','Saldırı dezavantajı':'sword','İyileşme engeli':'heartoff','Aydınlatılmış':'sun','Saldırı avantajı':'target','İşaretli':'target','Lanetli':'skull','İtildi':'fall','Emir altında':'voice','Kutsanmış':'sun','İnanç kalkanı':'shield','Büyü zırhı':'shield','Agathys zırhı':'shield','Kalkan':'shield','Uzun adım':'slow','Tüy düşüşü':'ghost','Fırsat saldırısı yok':'stop','Konsantrasyon':'stars','Uçuyor':'ghost'};
+const symbols={'Sürgünde':'portal','Titreşim':'pulse','Kör':'eye','Büyülenmiş':'heart','Sağır':'ear','Korkmuş':'fear','Yakalanmış':'chain','Etkisiz':'stop','Görünmez':'ghost','Felçli':'paralyze','Taşlaşmış':'stone','Zehirlenmiş':'poison','Yere düşmüş':'fall','Kısıtlanmış':'chain','Sersemlemiş':'stars','Bilinçsiz':'moon','Hız azaldı':'slow','Saldırı dezavantajı':'sword','İyileşme engeli':'heartoff','Aydınlatılmış':'torch','Saldırı avantajı':'cross','İşaretli':'target','Lanetli':'skull','İtildi':'push','Emir altında':'voice','Kutsanmış':'sun','İnanç kalkanı':'shield','Büyü zırhı':'shield','Agathys zırhı':'shield','Kalkan':'shield','Uzun adım':'stride','Tüy düşüşü':'feather','Fırsat saldırısı yok':'stop','Konsantrasyon':'focus','Uçuyor':'wing'};
 const paths={eye:'M2 12Q12 2 22 12Q12 22 2 12 M3 3L21 21',heart:'M12 21L3 12Q0 4 7 4Q11 4 12 8Q13 4 17 4Q24 4 21 12Z',ear:'M7 16V8a5 5 0 0 1 10 0v3q0 3-4 5l-2 4H8 M3 3L21 21',fear:'M4 20L12 3L20 20Z M12 9v5 M12 17h.1',chain:'M9 7l3-3a4 4 0 0 1 6 6l-3 3 M15 17l-3 3a4 4 0 0 1-6-6l3-3 M9 15l6-6',stop:'M8 4h8l4 4v8l-4 4H8l-4-4V8Z M9 9v6 M15 9v6',ghost:'M5 20V9a7 7 0 0 1 14 0v11l-4-3-3 3-3-3Z M9 10h.1 M15 10h.1',bolt:'M13 2L4 13h7l-1 9 10-13h-7Z',stone:'M4 17L6 7l8-4 6 7-3 10H8Z M6 7l8 6 6-3',skull:'M6 17Q2 14 3 8Q4 3 12 3Q20 3 21 8Q22 14 18 17v4H6Z M8 10h.1 M16 10h.1 M10 17v4 M14 17v4',fall:'M3 20h18 M7 15l5-4 6 3 M12 11l-4-5 M15 7h.1',stars:'M12 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z M20 17v5 M17.5 19.5h5',moon:'M19 17A9 9 0 0 1 8 4a9 9 0 1 0 11 13Z',slow:'M3 6h18 M5 11h12 M8 16h6 M11 21h2',sword:'M4 20l5-5 M7 13l4 4 M10 14L20 4l-1 7-7 7 M3 3l18 18',heartoff:'M12 21L3 12Q0 4 7 4Q11 4 12 8Q13 4 17 4Q24 4 21 12Z M3 3l18 18',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2',target:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8',voice:'M3 9h4l5-5v16l-5-5H3Z M16 8q6 4 0 8',shield:'M12 2l9 4v6q0 6-9 10Q3 18 3 12V6Z'};
+Object.assign(paths,{
+ portal:'M5 21V10a7 7 0 0 1 14 0v11M9 21V10a3 3 0 0 1 6 0v11M2 21h20M12 4v3',
+ pulse:'M2 12h4l3-7 5 14 3-7h5M4 5l3 2M18 18l3 2',
+ paralyze:'M12 3a2 2 0 1 0 0 4a2 2 0 0 0 0-4M12 7v6l-4 8M12 13l4 8M5 10l7 2 7-2M3 6v12M21 6v12',
+ poison:'M9 3h6M10 3v6L5 18q-1 3 2 3h10q3 0 2-3l-5-9V3M7 16h10M10 13h.1M14 18h.1',
+ torch:'M9 21l2-10h2l2 10M12 3c4 4 4 7 0 8-4-1-4-5 0-8M4 8l3 1M20 8l-3 1M12 1v1',
+ cross:'M3 3l3 1 13 13-2 2L4 6ZM21 3l-3 1L5 17l2 2L20 6ZM3 21l4-4M21 21l-4-4',
+ push:'M3 12h13M11 7l5 5-5 5M19 5v14M3 7h5M3 17h5',
+ stride:'M4 4l3 11-2 3 2 3h13q2-3-1-4l-7-1-2-6M3 9h5M15 3h6M16 7h5',
+ feather:'M4 20l13-13M7 16C5 9 13 2 21 3c0 8-6 16-13 14M11 11l4 1M15 7l3 1M3 21l3-3',
+ wing:'M12 19L4 13 2 4q5 5 10 7Q17 9 22 4l-2 9-8 6ZM4 9l5 5M20 9l-5 5M12 11v8',
+ focus:'M9 3H3v6M15 3h6v6M3 15v6h6M21 15v6h-6M12 7a5 5 0 1 0 0 10a5 5 0 0 0 0-10M12 12h.1'
+});
 function icon(label){const p=paths[symbols[label]]||paths.target;return '<svg class="condition-icon condition-'+(symbols[label]||'target')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+p+'"/></svg>'}
 const rules={
  'Ray of Frost':{effect:'Hız azaldı',note:'−10 ft; büyücünün sonraki turunun başlangıcına kadar',turns:1},
@@ -28,9 +41,9 @@ const rules={
 };
 const scalable={'Magic Missile':1,'Cure Wounds':2,'Healing Word':2,'Guiding Bolt':1,'Thunderwave':1,'Burning Hands':1,'Dissonant Whispers':1};
 const bounded=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,Math.trunc(v))):d;
-function effects(v){return Array.isArray(v)?v.filter(e=>e&&Object.hasOwn(symbols,e.label)&&typeof e.spell==='string').slice(0,40).map(e=>({label:e.label,spell:e.spell,note:String(e.note||'').slice(0,180),conc:e.conc===true,repeat:e.repeat===true,repeatSave:Number.isInteger(e.repeatSave)?e.repeatSave:null,dc:bounded(e.dc,1,40,13),source:e.source==='self'?'self':'enemy',turns:bounded(e.turns,0,14400,0),...(Number.isInteger(e.caster)&&e.caster>=0&&e.caster<6?{caster:e.caster}:{}),...(Number.isInteger(e.value)&&e.value>=0&&e.value<=100?{value:e.value}:{})})):[]}
+function effects(v){return Array.isArray(v)?v.filter(e=>e&&Object.hasOwn(symbols,e.label)&&typeof e.spell==='string').slice(0,40).map(e=>({label:e.label,spell:e.spell,note:String(e.note||'').slice(0,180),conc:e.conc===true,repeat:e.repeat===true,repeatSave:Number.isInteger(e.repeatSave)?e.repeatSave:null,dc:bounded(e.dc,1,40,13),source:['self','ally'].includes(e.source)?e.source:'enemy',...(/^ally[1-4]$/.test(e.casterKey)?{casterKey:e.casterKey}:{}),turns:bounded(e.turns,0,14400,0),...(Number.isInteger(e.caster)&&e.caster>=0&&e.caster<6?{caster:e.caster}:{}),...(Number.isInteger(e.value)&&e.value>=0&&e.value<=100?{value:e.value}:{})})):[]}
 function target(old){const max=bounded(old?.max,1,500,30);return {hp:bounded(old?.hp,0,max,max),max,effects:effects(old?.effects)}}
-function add(list,e){return [...list.filter(v=>v.spell!==e.spell||v.source!==e.source||v.caster!==e.caster),e]}
+function add(list,e){return [...list.filter(v=>v.spell!==e.spell||v.source!==e.source||v.caster!==e.caster||v.casterKey!==e.casterKey),e]}
 function clearConc(list){return list.filter(e=>!(e.conc&&e.source==='self'))}
 function hostile(s){return !!(s.attack||s.save!==undefined||s.auto||rules[s.id]?.save!==undefined||rules[s.id]&&!rules[s.id].benefit||s.condition&&!s.benefit)}
 async function resolve(s,ctx,roll){

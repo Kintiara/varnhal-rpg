@@ -25,7 +25,7 @@ check('sphere uses altitude',g.contains([5,3,4])&&!g.contains([5,3,5]));
 g=E.areaGeometry(t,cone,'self',[6,3,0]);check('cone direction and width',g.contains([5,3,0])&&!g.contains([2,3,0])&&!g.contains([4,5,0])&&!g.contains([7,3,0]));
 g=E.areaGeometry(t,line,'self',[7,3,0]);check('line width',g.contains([12,3,0])&&!g.contains([12,4,0])&&!g.contains([3,3,0]));
 g=E.areaGeometry(t,sq,'self',[5,3,0]);check('square four grid cells per axis',g.contains([3,1,0])&&g.contains([6,4,0])&&!g.contains([7,3,0])&&!g.contains([4,3,1]));
-check('unsupported complex geometry',!E.areaSpec(spell('meteors',9,'1 mil','4 × küre · 40 ft yarıçap')));
+check('complex geometry recognizes four centers',E.areaSpec(spell('meteors',9,'1 mil','4 × küre · 40 ft yarıçap')).count===4);
 check('invalid aim',!E.areaGeometry(t,cone,'self',[3,3,0])&&!E.areaGeometry(t,sq,'self',[24,24,0]));
 t.terrain['4,3']='wall';check('wall blocks area center',!E.areaGeometry(t,fire,'self',[5,3,0]));delete t.terrain['4,3'];
 E.assign(e,0,'raider');t.tokens.enemy0.pos=[10,3,0];t.terrain['9,3']='wall';const move=E.movement(c,s,t,e,0,5);check('path finds reachable nearer tile and avoids walls',move&&move.cost<=30&&C.dist(move.pos,t.tokens.self.pos)<35&&C.placeable(t,move.pos,['enemy0']));

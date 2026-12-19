@@ -9,7 +9,7 @@ const db={Fireball:{id:'Fireball',level:3,range:'150 ft',area:'Küre · 20 ft ya
 let s=B.state(c,38),t=C.state(c,{},db,6,4),e=E.state({},6,4),r=R.state({},db,6);t.map=true;s.completion=t;
 check('roster dimensions',s.targets.length===6&&C.allyKeys(t).length===4&&e.rows.length===6&&r.enemyConc.length===6);
 check('new tokens unique',new Set(Object.values(t.tokens).map(a=>a.pos.join(','))).size===Object.keys(t.tokens).length);
-check('12 original opponent profiles',Object.keys(E.profiles).length===12);
+check('13 original opponent profiles',Object.keys(E.profiles).length===13);
 check('new foe type with HP',E.assign(e,5,'juggernaut')&&E.profile(e,5).hp===90&&E.profile(e,5).speed===20);
 B.selectTarget(s,5);B.resetTarget(s,90);s.target.hp=71;check('custom max HP survives serialization',B.state({...c,mixedCombat:JSON.parse(JSON.stringify(s))},38).targets[5].max===90&&B.state({...c,mixedCombat:JSON.parse(JSON.stringify(s))},38).target.hp===71);
 check('sixth status caster identity',SpellCombat.effects([{label:'Felçli',spell:'Hold Person',source:'enemy',caster:5,conc:true}])[0].caster===5);
