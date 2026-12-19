@@ -1,0 +1,50 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const code=['multiclass-core.js','class-actions.js','spell-combat-v1214.js','paladin-oaths-v1210.js','multiclass-combat-v128.js','level-feature-data-v1215.js','level-features-v1215.js','tactics-v1216.js','combat-rules-v126.js','completion-v1218.js','reactions-v1222.js','encounter-v1223.js'].map(f=>fs.readFileSync(path.join(__dirname,f),'utf8')).join('\n');
+new Function(code+`
+return (async()=>{
+const E=Encounter,C=Completion,B=MixedCombat,R=Reactions;let n=0;const check=(label,ok)=>{if(!ok)throw Error(label);n++};
+const c={class:'Wizard',level:6,scores:[10,14,14,18,10,10],progression:{subclass:'Evoker'},actionState:{hp:38},mixedCombat:{roster:{enemies:6,allies:4}}};
+const spell=(id,level,more)=>({id,tr:id,classes:['Wizard'],level,range:'120 ft',...more});
+const db={'Magic Missile':spell('Magic Missile',1,{auto:true,dice:[3,4],damage:'Kuvvet'}),'Hold Person':spell('Hold Person',2,{save:4,conc:true,condition:'Felçli'}),'Fire Bolt':spell('Fire Bolt',0,{attack:true,dice:[1,10],damage:'Ateş'}),'Ray of Frost':spell('Ray of Frost',0,{attack:true,dice:[1,8],damage:'Soğuk'}),'Fireball':spell('Fireball',3,{save:1,half:true,dice:[8,6],area:'Küre · 20 ft yarıçap'}),'Shield':spell('Shield',1,{}),'Counterspell':spell('Counterspell',3,{})};
+let s=B.state(c,38),t=C.state(c,{},db,6,4),e=E.state({},6,4),r=R.state({},db,6,4);s.completion=t;t.map=true;
+const a=t.tokens.ally4;const d20=v=>async(d,n)=>Array(n).fill(v);
+const hurt=(n,crit=false)=>C.hurtAlly(c,s,t,'ally4',n,'Ezici','',crit);
+check('fresh independent ally death ledger',a.death.success===0&&!a.death.dead&&t.tokens.ally1.death!==a.death);
+hurt(30);check('zero HP collapses not dead',a.hp===0&&C.dying(a)&&a.effects.some(x=>x.label==='Bilinçsiz')&&a.effects.some(x=>x.label==='Yere düşmüş'));
+check('zero HP cannot move',!C.move(c,s,t,'ally4',[8,8,0],{gmMove:true}));
+check('death dice cancel and wrong turn leave ledger untouched',await E.deathRoll(t,e,'ally4',false,d20(20))===null&&await E.deathRoll(t,e,'ally4',true,async()=>null)===null&&!e.allies.ally4.deathRolled);
+let out=await E.deathRoll(t,e,'ally4',true,d20(15));check('success tracked',out.success===1&&e.allies.ally4.deathRolled);
+check('double death roll prohibited',await E.deathRoll(t,e,'ally4',true,d20(15))===null);
+E.nextAlly(t,e,'ally4');await E.deathRoll(t,e,'ally4',true,d20(10));E.nextAlly(t,e,'ally4');out=await E.deathRoll(t,e,'ally4',true,d20(18));check('three successes stabilize',out.stable&&!C.dying(a)&&a.hp===0&&a.death.success===0);
+check('stable cannot repeatedly roll',await E.deathRoll(t,e,'ally4',true,d20(20))===null);
+hurt(1);check('damage destabilizes',C.dying(a)&&a.death.fail===1);
+E.nextAlly(t,e,'ally4');out=await E.deathRoll(t,e,'ally4',true,d20(20));check('natural 20 revives at 1 but stays prone',out.revived&&a.hp===1&&!a.effects.some(x=>x.spell==='ally-down')&&a.effects.some(x=>x.label==='Yere düşmüş'));
+check('can stand for half movement',E.standAlly(t,e,'ally4')&&a.moved===15&&!a.effects.some(x=>x.label==='Yere düşmüş'));
+hurt(1);E.nextAlly(t,e,'ally4');out=await E.deathRoll(t,e,'ally4',true,d20(1));check('natural 1 gives two failures',out.fail===2&&!out.dead);
+hurt(1,true);check('critical at zero can kill',a.death.dead&&a.death.fail===3&&!C.enabledToken(t,'ally4'));
+check('ordinary healing cannot resurrect',C.healCreature(s,t,'ally4',38,30)===0&&a.hp===0);
+check('dead state persists',C.state(c,JSON.parse(JSON.stringify(t)),db,6,4).tokens.ally4.death.dead);
+check('explicit profile reset revives training ally',E.assignAlly(t,e,'ally4','guard','Aksel')&&a.hp===38&&!a.death.dead);
+hurt(76);check('massive damage immediately kills',a.death.dead);
+E.assignAlly(t,e,'ally4','guard');hurt(38);check('ordinary heal wakes',C.healCreature(s,t,'ally4',38,5)===5&&a.hp===5&&!C.dying(a)&&!a.effects.some(x=>x.spell==='ally-down'));
+check('downed ally in area geometry',(()=>{hurt(5);t.tokens.ally4.pos=[4,4,0];return E.areaTargets(s,t,db.Fireball,'self',[4,4,0]).includes('ally4')})());
+check('separate death ledger restored',C.state(c,JSON.parse(JSON.stringify(t)),db,6,4).tokens.ally4.hp===0);
+E.assignAlly(t,e,'ally4','guard');t.tokens.ally4.hp=7;E.assign(e,5,'frost');t.tokens.enemy5.pos=[15,15,0];a.pos=[15,16,0];t.tokens.self.pos=[3,3,0];for(const k of ['ally1','ally2','ally3'])t.tokens[k].pos=[1,1,0];
+const dec=E.decision(s,t,e,r,db,5,{targetAllies:true,visible:true,turnOK:true});check('caster chooses nearby wounded ally',dec.target==='ally4'&&dec.id==='Magic Missile');
+const ev={source:5,target:'ally4',slot:1,distance:5,visible:true,reactionDistance:85,reactionVisible:true,components:true,approved:true,level:6,attack:6,dc:14};
+check('ally cast accepted',R.declare(s,r,db['Magic Missile'],ev)&&r.event.target==='ally4');
+check('target and reaction distances independent',r.event.distance===5&&r.event.reactionDistance===85&&R.state(r,db,6,4).event.target==='ally4'&&R.state(r,db,6,3).event===null);
+const shield={d:db.Shield,cast:3},counter={d:db.Counterspell,cast:3};const slot={kind:'regular',degree:1},slot3={kind:'regular',degree:3};
+check('shield cannot protect different creature',!R.reactionAllowed(c,s,shield,slot,{attack:true},r.event));
+check('counterspell checks caster to player distance',!R.reactionAllowed(c,s,counter,slot3,{},r.event));
+check('counterspell can target visible caster within 60',R.reactionAllowed(c,s,counter,slot3,{}, {...r.event,reactionDistance:60}));
+check('counterspell cannot target unseen caster',!R.reactionAllowed(c,s,counter,slot3,{}, {...r.event,reactionDistance:30,reactionVisible:false}));
+let plan=await R.plan(c,s,r,db,null,{ac:a.ac,saves:[0,0,0,0,0,0]},d20(4));check('ally missile independently resolves',plan.out.damage===15&&R.finish(s,r,plan,db)&&r.castCounts[5][1]===1);
+r.event=null;check('hold person can be declared at ally',R.declare(s,r,db['Hold Person'],{...ev,slot:2,reactionDistance:30}));
+plan=await R.plan(c,s,r,db,null,{ac:a.ac,saves:[0,0,0,0,0,0]},d20(1));check('hold effect on selected ally alone',R.finish(s,r,plan,db)&&a.effects.some(x=>x.spell==='Hold Person'&&x.caster===5)&&!s.effects.some(x=>x.spell==='Hold Person'));
+R.stopConc(s,r,5);check('ally concentration removal',!a.effects.some(x=>x.spell==='Hold Person'));
+s.hp=0;check('caster can still target ally if player down',E.decision(s,t,e,r,db,5,{targetAllies:true,visible:true,turnOK:true}).target==='ally4'&&R.declare(s,r,db['Magic Missile'],ev));
+return n
+})()
+`)().then(n=>console.log(n+' allied death and targeted magic checks passed')).catch(e=>{console.error(e);process.exitCode=1});
