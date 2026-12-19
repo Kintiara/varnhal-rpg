@@ -3,6 +3,7 @@
 const SupportMagic=(()=>{
  const C=Completion,B=MixedCombat,S=SpellCombat,E=Encounter;
  const buffs={
+  'Invisibility':{label:'Görünmez',note:'Saldırı, hasar verme veya büyü kullanımı ile sona erer',turns:600,range:5,conc:true,limit:n=>n-1},
   'Bless':{label:'Kutsanmış',note:'Saldırı ve kurtulmaya Z4',turns:10,range:30,conc:true,limit:n=>n+2},
   'Shield of Faith':{label:'İnanç kalkanı',note:'+2 ZS',turns:100,range:60,conc:true,limit:()=>1},
   'Longstrider':{label:'Uzun adım',note:'+10 ft hareket hızı',turns:600,range:5,limit:n=>n},
@@ -64,7 +65,7 @@ const SupportMagic=(()=>{
    if(id==='Fly'&&(!t.map||keys.some(k=>k!=='self'&&t.tokens[k].hp<=0)))return {error:'Uçuş için harita ve bilinci açık hedef gerekir.'};
   }
   if(d.level&&!o.free&&!B.spendSlot(c,s,o.kind,slot,d.level))return {error:'Büyü hakkı yok.'};
-  if(bonus)C.bonus(s);else B.useAction(s);
+  if(bonus)C.bonus(s);else B.useAction(s);S.reveal(s,t,'self');
   if(b?.conc){B.drop(s);s.conc=id}
   if(b){
    for(const k of keys){setEffects(s,t,k,S.add(effects(s,t,k),{label:b.label,spell:id,source:'self',note:b.note,turns:0,conc:!!b.conc,dc:10}));st.rows=st.rows.filter(r=>r.key!==k||r.id!==id);st.rows.push({id,key:k,turns:b.turns})}

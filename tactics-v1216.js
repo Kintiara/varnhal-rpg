@@ -39,7 +39,7 @@ const buildTactics=(M,B,S)=>{
  function reactionAttackAllowed(c,s,t,k,ctx){
    if(!canReact(s,ctx)||!ctx.melee||!ctx.visible||(s.target.hp<=0||s.target.effects.some(e=>e.label==='Sürgünde')))return false;
    return k==='retaliate'?has(c,'Barbarian','Berserker',10)&&t.retaliate===s.targetIndex&&ctx.distance<=5:
-     k==='opportunity'&&ctx.voluntary===true&&ctx.disengage!==true&&ctx.distance<=ctx.reach;
+     k==='opportunity'&&!s.effects?.some(e=>e.label==='Fırsat saldırısı yok')&&ctx.voluntary===true&&ctx.disengage!==true&&ctx.distance<=ctx.reach;
  }
  async function reactionAttack(c,s,t,k,ctx,attack){
    if(!reactionAttackAllowed(c,s,t,k,ctx))return null;
@@ -69,7 +69,7 @@ const buildTactics=(M,B,S)=>{
  function preyAllowed(c,s,t,i,approved){return has(c,'Ranger','Hunter',11)&&!t.preyUsed&&approved&&Number.isInteger(i)&&i!==s.targetIndex&&s.targets[i]?.hp>0&&!s.targets[i].effects.some(e=>e.label==='Sürgünde')}
  function spreadPrey(c,s,t,i,approved,damage){if(!preyAllowed(c,s,t,i,approved)||!Number.isInteger(damage)||damage<=0)return false;t.preyUsed=true;s.targets[i].hp=Math.max(0,s.targets[i].hp-damage);return true}
  // The explicitly classified spells below are the currently implemented damaging Evocations.
- const evocations=new Set(['Fire Bolt','Ray of Frost','Eldritch Blast','Sacred Flame','Magic Missile','Burning Hands','Thunderwave','Scorching Ray','Fireball','Lightning Bolt','Chain Lightning','Shatter','Wall of Fire','Cone of Cold','Ice Storm','Chromatic Orb','Guiding Bolt','Flame Strike','Sunburst','Meteor Swarm']);
+ const evocations=new Set(['Fire Bolt','Ray of Frost','Eldritch Blast','Sacred Flame','Acid Splash','Starry Wisp','Shocking Grasp','Magic Missile','Burning Hands','Thunderwave','Scorching Ray','Fireball','Lightning Bolt','Chain Lightning','Shatter','Wall of Fire','Cone of Cold','Ice Storm','Chromatic Orb','Guiding Bolt','Flame Strike','Sunburst','Meteor Swarm']);
  const evoker=(c,classId,l)=>classId==='Wizard'&&has(c,'Wizard','Evoker',l);
  const canOverchannel=(c,d,ctx)=>evoker(c,ctx.classId,14)&&ctx.slot>=1&&ctx.slot<=5&&!!d.dice&&!d.heal&&(d.attack||d.auto||Number.isInteger(d.save)||Number.isInteger(S.rules[d.id]?.save));
  function evocationOptions(c,d,ctx){return {maxDamage:!!ctx.overchannel&&canOverchannel(c,d,ctx),damageBonus:evoker(c,ctx.classId,10)&&evocations.has(d.id)?Math.floor((c.scores[3]-10)/2):0}}
