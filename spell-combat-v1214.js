@@ -28,8 +28,8 @@ const rules={
 };
 const scalable={'Magic Missile':1,'Cure Wounds':2,'Healing Word':2,'Guiding Bolt':1,'Thunderwave':1,'Burning Hands':1,'Dissonant Whispers':1};
 const bounded=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,Math.trunc(v))):d;
-function effects(v){return Array.isArray(v)?v.filter(e=>e&&Object.hasOwn(symbols,e.label)&&typeof e.spell==='string').slice(0,40).map(e=>({label:e.label,spell:e.spell,note:String(e.note||'').slice(0,180),conc:e.conc===true,repeat:e.repeat===true,repeatSave:Number.isInteger(e.repeatSave)?e.repeatSave:null,dc:bounded(e.dc,1,40,13),source:e.source==='self'?'self':'enemy',turns:bounded(e.turns,0,14400,0),...(Number.isInteger(e.caster)&&e.caster>=0&&e.caster<3?{caster:e.caster}:{}),...(Number.isInteger(e.value)&&e.value>=0&&e.value<=100?{value:e.value}:{})})):[]}
-function target(old){return {hp:bounded(old?.hp,0,30,30),effects:effects(old?.effects)}}
+function effects(v){return Array.isArray(v)?v.filter(e=>e&&Object.hasOwn(symbols,e.label)&&typeof e.spell==='string').slice(0,40).map(e=>({label:e.label,spell:e.spell,note:String(e.note||'').slice(0,180),conc:e.conc===true,repeat:e.repeat===true,repeatSave:Number.isInteger(e.repeatSave)?e.repeatSave:null,dc:bounded(e.dc,1,40,13),source:e.source==='self'?'self':'enemy',turns:bounded(e.turns,0,14400,0),...(Number.isInteger(e.caster)&&e.caster>=0&&e.caster<6?{caster:e.caster}:{}),...(Number.isInteger(e.value)&&e.value>=0&&e.value<=100?{value:e.value}:{})})):[]}
+function target(old){const max=bounded(old?.max,1,500,30);return {hp:bounded(old?.hp,0,max,max),max,effects:effects(old?.effects)}}
 function add(list,e){return [...list.filter(v=>v.spell!==e.spell||v.source!==e.source||v.caster!==e.caster),e]}
 function clearConc(list){return list.filter(e=>!(e.conc&&e.source==='self'))}
 function hostile(s){return !!(s.attack||s.save!==undefined||s.auto||rules[s.id]?.save!==undefined||rules[s.id]&&!rules[s.id].benefit||s.condition&&!s.benefit)}

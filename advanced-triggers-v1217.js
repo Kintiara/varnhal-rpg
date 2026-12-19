@@ -3,8 +3,8 @@
 const buildAdvancedTriggers=(M,B,S)=>{
  const has=(c,cl,sub,l)=>{const v=M.read(c)[cl];return v?.subclass===sub&&v.level>=l};
  const fiend=c=>has(c,'Warlock','Fiend Patron',14),palm=c=>has(c,'Monk','Warrior of the Open Hand',17),fleet=c=>has(c,'Monk','Warrior of the Open Hand',11),thief=c=>has(c,'Rogue','Thief',17);
- const idx=v=>Number.isInteger(v)&&v>=0&&v<3?v:-1;
- const state=(c,o={})=>({fiendUsed:fiend(c)&&o?.fiendUsed===true,fiendTurn:o?.fiendTurn===true,exiles:Array.from({length:3},(_,i)=>Number.isInteger(o?.exiles?.[i])?Math.max(0,o.exiles[i]):0),palmTarget:palm(c)?idx(o?.palmTarget):-1,palmDays:Number.isInteger(o?.palmDays)?Math.max(0,o.palmDays):0,fleetOpen:fleet(c)&&o?.fleetOpen===true,wind:o?.wind===true,windFocus:o?.windFocus===true,initiative:Number.isInteger(o?.initiative)?o.initiative:null,reflexUsed:o?.reflexUsed===true,reflexExtra:o?.reflexExtra===true});
+ const idx=v=>Number.isInteger(v)&&v>=0&&v<6?v:-1;
+ const state=(c,o={},count=3)=>({fiendUsed:fiend(c)&&o?.fiendUsed===true,fiendTurn:o?.fiendTurn===true,exiles:Array.from({length:count},(_,i)=>Number.isInteger(o?.exiles?.[i])?Math.max(0,o.exiles[i]):0),palmTarget:palm(c)?idx(o?.palmTarget):-1,palmDays:Number.isInteger(o?.palmDays)?Math.max(0,o.palmDays):0,fleetOpen:fleet(c)&&o?.fleetOpen===true,wind:o?.wind===true,windFocus:o?.windFocus===true,initiative:Number.isInteger(o?.initiative)?o.initiative:null,reflexUsed:o?.reflexUsed===true,reflexExtra:o?.reflexExtra===true});
  const targetable=(s,i=s.targetIndex)=>s.targets[i]?.hp>0&&!s.targets[i].effects.some(e=>e.label==='Sürgünde');
  const marker=(label,spell,note)=>({label,spell,note,source:'self',turns:0,dc:10});
  const clear=(s,i,spell)=>{if(s.targets[i])s.targets[i].effects=s.targets[i].effects.filter(e=>e.spell!==spell)};
@@ -37,9 +37,9 @@ const buildAdvancedTriggers=(M,B,S)=>{
  function initiative(c,u,value){if(!thief(c)||u.initiative!==null||!Number.isInteger(value))return false;u.initiative=value;return true}
  const canReflex=(c,s,u,approved)=>thief(c)&&approved&&u.initiative!==null&&!u.reflexUsed&&s.round===1;
  function reflex(c,s,u,approved,advance){if(!canReflex(c,s,u,approved))return false;advance();s.round=1;u.reflexUsed=true;u.reflexExtra=true;return true}
- function sync(s,u){for(let i=0;i<3;i++){if(u.exiles[i]>0&&s.targets[i].hp>0)add(s,i,'Sürgünde','hell-travel','Sonraki kendi turunun sonuna dek başka düzlemde; hedeflenemez.');else clear(s,i,'hell-travel')}if(u.palmTarget>=0&&s.targets[u.palmTarget]?.hp>0)add(s,u.palmTarget,'Titreşim','quivering-palm',u.palmDays+' gün; ayrı eylemle sonlandırılabilir.');else if(u.palmTarget>=0)endPalm(s,u)}
- function next(s,u){u.fiendTurn=false;u.fleetOpen=false;u.wind=false;u.windFocus=false;for(let i=0;i<3;i++)if(u.exiles[i]&&--u.exiles[i]===0){clear(s,i,'hell-travel')}u.reflexExtra=false}
- function rest(s,u,long){u.fleetOpen=false;u.wind=false;u.windFocus=false;u.fiendTurn=false;u.exiles.fill(0);for(let i=0;i<3;i++)clear(s,i,'hell-travel');if(long){u.fiendUsed=false;if(u.palmDays>0&&--u.palmDays===0)endPalm(s,u)}sync(s,u)}
+ function sync(s,u){for(let i=0;i<s.targets.length;i++){if(u.exiles[i]>0&&s.targets[i].hp>0)add(s,i,'Sürgünde','hell-travel','Sonraki kendi turunun sonuna dek başka düzlemde; hedeflenemez.');else clear(s,i,'hell-travel')}if(u.palmTarget>=0&&s.targets[u.palmTarget]?.hp>0)add(s,u.palmTarget,'Titreşim','quivering-palm',u.palmDays+' gün; ayrı eylemle sonlandırılabilir.');else if(u.palmTarget>=0)endPalm(s,u)}
+ function next(s,u){u.fiendTurn=false;u.fleetOpen=false;u.wind=false;u.windFocus=false;for(let i=0;i<s.targets.length;i++)if(u.exiles[i]&&--u.exiles[i]===0){clear(s,i,'hell-travel')}u.reflexExtra=false}
+ function rest(s,u,long){u.fleetOpen=false;u.wind=false;u.windFocus=false;u.fiendTurn=false;u.exiles.fill(0);for(let i=0;i<s.targets.length;i++)clear(s,i,'hell-travel');if(long){u.fiendUsed=false;if(u.palmDays>0&&--u.palmDays===0)endPalm(s,u)}sync(s,u)}
  function reset(s,u,i){u.exiles[i]=0;if(u.palmTarget===i)endPalm(s,u)}
  return {has,fiend,palm,fleet,thief,state,targetable,canFiend,prepareFiend,commitFiend,restoreFiend,canPalm,markPalm,endPalm,canResolvePalm,resolvePalm,step,encounter,initiative,canReflex,reflex,sync,next,rest,reset};
 };
