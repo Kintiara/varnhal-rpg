@@ -25,9 +25,9 @@ const rules={
  'Color Spray':{effect:'Kör',note:'Büyücünün sonraki turunun sonuna kadar',clock:'endCaster',ticks:2},
  'Invisibility':{effect:'Görünmez',note:'Saldırı, hasar verme veya büyü kullanma ile sona erer',benefit:true,conc:true,turns:600},
 
- 'Ray of Frost':{effect:'Hız azaldı',note:'−10 ft; büyücünün sonraki turunun başlangıcına kadar',turns:1},
+ 'Ray of Frost':{effect:'Hız azaldı',note:'−10 ft; büyücünün sonraki turunun başlangıcına kadar',clock:'startCaster',ticks:1},
  'Vicious Mockery':{effect:'Saldırı dezavantajı',note:'Sonraki saldırı; hedefin sonraki turunun sonuna kadar',turns:1},
- 'Chill Touch':{effect:'İyileşme engeli',note:'Büyücünün sonraki turunun sonuna kadar',turns:1},
+ 'Chill Touch':{effect:'İyileşme engeli',note:'Büyücünün sonraki turunun sonuna kadar',clock:'endCaster',ticks:2},
  'Guiding Bolt':{effect:'Saldırı avantajı',note:'Hedefe sonraki saldırı; büyücünün sonraki turunun sonuna kadar',turns:1},
  'Entangle':{save:0,effect:'Kısıtlanmış',note:'Konsantrasyon; kurtulma eylemi ZE onaylı',conc:true},
  'Faerie Fire':{save:1,effect:'Aydınlatılmış',note:'Görünmezlik yararı yok; görünür hedefe saldırı avantajı',conc:true},
