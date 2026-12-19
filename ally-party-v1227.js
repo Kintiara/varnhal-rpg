@@ -35,7 +35,7 @@ const AllyParty=(()=>{
  }
  function configure(s,t,en,k,draft,db){
   const a=en.allies[k],o=t.tokens[k];if(a?.profile!=='custom'||!o)return false;
-  const x=sheet(draft);x.spells=x.spells.filter(id=>permitted(x,db[id]));const next=state({...a,sheet:x});drop(s,t,en,k);Object.assign(a,next,{conc:'',pending:0,concTurns:0});
+  const x=sheet(draft);x.spells=x.spells.filter(id=>permitted(x,db[id]));if(typeof SpellPreparation!=='undefined'&&!SpellPreparation.allyLimit(x,db,x.spells))return false;const next=state({...a,sheet:x});drop(s,t,en,k);Object.assign(a,next,{conc:'',pending:0,concTurns:0});
   const lost=o.max-o.hp;o.max=x.max;o.hp=o.hp>0?Math.max(1,x.max-lost):0;o.ac=x.ac;o.speed=x.speed;C.syncAllyDeath(o);return true
  }
  function valid(s,t,en,k,d,o){
