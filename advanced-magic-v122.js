@@ -31,6 +31,6 @@ const rows=[
 ];
 function register(spell){for(const r of rows)spell(...r)}
 const maxPrepared={Wizard:[4,5,6,7,9,10,11,12,14,15,16,16,17,18,19,21,22,23,24,25],Cleric:[4,5,6,7,9,10,11,12,14,15,16,16,17,18,19,21,22,23,24,25],Druid:[4,5,6,7,9,10,11,12,14,15,16,16,17,18,19,21,22,23,24,25]};
-function limit(c){return maxPrepared[c.class]?.[Math.max(0,Math.min(19,(c.level||1)-1))]??null}
+function limit(c){return typeof SpellPreparation!=='undefined'?SpellPreparation.capacity(c).prepared||null:maxPrepared[c.class]?.[Math.max(0,Math.min(19,(c.level||1)-1))]??null}
 return {register,limit,rows};
 })();
