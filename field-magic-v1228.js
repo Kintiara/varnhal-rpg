@@ -2,8 +2,8 @@
 // Costly material inventory and non-combat spell ledger. SRD 5.2.1 rules, original Turkish wording.
 // Effects requiring a world/scene interpretation are recorded only after GM confirmation.
 const MagicMaterials=(()=>{
- const items={incense:{name:'Yanan tütsü',gp:10,consumed:true},holyWater:{name:'Kutsal su',gp:25,consumed:true},dragonEngraving:{name:'Ejderha kabartmalı nesne',gp:500,consumed:false}};
- const bySpell={'Find Familiar':'incense','Protection from Evil and Good':'holyWater','Summon Dragon':'dragonEngraving'};
+ const items={incense:{name:'Yanan tütsü',gp:10,consumed:true},holyWater:{name:'Kutsal su',gp:25,consumed:true},dragonEngraving:{name:'Ejderha kabartmalı nesne',gp:500,consumed:false},pearl:{name:'İnci',gp:100,consumed:false},oracleTokens:{name:'Kehanet araçları',gp:25,consumed:false},clairFocus:{name:'Uzaktan algı odak nesnesi',gp:100,consumed:false},diamondDust:{name:'Elmas tozu',gp:25,consumed:true},divineIncense:{name:'İlahi danışma tütsüsü',gp:25,consumed:true},scryFocus:{name:'Gözetleme odak nesnesi',gp:1000,consumed:false},mushroomPowder:{name:'Mantar tozu',gp:25,consumed:true}};
+ const bySpell={'Find Familiar':'incense','Protection from Evil and Good':'holyWater','Summon Dragon':'dragonEngraving','Identify':'pearl','Augury':'oracleTokens','Clairvoyance':'clairFocus','Nondetection':'diamondDust','Divination':'divineIncense','Scrying':'scryFocus','True Seeing':'mushroomPowder'};
  const state=c=>Object.fromEntries(Object.keys(items).map(k=>[k,Math.max(0,Math.min(999,Math.trunc(Number(c.magicComponents?.[k])||0)))]));
  function grant(c,key,n){if(!Object.hasOwn(items,key)||!Number.isInteger(n)||n===0)return false;const x=state(c);if(x[key]+n<0||x[key]+n>999)return false;x[key]+=n;c.magicComponents=x;return true}
  function ready(c,id,exempt=false){const k=bySpell[id];return exempt||!k||state(c)[k]>0}
@@ -12,6 +12,27 @@ const MagicMaterials=(()=>{
 })();
 const FieldMagic=(()=>{
  const specs={
+ "Alarm":{minutes:480,cast:1},
+ "Comprehend Languages":{minutes:60,cast:0},
+ "Identify":{minutes:0,cast:1},
+ "Detect Poison and Disease":{minutes:10,cast:0},
+ "Purify Food and Drink":{minutes:0,cast:0},
+ "Augury":{minutes:0,cast:1},
+ "Darkvision":{minutes:480,cast:0},
+ "Locate Object":{minutes:10,cast:0},
+ "See Invisibility":{minutes:60,cast:0},
+ "Clairvoyance":{minutes:10,cast:10},
+ "Nondetection":{minutes:480,cast:0},
+ "Speak with Dead":{minutes:10,cast:0},
+ "Speak with Plants":{minutes:10,cast:0},
+ "Sending":{minutes:0,cast:0},
+ "Tongues":{minutes:60,cast:0},
+ "Water Breathing":{minutes:1440,cast:0},
+ "Water Walk":{minutes:60,cast:0},
+ "Divination":{minutes:0,cast:0},
+ "Scrying":{minutes:10,cast:10},
+ "True Seeing":{minutes:60,cast:0},
+ "Invisibility":{minutes:60,cast:0},
  'Light':{minutes:60,cast:0},'Mage Hand':{minutes:1,cast:0},'Minor Illusion':{minutes:1,cast:0},'Prestidigitation':{minutes:60,cast:0},
  'Dancing Lights':{minutes:1,cast:0},'Thaumaturgy':{minutes:1,cast:0},'Druidcraft':{minutes:0,cast:0},'Mending':{minutes:0,cast:1},
  'Guidance':{minutes:1,cast:0},'Resistance':{minutes:1,cast:0},'Detect Magic':{minutes:10,cast:0},'Find Familiar':{minutes:0,cast:60},
@@ -28,7 +49,7 @@ const FieldMagic=(()=>{
  }
  function modes(c,s,entry){if(!entry)return [];const d=entry.d;if(!d.level)return entry.prepared?[{key:'cantrip:0',label:'Basit büyü'}]:[];return [...(entry.prepared?MixedCombat.slots(c,s,d.level).map(x=>({key:x.kind+':'+x.degree,label:(x.kind==='pact'?'Antlaşma ':'Ortak ')+x.degree+'. derece · '+x.left})):[]),...(entry.ritual?[{key:'ritual:0',label:'Ritüel · +10 dk'}]:[])]}
  function state(c,clock){const data=c.fieldMagic||{};return {rows:(Array.isArray(data.rows)?data.rows:[]).filter(r=>supported(r.id)&&Number.isSafeInteger(r.end)&&r.end>clock&&typeof r.note==='string').slice(-30).map(r=>({...r})),familiar:str(data.familiar,100)}}
- function cast(g,c,entry,method,note,approved,maxHP){
+ function cast(g,c,entry,method,note,approved,maxHP,success=true){
   if(g.archived||g.encounter||!approved||!entry||!supported(entry.id)||!str(note))return {error:'ZE onayı, büyü ve sahne açıklaması gerekli.'};
   const d=entry.d,sp=specs[d.id],s=MixedCombat.state(c,maxHP),mode=modes(c,s,entry).find(x=>x.key===method),duration=sp.cast+(method==='ritual:0'?10:0);
   if(!mode||s.hp<=0||s.death?.dead||CombatRules.flags([...s.manual,...s.effects.map(e=>e.label)]).incapacitated)return {error:'Hazırlanmış büyü, uygun hak ve bilinci açık büyücü gerekli.'};
@@ -36,13 +57,13 @@ const FieldMagic=(()=>{
   if(g.clock+duration>10_000_000)return {error:'Oyun saati sınırı aşıldı.'};
   const [kind,degree]=method.split(':');if(d.level&&kind!=='ritual'&&!MixedCombat.spendSlot(c,s,kind,Number(degree),d.level))return {error:'Büyü hakkı yok.'};
   // All checks complete: only this branch mutates the campaign's isolated hero.
-  if(d.conc){MixedCombat.drop(s);s.conc=d.id}
+  if(d.conc||duration>0){MixedCombat.drop(s);if(d.conc&&success)s.conc=d.id}
   MagicMaterials.consume(c,d.id);g.clock+=duration;
-  const oldField=c.fieldMagic?.rows||[],f=state(c,g.clock);if(!d.conc&&oldField.some(r=>r.conc&&r.id===s.conc&&!f.rows.some(x=>x.id===r.id))){s.conc='';s.pending=0}if(d.conc)f.rows=f.rows.filter(r=>!r.conc);if(sp.minutes)f.rows=[...f.rows.filter(r=>r.id!==d.id),{id:d.id,name:d.tr,note:str(note),start:g.clock,end:g.clock+sp.minutes,conc:!!d.conc}];
-  if(d.id==='Find Familiar')f.familiar=str(note,100);
+  const oldField=c.fieldMagic?.rows||[],f=state(c,g.clock);if(!d.conc&&oldField.some(r=>r.conc&&r.id===s.conc&&!f.rows.some(x=>x.id===r.id))){s.conc='';s.pending=0}if(d.conc||duration>0)f.rows=f.rows.filter(r=>!r.conc);if(sp.minutes&&success)f.rows=[...f.rows.filter(r=>r.id!==d.id),{id:d.id,name:d.tr,note:str(note),start:g.clock,end:g.clock+sp.minutes,conc:!!d.conc}];
+  if(d.id==='Find Familiar'&&success)f.familiar=str(note,100);
   c.fieldMagic=f;c.mixedCombat={...(c.mixedCombat||{}),...s};for(const m of g.party)expire(g,m.character);
-  Campaign.log(g,'büyü',d.tr+' · '+mode.label+(duration?' · '+duration+' dk':'')+(sp.minutes?' · süre '+sp.minutes+' dk':'')+' · ZE: '+str(note),c.name);
-  return {ok:true,duration,ends:sp.minutes?g.clock+sp.minutes:null}
+  Campaign.log(g,'büyü',d.tr+' · '+mode.label+(duration?' · '+duration+' dk':'')+(sp.minutes&&success?' · süre '+sp.minutes+' dk':'')+(!success?' · Etki oluşmadı; bedel harcandı':'')+' · ZE: '+str(note),c.name);
+  return {ok:true,duration,ends:sp.minutes&&success?g.clock+sp.minutes:null}
  }
  function expire(g,c,endConc=false){if(!c.fieldMagic)return;const previous=Array.isArray(c.fieldMagic.rows)?c.fieldMagic.rows:[],f=state(c,g.clock);if(endConc)f.rows=f.rows.filter(r=>!r.conc);const lost=previous.find(r=>r.conc&&!f.rows.some(x=>x.id===r.id));if(lost&&c.mixedCombat?.conc===lost.id){c.mixedCombat.conc='';c.mixedCombat.pending=0}c.fieldMagic=f}
  function drop(g,c){const f=state(c,g.clock);if(!f.rows.some(r=>r.conc))return false;expire(g,c,true);Campaign.log(g,'büyü','Keşif konsantrasyonu sona erdi.',c.name);return true}

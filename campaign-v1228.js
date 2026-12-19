@@ -56,14 +56,55 @@ const Campaign=(()=>{
  function note(g,text){return !g.archived&&log(g,'not',text,getMember(g,g.active)?.character.name||'ZE')}
  function rename(g,o){if(g.archived||!str(o.name,100))return false;g.name=str(o.name,100);g.setting=str(o.setting,100)||'Varnhal';g.description=str(o.description);touch(g);return true}
  function archive(g,on=true){if(g.encounter||g.session)return false;g.archived=!!on;touch(g);return true}
+ // Persist limited non-encounter ledgers; never carry target indices or map state.
+ const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>o?.[k]!==undefined).map(k=>[k,copy(o[k])]));
+ function carry(old={}){
+  const out=pick(old,['hp','temp','spent','hit','regular','pact','death','manual']);
+  const groups={wizard:['id','used','barrier','resist'],fighter:['id','used','bound','heroic'],barbarian:['id','form','frightUsed'],tactics:['landType','landOpen','landFreeUsed','landRecoveryUsed','landRecoverySpent','overchannel','hunterStyle'],mastery:['book','prepared','prey','pactWeapon','pactType'],completion:['lore','loreEdit','style','primaryStyle','blessed','smiteFree','nimbusUsed','wingUsed','items','itemSeq','archive','rites','pledges','records','stealUsed','companionKnown'],triggers:['fiendUsed']};
+  for(const [k,keys] of Object.entries(groups)){const v=pick(old[k],keys);if(Object.keys(v).length)out[k]=v}
+  if(old.completion?.dragon?.freeUsed!==undefined){out.completion??={};out.completion.dragon={freeUsed:!!old.completion.dragon.freeUsed}}
+  if(old.remaining?.paths){out.remaining={paths:{}};for(const [k,v] of Object.entries(old.remaining.paths))out.remaining.paths[k]=pick(v,k==='gloom'?['element']:['used','element'])}
+  if(old.advanced){out.advanced={};for(const [k,v] of Object.entries(old.advanced))out.advanced[k]=pick(v,['used','element'])}
+  return out
+ }
+ function rest(g,ids,long,maxHP,approved){
+  if(g.archived||g.encounter||!approved||typeof long!=='boolean'||!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)return {error:'ZE onayı ve savaş dışında geçerli grup gerekli.'};
+  const end=g.clock+(long?480:60);if(end>10_000_000)return {error:'Oyun saati sınırı aşıldı.'};
+  const plans=[];for(const id of ids){const m=getMember(g,id);if(!m)return {error:'Karakter bulunamadı.'};const c=m.character,max=maxHP(c),s=MixedCombat.state(c,max);
+   if(s.hp<=0||s.death.dead)return {error:c.name+' dinlenmek için en az 1 SP ile hayatta olmalı.'};
+   if(long&&Number.isSafeInteger(c.campRest?.lastLong)&&g.clock-c.campRest.lastLong<960)return {error:c.name+' için önceki uzun dinlenmenin bitişinden sonra 16 saat geçmeli.'};
+   const old=carry(c.mixedCombat);if(!MixedCombat.rest(c,s,max,long))return {error:'Dinlenme uygulanamadı.'};
+   // A campaign rest occurs outside encounter tracking. Keep progression and inventory only.
+   const cv={...c,level:c.level};
+   if(old.wizard)WizardRules.rest(cv,old.wizard,long);
+   if(old.fighter)FighterRules.rest(cv,old.fighter,long);
+   if(old.barbarian&&long)old.barbarian.frightUsed=false;
+   if(old.tactics){const t=Tactics.state(cv,old.tactics);Tactics.rest(t,long);old.tactics=t}
+   if(old.remaining){const q=RemainingRules.state(cv,old.remaining);RemainingRules.rest(cv,q,long);old.remaining=q}
+   if(old.advanced){const l=LevelFeatures.state(cv,old.advanced);LevelFeatures.rest(cv,l,long);old.advanced=l}
+   if(long&&old.triggers)old.triggers.fiendUsed=false;
+   if(long&&old.completion){for(const k of ['smiteFree','nimbusUsed','wingUsed','stealUsed'])old.completion[k]=false;if(old.completion.dragon)old.completion.dragon.freeUsed=false}
+   const persistent=carry(old);const field=!long&&typeof FieldMagic!=='undefined'?FieldMagic.state(c,end).rows.find(r=>r.conc):null;
+   plans.push({c,next:{...persistent,...pick(s,['hp','temp','spent','hit','regular','pact','death','manual']),conc:field?.id||'',restOpen:!long},max})
+  }
+  g.clock=end;
+  for(const {c,next} of plans){c.mixedCombat=next;c.campRest={...c.campRest,restAt:long?null:end};if(long)c.campRest.lastLong=end;if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,c,long)}
+  if(typeof FieldMagic!=='undefined')for(const m of g.party)FieldMagic.expire(g,m.character);
+  log(g,'dinlenme',(long?'Uzun (8 saat)':'Kısa (1 saat)')+' · '+plans.map(p=>p.c.name).join(', '));return {ok:true}
+ }
+ function hitDie(g,id,die,raw,maxHP){
+  const m=getMember(g,id);if(g.archived||g.encounter||!m||m.character.campRest?.restAt!==g.clock)return null;
+  const c=m.character,max=maxHP(c),s=MixedCombat.state(c,max);s.restOpen=true;const n=MixedCombat.dieHeal(c,s,max,die,raw);if(n===null)return null;
+  c.mixedCombat={...c.mixedCombat,hp:s.hp,hit:s.hit,death:s.death};log(g,'dinlenme','Z'+die+' ['+raw+'] · +'+n+' SP',c.name);return {gain:n}
+ }
  // One battle per campaign; its full state is stored on an isolated combat copy.
  // A party of up to five uses one full hero and up to four independent ally sheets.
  function startEncounter(g,title,leader){
   if(g.archived||g.encounter||!getMember(g,leader)||g.encounters.length>=MAX_ROWS||!str(title,100))return null;
   const m=getMember(g,leader),c=copy(m.character),prev=c.mixedCombat||{},others=g.party.filter(x=>x.id!==leader);
   // Preserve use counters, HP, death, manual conditions, non-encounter equipment; reset only encounter state.
-  const carried={};for(const k of ['hp','temp','spent','hit','regular','pact','death','manual'])if(prev[k]!==undefined)carried[k]=copy(prev[k]);
-  c.mixedCombat={...carried,roster:{enemies:3,allies:Math.max(2,others.length)}};
+  const carried=carry(prev);for(const m of g.party)if(m.character.campRest)m.character.campRest.restAt=null;if(c.campRest)c.campRest.restAt=null;
+  c.mixedCombat={...carried,styleOpen:true,roster:{enemies:3,allies:Math.max(2,others.length)}};
   const e={id:id(),title:str(title,100),scene:g.scene,leader,started:now(),character:c,allies:others.map((x,i)=>({id:x.id,key:'ally'+(i+1),startRegular:null,startPact:null})),configured:false};g.encounter=e;log(g,'savaş','Karşılaşma başladı: '+e.title,m.character.name);return e
  }
  function endEncounter(g,summary,result='Tamamlandı'){
@@ -93,6 +134,6 @@ const Campaign=(()=>{
   if(data?.format!=='varnhal-campaign'||data.version!==VERSION||!validate(data.campaign))return {error:'Geçerli Varnhal kampanya yedeği değil.'};
   const g=copy(data.campaign);g.id=id();g.name=str(g.name,100);g.setting=str(g.setting,100);g.created=date(g.created);g.updated=now();log(g,'yedek','Kampanya ayrı kopya olarak içe aktarıldı.');return {campaign:g}
  }
- return {log,VERSION,MAX_PARTY,MAX_BYTES,statuses,npcStates,isCustom,create,validate,getMember,getScene,getSession,addMember,removeMember,selectMember,addScene,editScene,visit,addQuest,quest,addNPC,editNPC,startSession,endSession,time,clockText,recordRoll,note,rename,archive,startEncounter,endEncounter,serialize,importText};
+ return {log,VERSION,MAX_PARTY,MAX_BYTES,statuses,npcStates,isCustom,create,validate,getMember,getScene,getSession,addMember,removeMember,selectMember,addScene,editScene,visit,addQuest,quest,addNPC,editNPC,startSession,endSession,time,clockText,rest,hitDie,recordRoll,note,rename,archive,startEncounter,endEncounter,serialize,importText};
 })();
 if(typeof module!=='undefined')module.exports=Campaign;

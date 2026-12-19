@@ -2,7 +2,7 @@
 // Editable independent party sheets, spell resources, and concentration.
 const AllyParty=(()=>{
  const M=Multiclass,C=Completion,S=SpellCombat,R=Reactions,CR=CombatRules;
- const supported=['Fire Bolt','Ray of Frost','Eldritch Blast','Sacred Flame','Vicious Mockery','Magic Missile','Scorching Ray','Guiding Bolt','Cure Wounds','Healing Word','Bless','Shield of Faith','Hold Person','Hold Monster','Blindness/Deafness','Blight','Heal','Lesser Restoration','Spare the Dying'];
+ const supported=['Fire Bolt','Ray of Frost','Eldritch Blast','Sacred Flame','Vicious Mockery','Magic Missile','Scorching Ray','Guiding Bolt','Cure Wounds','Healing Word','Bless','Shield of Faith','Hold Person','Hold Monster','Blindness/Deafness','Blight','Heal','Lesser Restoration','Spare the Dying','Shocking Grasp','Starry Wisp','Ray of Sickness','Inflict Wounds'];
  const castAbility={Bard:5,Cleric:4,Druid:4,Paladin:5,Ranger:4,Sorcerer:5,Warlock:5,Wizard:3};
  const saves={Barbarian:[0,2],Bard:[1,5],Cleric:[4,5],Druid:[3,4],Fighter:[0,2],Monk:[0,1],Paladin:[4,5],Ranger:[0,1],Rogue:[1,3],Sorcerer:[2,5],Warlock:[4,5],Wizard:[3,4]};
  const weapons={staff:{name:'Asa',range:5,die:6,type:'Ezici',ability:0},sword:{name:'Kılıç',range:5,die:8,type:'Kesici',ability:0},dagger:{name:'Hançer',range:5,die:4,type:'Delici',ability:1},bow:{name:'Kısa yay',range:80,die:6,type:'Delici',ability:1}};
@@ -58,10 +58,10 @@ const AllyParty=(()=>{
   const ac=enemyIndex>=0?o.enemyAC(enemyIndex):o.target==='self'?o.selfAC:C.allyAC(t,o.target)+C.coverAt(c,s,t,o.target),targetSaves=enemyIndex>=0?Array(6).fill(o.enemySave(enemyIndex)):o.target==='self'?o.selfSaves:en.allies[o.target]?.profile==='custom'?Array.from({length:6},(_,i)=>saving(en.allies[o.target].sheet,i)):Array(6).fill(o.allySave(o.target));
   let out={damage:0,heal:0,effect:null,logs:[],parts:[],hits:0};
   if(d.id!=='Spare the Dying'&&d.id!=='Lesser Restoration'){
-   const raw=await S.resolve(d,{slot:o.slot,level:x.level,mod:ability,attack:prof(x)+ability,dc:8+prof(x)+ability,ac,saves:targetSaves,...fl,attackAdv:fl.attacksAgainstAdv||source.effects.some(e=>e.label==='Görünmez')||near&&to.effects.some(e=>e.label==='Yere düşmüş'),attackDis:fl.attacksAgainstDis||own.attackDis||near,firstAttackAdv:R.guide(to),attackExtra:()=>R.bless(source,roll),saveExtra:()=>R.bless(to,roll),source:'ally',maxTargetHP:o.target==='self'?o.maxHP:to.max},roll);
+   const raw=await S.resolve(d,{slot:o.slot,level:x.level,mod:ability,attack:prof(x)+ability,dc:8+prof(x)+ability,ac,saves:targetSaves,...fl,attackAdv:fl.attacksAgainstAdv||own.invisible||near&&to.effects.some(e=>e.label==='Yere düşmüş'),attackDis:fl.attacksAgainstDis||own.attackDis||near&&!d.melee,firstAttackAdv:R.guide(to),attackExtra:()=>R.bless(source,roll),saveExtra:()=>R.bless(to,roll),source:'ally',maxTargetHP:o.target==='self'?o.maxHP:to.max},roll);
    if(!raw||raw.manual)return null;out=raw
   }
-  if(o.kind==='regular')a.regular[o.slot-1]++;if(o.kind==='pact')a.pact++;if(/bonus/i.test(d.time))a.bonusUsed=true;else a.acted=true;
+  S.reveal(s,t,k);if(o.kind==='regular')a.regular[o.slot-1]++;if(o.kind==='pact')a.pact++;if(/bonus/i.test(d.time))a.bonusUsed=true;else a.acted=true;
   if(d.conc){drop(s,t,en,k);if(out.effect){a.conc=d.id;a.concTurns=d.id==='Shield of Faith'?100:10}}
   if(out.damage&&enemyIndex>=0){const parts=out.parts.length?out.parts:[{type:d.damage,value:out.damage}];out.damage=parts.reduce((n,p)=>n+o.damage(enemyIndex,p.value,p.type),0);to.hp=Math.max(0,to.hp-out.damage)}
   if(d.attack)R.consumeGuide(to);
