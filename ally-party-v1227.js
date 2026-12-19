@@ -2,24 +2,62 @@
 // Editable independent party sheets, spell resources, and concentration.
 const AllyParty=(()=>{
  const M=Multiclass,C=Completion,S=SpellCombat,R=Reactions,CR=CombatRules;
- const supported=['Fire Bolt','Ray of Frost','Eldritch Blast','Sacred Flame','Vicious Mockery','Magic Missile','Scorching Ray','Guiding Bolt','Cure Wounds','Healing Word','Bless','Shield of Faith','Hold Person','Hold Monster','Blindness/Deafness','Blight','Heal','Lesser Restoration','Spare the Dying','Shocking Grasp','Starry Wisp','Ray of Sickness','Inflict Wounds'];
+ const supported=['Fire Bolt','Ray of Frost','Eldritch Blast','Sacred Flame','Vicious Mockery','Magic Missile','Scorching Ray','Guiding Bolt','Cure Wounds','Healing Word','Bless','Shield of Faith','Hold Person','Hold Monster','Blindness/Deafness','Blight','Heal','Lesser Restoration','Spare the Dying','Shocking Grasp','Starry Wisp','Ray of Sickness','Inflict Wounds','Chill Touch','Poison Spray','Mass Healing Word'];
  const castAbility={Bard:5,Cleric:4,Druid:4,Paladin:5,Ranger:4,Sorcerer:5,Warlock:5,Wizard:3};
  const saves={Barbarian:[0,2],Bard:[1,5],Cleric:[4,5],Druid:[3,4],Fighter:[0,2],Monk:[0,1],Paladin:[4,5],Ranger:[0,1],Rogue:[1,3],Sorcerer:[2,5],Warlock:[4,5],Wizard:[3,4]};
  const weapons={staff:{name:'Asa',range:5,die:6,type:'Ezici',ability:0},sword:{name:'Kılıç',range:5,die:8,type:'Kesici',ability:0},dagger:{name:'Hançer',range:5,die:4,type:'Delici',ability:1},bow:{name:'Kısa yay',range:80,die:6,type:'Delici',ability:1}};
  const n=(v,a,b,d)=>Number.isInteger(v)?Math.max(a,Math.min(b,v)):d;
  const mod=v=>Math.floor((v-10)/2);
+ const rangeTable={Shortbow:[80,320,'Arrows'],Longbow:[150,600,'Arrows'],LightCrossbow:[80,320,'Bolts'],HeavyCrossbow:[100,400,'Bolts'],HandCrossbow:[30,120,'Bolts'],Sling:[30,120,'Sling Bullets'],Blowgun:[25,100,'Needles'],Musket:[40,120,'Firearm Bullets'],Pistol:[30,90,'Firearm Bullets'],Dart:[20,60,'Dart']};
+ const rangedLoading=['Light Crossbow','Heavy Crossbow','Hand Crossbow','Blowgun','Musket','Pistol'];
+ // A campaign member's derived equipment is a compact, validated snapshot. Generic workshop profiles remain editable.
+ const rangedInfo=id=>rangeTable[id]||rangeTable[id?.replaceAll(' ','')];
+ function gearState(o){
+  if(!o||typeof o.id!=='string'||typeof o.name!=='string')return null;
+  const name=o.name.slice(0,80),type=['Ezici','Kesici','Delici'].includes(o.type)?o.type:'Ezici',range=n(o.range,5,600,5);
+  return {id:o.id.slice(0,80),name,type,range,longRange:n(o.longRange,range,600,range),ranged:o.ranged===true,finesse:o.finesse===true,loading:o.loading===true,count:n(o.count,0,4,1),die:n(o.die,1,12,6),bonus:n(o.bonus,-5,15,0),attack:n(o.attack,-5,30,0),disadv:o.disadv===true,great:o.great===true,untrained:o.untrained===true,ammoKey:typeof o.ammoKey==='string'?o.ammoKey.slice(0,80):'',ammo:n(o.ammo,0,10000,0),grip:o.grip==='two'?'two':'one',armor:typeof o.armor==='string'?o.armor.slice(0,80):'',shield:typeof o.shield==='string'?o.shield.slice(0,80):''}
+ }
  function sheet(o={}){
   const cls=Object.hasOwn(M.rules,o.class)?o.class:'Wizard',level=n(o.level,1,20,5),scores=Array.from({length:6},(_,i)=>n(o.scores?.[i],1,30,[10,14,14,16,12,10][i]));
-  return {class:cls,level,scores,max:n(o.max,1,500,28),ac:n(o.ac,1,40,13),speed:n(o.speed,5,120,30),weapon:Object.hasOwn(weapons,o.weapon)?o.weapon:'staff',spells:Array.isArray(o.spells)?[...new Set(o.spells.filter(x=>supported.includes(x)))]:['Fire Bolt','Magic Missile','Ray of Frost','Hold Person']};
+  const base={class:cls,level,scores,max:n(o.max,1,500,28),ac:n(o.ac,1,40,13),speed:n(o.speed,5,120,30),weapon:Object.hasOwn(weapons,o.weapon)?o.weapon:'staff',spells:Array.isArray(o.spells)?[...new Set(o.spells.filter(x=>supported.includes(x)))]:['Fire Bolt','Magic Missile','Ray of Frost','Hold Person']};
+  if(o.linked!==true)return base;
+  let levels;try{levels=M.read({class:cls,level,progression:{classLevels:o.classLevels}})}catch{return base}
+  const cleanMap=map=>Object.fromEntries(Object.keys(levels).map(cl=>[cl,[...new Set((Array.isArray(map?.[cl])?map[cl]:[]).filter(id=>supported.includes(id)))]]));
+  return {...base,linked:true,classLevels:levels,spellSources:cleanMap(o.spellSources),always:cleanMap(o.always),gear:gearState(o.gear)}
  }
- const casting=x=>M.casting({class:x.class,level:x.level,scores:x.scores,progression:{}});
+ const character=x=>({class:x.class,level:x.level,scores:x.scores,progression:x.linked?{classLevels:x.classLevels}:{}});
+ const casting=x=>M.casting(character(x));
  const prof=x=>M.proficiency(x);
  const saving=(x,i)=>mod(x.scores[i])+(saves[x.class].includes(i)?prof(x):0);
- function permitted(x,d){return !!d&&supported.includes(d.id)&&Number.isInteger(castAbility[x.class])&&d.classes.includes(x.class)&&d.level<=(casting(x).knownMax[x.class]||0)&&(d.level>0||!['Paladin','Ranger'].includes(x.class))}
+ const school=(x,cl)=>{const v=(x.linked?x.classLevels[cl]:cl===x.class?{level:x.level,subclass:''}:null);return v&&v.level>=3&&(cl==='Fighter'&&v.subclass==='Eldritch Knight'||cl==='Rogue'&&v.subclass==='Arcane Trickster')?'Wizard':cl};
+ const abilityIndex=(x,cl)=>school(x,cl)==='Wizard'&&['Fighter','Rogue'].includes(cl)?3:castAbility[cl];
+ function permitted(x,d,cl=x.class){return !!d&&supported.includes(d.id)&&Number.isInteger(abilityIndex(x,cl))&&(x.linked?!!x.classLevels[cl]:cl===x.class)&&(d.classes.includes(school(x,cl))||x.always?.[cl]?.includes(d.id))&&d.level<=(casting(x).knownMax[cl]||0)&&(d.level>0||!['Paladin','Ranger'].includes(cl))}
+ function sources(x,d){return (x.linked?Object.keys(x.classLevels).filter(cl=>x.spellSources[cl]?.includes(d?.id)):x.spells.includes(d?.id)?[x.class]:[]).filter(cl=>permitted(x,d,cl))}
+ function entries(x,db){return supported.flatMap(id=>sources(x,db[id]).map(cl=>({id,cl,key:x.linked?cl+':'+id:id,d:db[id]})))}
  const available=(x,db)=>supported.filter(id=>permitted(x,db[id]));
- function profile(x){const w=weapons[x.weapon];return {name:'Özel karakter',hp:x.max,ac:x.ac,speed:x.speed,attack:prof(x)+mod(x.scores[w.ability]),save:saving(x,2),initiative:mod(x.scores[1]),weapon:{...w,bonus:mod(x.scores[w.ability])},heals:0}}
- function state(o={}){const x=sheet(o.sheet),m=casting(x);return {sheet:x,regular:m.regular.map((v,i)=>n(o.regular?.[i],0,v,0)),pact:n(o.pact,0,m.pact.count,0),bonusUsed:o.bonusUsed===true,conc:supported.includes(o.conc)?o.conc:'',concTurns:n(o.concTurns,0,100,0),pending:n(o.pending,0,30,0)}}
- function options(a,d){if(!a?.sheet||!d||!permitted(a.sheet,d)||!a.sheet.spells.includes(d.id))return [];if(!d.level)return [{kind:'cantrip',degree:0,left:Infinity}];const m=casting(a.sheet);return [...m.regular.flatMap((v,i)=>i+1>=d.level&&v>(a.regular[i]||0)?[{kind:'regular',degree:i+1,left:v-a.regular[i]}]:[]),...(m.pact.level>=d.level&&m.pact.count>a.pact?[{kind:'pact',degree:m.pact.level,left:m.pact.count-a.pact}]:[])]}
+ function equipment(c,stats){
+  const inv=c.equipment||{},w=typeof Equipment!=='undefined'?Equipment.item(inv.weapon):null,a=stats?.attack;const monk=M.classLevel(c,'Monk');
+  if(!w||!a){const martial=monk&&!inv.armor&&!inv.shield,ability=Math.max(mod(c.scores[0]),martial?mod(c.scores[1]):-5);return gearState({id:'unarmed',name:'Silahsız vuruş',range:5,count:martial?1:0,die:martial?(monk>=17?12:monk>=11?10:monk>=5?8:6):1,type:'Ezici',attack:M.proficiency(c)+ability,bonus:ability+(martial?0:1),disadv:!!stats?.untrained,untrained:!!stats?.untrained,armor:inv.armor||'',shield:inv.shield||''})}
+  const info=rangedInfo(w.id),ranged=!!info&&w.props.includes('r'),reach=['Glaive','Halberd','Lance','Pike','Whip'].includes(w.id)?10:5;
+  const key=ranged?info[2]:'';
+  return gearState({id:w.id,name:a.name,type:a.type.charAt(0).toLocaleUpperCase('tr-TR')+a.type.slice(1),range:ranged?info[0]:reach,longRange:ranged?info[1]:reach,ranged,finesse:w.props.includes('f'),loading:rangedLoading.includes(w.id),die:a.die,count:a.count,bonus:a.ability+(a.count===0?1:0),attack:a.bonus,disadv:a.disadv,great:a.great,untrained:stats.untrained,ammoKey:key,ammo:key?inv.items?.[key]||0:0,grip:inv.grip,armor:inv.armor||'',shield:inv.shield||''})
+ }
+ function fromCharacter(c,db,max,ac,speed){
+  const levels=M.read(c),spells={},always={},armor=Equipment.item(c.equipment?.armor),monk=levels.Monk?.level||0;if(monk>=2&&!armor&&!c.equipment?.shield)speed+=monk>=18?30:monk>=14?25:monk>=10?20:monk>=6?15:10;if((levels.Barbarian?.level||0)>=5&&armor?.kind!=='heavy')speed+=10;for(const [cl,v] of Object.entries(levels)){const view={...c,class:cl,level:v.level,progression:{subclass:v.subclass,subclassData:cl===c.class?c.progression?.subclassData:c.progression?.classData?.[cl]}};
+   always[cl]=[...(typeof Subclasses!=='undefined'?Subclasses.spells(view):[]),...(typeof Completion!=='undefined'?Completion.extraSpells(c,{lore:[],...(c.mixedCombat?.completion||{})},view,db):[]),...(cl==='Wizard'?c.mixedCombat?.mastery?.prepared||[]:[])].filter(id=>supported.includes(id));spells[cl]=[...new Set([...SpellPreparation.raw(c,view),...always[cl]])].filter(id=>supported.includes(id))}
+  return sheet({class:c.class,level:c.level,scores:c.scores,max,ac,speed,linked:true,classLevels:levels,spellSources:spells,always,spells:Object.values(spells).flat(),gear:equipment(c,c.equipment?Equipment.stats(c,c.equipment):null)})
+ }
+ function profile(x){const w=x.linked&&x.gear?x.gear:weapons[x.weapon],actual=x.linked&&x.gear;return {name:'Özel karakter',hp:x.max,ac:x.ac,speed:x.speed,attack:actual?w.attack:prof(x)+mod(x.scores[w.ability]),save:saving(x,2),initiative:mod(x.scores[1]),weapon:actual?{...w}:{...w,bonus:mod(x.scores[w.ability]),count:1,ranged:w.range>5,finesse:x.weapon==='dagger',longRange:w.range},heals:0}}
+ function resources(x){return typeof MixedCombat!=='undefined'?MixedCombat.resources(character(x)):[]}
+ function state(o={}){const x=sheet(o.sheet),m=casting(x),spent=Object.fromEntries(resources(x).map(r=>[r.key,n(o.spent?.[r.key],0,r.max,0)]));return {sheet:x,regular:m.regular.map((v,i)=>n(o.regular?.[i],0,v,0)),pact:n(o.pact,0,m.pact.count,0),spent,ammoUsed:n(o.ammoUsed,0,x.gear?.ammo||0,0),attackLeft:n(o.attackLeft,0,M.attacks(character(x))-1,0),extra:o.extra===true,surged:o.surged===true,sneakUsed:o.sneakUsed===true,bonusUsed:o.bonusUsed===true,conc:supported.includes(o.conc)?o.conc:'',concTurns:n(o.concTurns,0,100,0),pending:n(o.pending,0,30,0)}}
+ function sourceFor(a,d,cl){const ss=sources(a.sheet,d);return cl?ss.includes(cl)?cl:null:ss.length===1?ss[0]:null}
+ function options(a,d,cl){if(!a?.sheet||!d||!sourceFor(a,d,cl)||a.sheet.gear?.untrained)return [];if(!d.level)return [{kind:'cantrip',degree:0,left:Infinity}];const m=casting(a.sheet);return [...m.regular.flatMap((v,i)=>i+1>=d.level&&v>(a.regular[i]||0)?[{kind:'regular',degree:i+1,left:v-a.regular[i]}]:[]),...(m.pact.level>=d.level&&m.pact.count>a.pact?[{kind:'pact',degree:m.pact.level,left:m.pact.count-a.pact}]:[])]}
+ const left=(a,key)=>Math.max(0,(resources(a.sheet).find(r=>r.key===key)?.max||0)-(a.spent?.[key]||0));
+ function spend(a,key,n=1){if(!Number.isInteger(n)||n<1||left(a,key)<n)return false;a.spent??={};a.spent[key]=(a.spent[key]||0)+n;return true}
+ const ammoLeft=a=>a.sheet.gear?.ammoKey?Math.max(0,a.sheet.gear.ammo-(a.ammoUsed||0)):Infinity;
+ const attacks=a=>{const w=profile(a.sheet).weapon;return w.loading?1:M.attacks(character(a.sheet))};
+ const multiLimit=(d,slot)=>d?.id==='Bless'?Math.max(3,(slot||1)+2):d?.id==='Mass Healing Word'?6:1;
+ const selected=(d,o)=>Array.isArray(o.targets)&&o.targets.length?o.targets:[o.target];
  const isHeal=d=>!!(d.heal||d.fixedHeal||d.fullHeal);
  const beneficial=d=>isHeal(d)||['Bless','Shield of Faith','Lesser Restoration','Spare the Dying'].includes(d.id);
  const actors=(s,t)=>['self',...C.allyKeys(t),...s.targets.map((_,i)=>'enemy'+i)];
@@ -35,16 +73,16 @@ const AllyParty=(()=>{
  }
  function configure(s,t,en,k,draft,db){
   const a=en.allies[k],o=t.tokens[k];if(a?.profile!=='custom'||!o)return false;
-  const x=sheet(draft);x.spells=x.spells.filter(id=>permitted(x,db[id]));if(typeof SpellPreparation!=='undefined'&&!SpellPreparation.allyLimit(x,db,x.spells))return false;const next=state({...a,sheet:x});drop(s,t,en,k);Object.assign(a,next,{conc:'',pending:0,concTurns:0});
+  const x=sheet(draft);if(x.linked){for(const cl of Object.keys(x.classLevels))x.spellSources[cl]=x.spellSources[cl].filter(id=>permitted(x,db[id],cl));x.spells=[...new Set(Object.values(x.spellSources).flat())]}else{x.spells=x.spells.filter(id=>permitted(x,db[id]));if(typeof SpellPreparation!=='undefined'&&!SpellPreparation.allyLimit(x,db,x.spells))return false;}const next=state({...a,sheet:x});drop(s,t,en,k);Object.assign(a,next,{conc:'',pending:0,concTurns:0});
   const lost=o.max-o.hp;o.max=x.max;o.hp=o.hp>0?Math.max(1,x.max-lost):0;o.ac=x.ac;o.speed=x.speed;C.syncAllyDeath(o);return true
  }
  function valid(s,t,en,k,d,o){
   const a=en.allies[k],source=t.tokens[k];if(a?.profile!=='custom'||!source||!o.turnOK||a.pending||en.falls[k]?.pending||source.hp<=0||CR.flags(source.effects.map(x=>x.label)).incapacitated)return 'Müttefikin eylemi uygun değil.';
-  if(!d||!options(a,d).some(v=>v.kind===o.kind&&v.degree===o.slot))return 'Uygun hazırlanmış büyü ve bağımsız hak seç.';
+  if(!d||!options(a,d,o.source).some(v=>v.kind===o.kind&&v.degree===o.slot))return 'Uygun hazırlanmış büyü ve bağımsız hak seç.';
   const bonus=/bonus/i.test(d.time);if(bonus?a.bonusUsed:a.acted)return 'Müttefik eylemini harcamış.';
-  if(!targets(s,t,d).includes(o.target))return 'Geçersiz büyü hedefi.';
+  const keys=selected(d,o),legal=targets(s,t,d);if(!keys.length||keys.length>multiLimit(d,o.slot)||new Set(keys).size!==keys.length||keys.some(k=>!legal.includes(k))||keys[0]!==o.target)return 'Geçersiz büyü hedefi veya hedef sayısı.';
   const range=d.id==='Spare the Dying'?15*2**(a.sheet.level>=17?3:a.sheet.level>=11?2:a.sheet.level>=5?1:0):R.range(d);
-  if(t.map&&(C.dist(source.pos,t.tokens[o.target].pos)>range||!C.lineOfSight(t,source.pos,t.tokens[o.target].pos)))return 'Müttefikin hedefi menzil veya görüş dışında.';
+  if(t.map&&keys.some(k=>C.dist(source.pos,t.tokens[k].pos)>range||!C.lineOfSight(t,source.pos,t.tokens[k].pos)))return 'Müttefikin hedefi menzil veya görüş dışında.';
   if(!t.map&&!o.approved)return 'Haritasız hedefi ZE doğrulamalı.';
   if(d.id==='Hold Person'&&!o.approved)return 'İnsansı hedefi ZE doğrulamalı.';
   if(d.id==='Spare the Dying'&&(!C.dying(token(s,t,o.target))||o.target===k))return 'Ölüm kurtulması yapan canlı hedef gerekli.';
@@ -53,33 +91,43 @@ const AllyParty=(()=>{
  }
  async function cast(c,s,t,en,k,d,o,roll){
   const error=valid(s,t,en,k,d,o);if(error)return {error};
-  const a=en.allies[k],source=t.tokens[k],to=token(s,t,o.target),x=a.sheet,ability=mod(x.scores[castAbility[x.class]]),enemyIndex=enemy(o.target)?Number(o.target.slice(5)):-1;
-  const fl=CR.flags(to.effects.map(e=>e.label)),own=CR.flags(source.effects.map(e=>e.label)),near=t.map&&C.dist(source.pos,t.tokens[o.target].pos)<=5;
+  const a=en.allies[k],source=t.tokens[k],to=token(s,t,o.target),x=a.sheet,keys=selected(d,o),cl=sourceFor(a,d,o.source),ability=mod(x.scores[abilityIndex(x,cl)]),life=x.linked&&x.classLevels.Cleric?.subclass==='Life Domain'?x.classLevels.Cleric.level:0,enemyIndex=enemy(o.target)?Number(o.target.slice(5)):-1;
+  const fl=CR.flags(to.effects.map(e=>e.label)),own=CR.flags(source.effects.map(e=>e.label)),near=t.map&&C.dist(source.pos,t.tokens[o.target].pos)<=5,hostileNear=t.map&&s.targets.some((a,i)=>a.hp>0&&!CR.flags(a.effects.map(v=>v.label)).incapacitated&&C.dist(source.pos,t.tokens['enemy'+i].pos)<=5&&C.lineOfSight(t,source.pos,t.tokens['enemy'+i].pos));
   const ac=enemyIndex>=0?o.enemyAC(enemyIndex):o.target==='self'?o.selfAC:C.allyAC(t,o.target)+C.coverAt(c,s,t,o.target),targetSaves=enemyIndex>=0?Array(6).fill(o.enemySave(enemyIndex)):o.target==='self'?o.selfSaves:en.allies[o.target]?.profile==='custom'?Array.from({length:6},(_,i)=>saving(en.allies[o.target].sheet,i)):Array(6).fill(o.allySave(o.target));
   let out={damage:0,heal:0,effect:null,logs:[],parts:[],hits:0};
   if(d.id!=='Spare the Dying'&&d.id!=='Lesser Restoration'){
-   const raw=await S.resolve(d,{slot:o.slot,level:x.level,mod:ability,attack:prof(x)+ability,dc:8+prof(x)+ability,ac,saves:targetSaves,...fl,attackAdv:fl.attacksAgainstAdv||own.invisible||near&&to.effects.some(e=>e.label==='Yere düşmüş'),attackDis:fl.attacksAgainstDis||own.attackDis||near&&!d.melee,firstAttackAdv:R.guide(to),attackExtra:()=>R.bless(source,roll),saveExtra:()=>R.bless(to,roll),source:'ally',maxTargetHP:o.target==='self'?o.maxHP:to.max},roll);
+   const raw=await S.resolve(d,{slot:o.slot,level:x.level,mod:ability,attack:prof(x)+ability,dc:8+prof(x)+ability,lifeBonus:life>=3&&o.slot>0&&isHeal(d)?2+o.slot:0,maxHeal:life>=17,ac,saves:targetSaves,...fl,attackAdv:fl.attacksAgainstAdv||own.invisible||near&&to.effects.some(e=>e.label==='Yere düşmüş'),attackDis:fl.attacksAgainstDis||own.attackDis||hostileNear&&!d.melee,firstAttackAdv:R.guide(to),attackExtra:()=>R.bless(source,roll),saveExtra:()=>R.bless(to,roll),source:'ally',maxTargetHP:o.target==='self'?o.maxHP:to.max},roll);
    if(!raw||raw.manual)return null;out=raw
   }
   S.reveal(s,t,k);if(o.kind==='regular')a.regular[o.slot-1]++;if(o.kind==='pact')a.pact++;if(/bonus/i.test(d.time))a.bonusUsed=true;else a.acted=true;
   if(d.conc){drop(s,t,en,k);if(out.effect){a.conc=d.id;a.concTurns=d.id==='Shield of Faith'?100:10}}
   if(out.damage&&enemyIndex>=0){const parts=out.parts.length?out.parts:[{type:d.damage,value:out.damage}];out.damage=parts.reduce((n,p)=>n+o.damage(enemyIndex,p.value,p.type),0);to.hp=Math.max(0,to.hp-out.damage)}
   if(d.attack)R.consumeGuide(to);
-  if(out.heal)out.heal=C.healCreature(s,t,o.target,o.maxHP,out.heal);
-  if(out.effect)to.effects=S.add(to.effects,{...out.effect,source:'ally',casterKey:k,turns:out.effect.conc?0:out.effect.turns});
+  if(out.heal){const amount=out.heal;out.heals=keys.map(id=>({key:id,gain:C.healCreature(s,t,id,o.maxHP,amount)}));out.heal=out.heals.reduce((sum,h)=>sum+h.gain,0);if(life>=6&&o.slot>0&&out.heals.some(h=>h.key!==k&&h.gain>0)){out.blessedHeal=C.healCreature(s,t,k,o.maxHP,2+o.slot);if(out.blessedHeal)out.logs.push('Kutsal şifacı +'+out.blessedHeal+' SP')}}
+  if(out.effect)for(const id of keys){const actor=token(s,t,id);actor.effects=S.add(actor.effects,{...out.effect,source:'ally',casterKey:k,turns:out.effect.conc?0:out.effect.turns})}
   if(d.id==='Spare the Dying'){if(o.target==='self')s.death={...s.death,stable:true,success:0,fail:0};else{to.death={...C.freshDeath(),stable:true};C.syncAllyDeath(to)}}
   if(d.id==='Lesser Restoration'||out.cleanse?.length){const remove=d.id==='Lesser Restoration'?[o.cleanse]:out.cleanse;to.effects=to.effects.filter(e=>!remove.includes(e.label));if(o.target==='self')s.manual=s.manual.filter(v=>!remove.includes(v))}
-  sync(s,t,en);return {out,log:source.name+' · '+d.tr+' → '+(o.target==='self'?'Karakter':t.tokens[o.target].name)+' · '+(out.damage?out.damage+' hasar':out.heal?out.heal+' SP şifa':d.id==='Spare the Dying'?'Dengelendi':out.effect?.label||d.id==='Lesser Restoration'&&o.cleanse||'Çözüldü')+' · '+out.logs.join(' · ')}
+  sync(s,t,en);return {out,log:source.name+' · '+d.tr+' → '+keys.map(id=>id==='self'?'Karakter':t.tokens[id].name).join(', ')+' · '+(out.damage?out.damage+' hasar':out.heal?out.heal+' SP şifa':d.id==='Spare the Dying'?'Dengelendi':out.effect?.label||d.id==='Lesser Restoration'&&o.cleanse||'Çözüldü')+' · '+out.logs.join(' · ')}
  }
  async function concentration(s,t,en,k,roll){const a=en.allies[k],o=t.tokens[k];if(!a?.conc||!a.pending||o.hp<=0)return null;const dc=a.pending,z=await C.roll(roll,20,1,o.name+' · Konsantrasyon');if(!z)return null;const b=await R.bless(o,roll);if(b===null)return null;const total=z[0]+saving(a.sheet,2)+b,pass=total>=dc;a.pending=0;if(!pass)drop(s,t,en,k);return {total,dc,pass}}
- function next(a){if(!a)return;a.bonusUsed=false;if(a.concTurns>0&&--a.concTurns===0){a.conc='';a.pending=0}}
- function rest(s,t,en,k,long){const a=en.allies[k];if(a?.profile!=='custom')return;drop(s,t,en,k);a.bonusUsed=false;a.acted=false;a.pact=0;if(long)a.regular.fill(0)}
+ function next(a){if(!a)return;a.bonusUsed=false;a.extra=false;a.surged=false;a.sneakUsed=false;a.attackLeft=0;if(a.concTurns>0&&--a.concTurns===0){a.conc='';a.pending=0}}
+ function rest(s,t,en,k,long){const a=en.allies[k];if(a?.profile!=='custom')return;drop(s,t,en,k);a.bonusUsed=false;a.acted=false;a.extra=false;a.surged=false;a.sneakUsed=false;a.attackLeft=0;a.pact=0;for(const r of resources(a.sheet))a.spent[r.key]=long||r.short==='all'?0:Math.max(0,(a.spent[r.key]||0)-r.short);if(long)a.regular.fill(0)}
+ function ready(s,t,en,k,o){const a=en.allies[k],token=t.tokens[k];return !!a&&a.profile==='custom'&&!!token&&token.hp>0&&!a.pending&&!en.falls[k]?.pending&&o.turnOK&&!CR.flags(token.effects.map(e=>e.label)).incapacitated}
+ async function wind(s,t,en,k,o,roll){const a=en.allies[k],token=t.tokens[k];if(!ready(s,t,en,k,o)||a.bonusUsed||!left(a,'Fighter:wind')||token.hp>=token.max||token.effects.some(e=>e.label==='İyileşme engeli'))return null;const z=await C.roll(roll,10,1,token.name+' · İkinci nefes');if(!z)return null;const healed=C.healCreature(s,t,k,o.maxHP,z[0]+M.classLevel(character(a.sheet),'Fighter'));if(!healed)return null;spend(a,'Fighter:wind');a.bonusUsed=true;return {healed,raw:z[0]}}
+ function hands(s,t,en,k,o){const a=en.allies[k],to=token(s,t,o.target),max=o.target==='self'?o.maxHP:to?.max;if(!ready(s,t,en,k,o)||a.bonusUsed||!['self',...C.allyKeys(t)].includes(o.target)||!to||to.death?.dead||to.effects.some(e=>e.label==='İyileşme engeli')||o.target==='self'&&s.manual.includes('İyileşme engeli')||!Number.isInteger(o.amount)||o.amount<1||o.amount>max-to.hp||left(a,'Paladin:hands')<o.amount||t.map&&(C.dist(t.tokens[k].pos,t.tokens[o.target].pos)>5||!C.lineOfSight(t,t.tokens[k].pos,t.tokens[o.target].pos))||!t.map&&!o.approved)return null;const healed=C.healCreature(s,t,o.target,o.maxHP,o.amount);if(!healed)return null;spend(a,'Paladin:hands',healed);a.bonusUsed=true;return {healed}}
+ function preserve(s,t,en,k,o){
+  const a=en.allies[k],lv=a?.sheet?.classLevels?.Cleric;if(!ready(s,t,en,k,o)||lv?.subclass!=='Life Domain'||lv.level<3||a.acted||left(a,'Cleric:channel')<1||!o.picks||!t.map&&!o.approved)return null;
+  const rows=Object.entries(o.picks).filter(([,amount])=>amount!==0);if(!rows.length||rows.some(([id,amount])=>!['self',...C.allyKeys(t)].includes(id)||!Number.isInteger(amount)||amount<1)||rows.reduce((sum,[,amount])=>sum+amount,0)>5*lv.level)return null;
+  for(const [id,amount] of rows){const v=token(s,t,id),max=id==='self'?o.maxHP:v.max;if(v.death?.dead||v.hp>=Math.floor(max/2)||amount>Math.floor(max/2)-v.hp||v.effects.some(e=>e.label==='İyileşme engeli')||id==='self'&&s.manual.includes('İyileşme engeli')||t.map&&C.dist(t.tokens[k].pos,t.tokens[id].pos)>30)return null}
+  spend(a,'Cleric:channel');a.acted=true;return {healed:rows.reduce((sum,[id,amount])=>sum+C.healCreature(s,t,id,o.maxHP,amount),0)};
+ }
+ function surge(s,t,en,k,o){const a=en.allies[k];if(!ready(s,t,en,k,o)||!a.acted||a.extra||a.surged||!spend(a,'Fighter:surge'))return false;a.extra=true;a.surged=true;return true}
  function auto(s,t,en,k,db,ctx){
   const a=en.allies[k];if(a?.profile!=='custom'||!t.map)return null;const choices=[];
-  for(const id of a.sheet.spells){const d=db[id];if(!d)continue;const opt=options(a,d)[0];if(!opt)continue;
-   for(const target of targets(s,t,d)){const cfg={...ctx,target,slot:opt.degree,kind:opt.kind};if(valid(s,t,en,k,d,cfg))continue;const to=token(s,t,target),max=target==='self'?ctx.maxHP:to.max,dist=C.dist(t.tokens[k].pos,t.tokens[target].pos);
-    let rank=0;if(d.id==='Spare the Dying'&&C.dying(to))rank=120;else if(isHeal(d)&&to.hp<max/2)rank=100+(1-to.hp/max)*20;else if(enemy(target)&&d.id==='Magic Missile'&&to.hp<=12&&!to.effects.some(e=>e.spell==='Shield'))rank=85;else if(enemy(target)&&d.level===0)rank=60;else if(enemy(target)&&d.attack)rank=45;else if(enemy(target)&&d.save!==undefined&&!d.conc)rank=40;if(rank)choices.push({d,cfg,rank:rank-dist/100})}
+  for(const entry of entries(a.sheet,db)){const {id,d,cl}=entry;const opt=options(a,d,cl)[0];if(!opt)continue;
+   for(const target of targets(s,t,d)){const cfg={...ctx,target,slot:opt.degree,kind:opt.kind,source:cl};if(valid(s,t,en,k,d,cfg))continue;const to=token(s,t,target),max=target==='self'?ctx.maxHP:to.max,dist=C.dist(t.tokens[k].pos,t.tokens[target].pos);
+    let rank=0;if(d.id==='Spare the Dying'&&C.dying(to))rank=120;else if(isHeal(d)&&to.hp<max/2)rank=100+(1-to.hp/max)*20;else if(enemy(target)&&d.id==='Magic Missile'&&to.hp<=12&&!to.effects.some(e=>e.spell==='Shield'))rank=85;else if(enemy(target)&&d.level===0)rank=60;else if(enemy(target)&&d.attack)rank=45;else if(enemy(target)&&d.save!==undefined&&!d.conc)rank=40;if(d.id==='Mass Healing Word'&&isHeal(d)&&rank){const others=targets(s,t,d).filter(id=>id!==target).filter(id=>{const v=token(s,t,id),max=id==='self'?ctx.maxHP:v.max;return v.hp<max/2&&!valid(s,t,en,k,d,{...cfg,target:id})});cfg.targets=[target,...others].slice(0,multiLimit(d,opt.degree));rank+=10*(cfg.targets.length-1)}if(rank)choices.push({d,cfg,rank:rank-dist/100})}
   }return choices.sort((a,b)=>b.rank-a.rank)[0]||null
  }
- return {supported,castAbility,weapons,sheet,profile,casting,saving,permitted,available,state,options,targets,configure,valid,cast,drop,sync,concentration,next,rest,auto};
+ return {supported,castAbility,weapons,sheet,fromCharacter,character,profile,casting,saving,permitted,sources,entries,available,state,options,multiLimit,targets,configure,valid,cast,drop,sync,concentration,next,rest,auto,left,ammoLeft,attacks,wind,hands,preserve,surge,ready};
 })();

@@ -115,7 +115,10 @@ const Campaign=(()=>{
    const ms=e.character.mixedCombat;
    if(ms?.completion?.tokens&&ms?.encounter?.allies)for(const a of e.allies){
     const member=getMember(g,a.id),t=ms.completion.tokens[a.key],p=ms.encounter.allies[a.key];if(!member||!t||p?.profile!=='custom'||!p.sheet)continue;
-    const x=member.character,old=x.mixedCombat||{},pool=Multiclass.casting(x),regular=pool.regular.map((cap,i)=>Math.max(0,Math.min(cap,(old.regular?.[i]||0)+(p.regular?.[i]||0)-(a.startRegular?.[i]||0)))),pact=Math.max(0,Math.min(pool.pact.count,(old.pact||0)+(p.pact||0)-(a.startPact||0)));x.mixedCombat={...old,hp:t.hp,temp:t.temp,death:copy(t.death||{}),regular,pact,manual:(old.manual||[]).slice()};
+    const x=member.character,old=x.mixedCombat||{},pool=Multiclass.casting(x),regular=pool.regular.map((cap,i)=>Math.max(0,Math.min(cap,(old.regular?.[i]||0)+(p.regular?.[i]||0)-(a.startRegular?.[i]||0)))),pact=Math.max(0,Math.min(pool.pact.count,(old.pact||0)+(p.pact||0)-(a.startPact||0)));const spent={...(old.spent||{})};if(p.sheet.linked&&p.spent&&typeof MixedCombat!=='undefined')for(const r of MixedCombat.resources(x))if(Number.isInteger(p.spent[r.key]))spent[r.key]=Math.max(0,Math.min(r.max,p.spent[r.key]));
+    // Only ammunition actually used by the linked campaign member is committed.
+    const ammo=p.sheet.linked?p.sheet.gear?.ammoKey:null;if(ammo&&x.equipment?.items&&Number.isInteger(p.ammoUsed)&&p.ammoUsed>0&&Number.isInteger(x.equipment.items[ammo])){x.equipment.items[ammo]=Math.max(0,x.equipment.items[ammo]-Math.min(p.ammoUsed,p.sheet.gear.ammo));if(ammo===x.equipment.weapon&&x.equipment.items[ammo]===0)x.equipment.weapon=''}
+    const manual=p.sheet.linked&&typeof SpellCombat!=='undefined'?[...new Set([...(old.manual||[]).filter(label=>!SpellCombat.effects([{label,spell:'test'}]).length),...(t.effects||[]).filter(v=>v.spell==='Kampanya durumu:'+v.label).map(v=>v.label)])]:(old.manual||[]).slice();x.mixedCombat={...old,hp:t.hp,temp:t.temp,death:copy(t.death||{}),regular,pact,spent,manual};
    }
   }
   if(result!=='İptal edildi'&&typeof FieldMagic!=='undefined')for(const member of g.party)FieldMagic.expire(g,member.character,true);
