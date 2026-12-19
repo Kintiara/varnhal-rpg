@@ -114,7 +114,7 @@ const buildRemaining=function buildRemaining(M,B,S){
  for(const f of rows(c)){const t=node(z,f.kind),k=f.kind;if(t.turn)continue;
  if(k==='assassin'&&z.firstTurn&&ctx.approved&&ctx.eligible){if(!await add(f.title,6))return null;p.used.push(k)}
  if(k==='duel'&&ctx.duel&&ctx.melee&&ctx.eligible){if(!await add(f.title,4))return null;p.used.push(k)}
- if(k==='hunter'&&ctx.hunterPrey!=='horde'&&ctx.weapon!==false&&s.target.hp<30){if(!await add(f.title,8))return null;p.used.push(k)}
+ if(k==='hunter'&&ctx.hunterPrey!=='horde'&&ctx.weapon!==false&&s.target.hp<(s.target.max||30)){if(!await add(f.title,8))return null;p.used.push(k)}
  if(k==='gloom'&&z.firstTurn&&!t.used&&ctx.weapon!==false){if(!await add(f.title,8))return null;p.used.push(k)}
  if(k==='swarm'&&ctx.swarm){if(ctx.swarm==='push'){const a=await take(roll,20,1,f.title+' · Kuvvet kurtulması');if(!a)return null;if(a[0]+ctx.saveBonus<f.dc)p.effects.push([k,'İtildi',f.dc])}else if(!await add(f.title,6))return null;p.used.push(k)}
  if(k==='spore'&&t.turns&&!t.turn&&t.temp>0&&s.temp>0&&s.temp<=t.temp&&ctx.melee){if(!await add(f.title,6))return null;p.used.push(k)}

@@ -8,15 +8,15 @@ const buildTactics=(M,B,S)=>{
  const landTypes={arid:'Ateş',polar:'Soğuk',temperate:'Yıldırım',tropical:'Zehir'};
  const landData=c=>B.view(c,'Druid')?.progression?.subclassData?.land;
  const isLand=(c,l=3)=>has(c,'Druid','Circle of the Land',l);
- const state=(c,o={})=>({
+ const state=(c,o={},count=3)=>({
    landType:landTypes[o?.landType]?o.landType:landTypes[landData(c)]?landData(c):'arid',
    landOpen:o?.landOpen!==false,landFreeUsed:o?.landFreeUsed===true,
    landRecoveryUsed:o?.landRecoveryUsed===true,landRecoveryOpen:o?.landRecoveryOpen===true,
    landRecoverySpent:integer(o?.landRecoverySpent,0,10,0),
    hunterStyle:o?.hunterStyle==='escape'?'escape':'multi',
    hunterResist:has(c,'Ranger','Hunter',15)&&damageTypes.includes(o?.hunterResist)?o.hunterResist:'',
-   hitBy:Array.from({length:3},(_,i)=>o?.hitBy?.[i]===true),
-   retaliate:has(c,'Barbarian','Berserker',10)?integer(o?.retaliate,0,2,-1):-1,
+   hitBy:Array.from({length:count},(_,i)=>o?.hitBy?.[i]===true),
+   retaliate:has(c,'Barbarian','Berserker',10)?integer(o?.retaliate,0,count-1,-1):-1,
    preyUsed:o?.preyUsed===true,
    overchannel:has(c,'Wizard','Evoker',14)?integer(o?.overchannel,0,999,0):0
  });
@@ -75,7 +75,7 @@ const buildTactics=(M,B,S)=>{
  function evocationOptions(c,d,ctx){return {maxDamage:!!ctx.overchannel&&canOverchannel(c,d,ctx),damageBonus:evoker(c,ctx.classId,10)&&evocations.has(d.id)?Math.floor((c.scores[3]-10)/2):0}}
  async function backlash(t,slot,roll){if(!t.overchannel)return 0;let remaining=(t.overchannel+1)*slot,total=0;while(remaining>0){const n=Math.min(remaining,10),a=await take(roll,12,n,'Aşırı güç · Nekrotik geri tepme');if(!a)return null;total+=a.reduce((x,y)=>x+y,0);remaining-=n}return total}
  async function resolveArea(c,s,d,indices,protectedIndices,ctx,roll){
-   if(!d.area||!Array.isArray(indices)||!indices.length||indices.some(i=>typeof i==='string'?!['self','ally1','ally2'].includes(i)||ctx.friendValid?.(i)!==true:!Number.isInteger(i)||!s.targets[i]||s.targets[i].effects.some(e=>e.label==='Sürgünde')))return null;
+   if(!d.area||!Array.isArray(indices)||!indices.length||indices.some(i=>typeof i==='string'?!(i==='self'||/^ally[1-4]$/.test(i))||ctx.friendValid?.(i)!==true:!Number.isInteger(i)||!s.targets[i]||s.targets[i].effects.some(e=>e.label==='Sürgünde')))return null;
    const selected=[...new Set(indices)],sculpt=evoker(c,ctx.classId,6)&&evocations.has(d.id)&&Number.isInteger(d.save??S.rules[d.id]?.save);
    const protectedSet=new Set(sculpt&&ctx.approved?[...new Set(protectedIndices)].filter(i=>i!=='self'&&selected.includes(i)&&ctx.protectValid?.(i)!==false).slice(0,1+d.level):[]);
    const cache=new Map(),results=[];
