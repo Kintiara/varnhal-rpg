@@ -155,6 +155,37 @@ const test=async(api)=>{
  // Generic initiative works outside subclasses that originally exposed it.
  c=mk('Wizard','Evoker',6);api.open(c,true,()=>{});await click('enAddFoe');await click('enAddAlly');change('cpMap',true);change('enRoleally3','guard');await click('enRoleApplyally3');await click('mtInit');check('generic initiative includes every actor',c.mixedCombat.mastery.order.length===8&&c.mixedCombat.mastery.order.some(x=>x.id==='enemy3')&&c.mixedCombat.mastery.order.some(x=>x.id==='ally3')&&get('enAddFoe').disabled);
  check('out-of-turn ally action unavailable',get('enAllyActally3').disabled||c.mixedCombat.mastery.order[c.mixedCombat.mastery.orderIndex].id==='ally3');
+ // Dev.12.25: death saves, targeted spell reaction and area targeting.
+ c=mk('Wizard','Evoker',6);c.spellChoices.prepared=['Counterspell','Shield','Fireball'];api.open(c,true,()=>{});change('cpMap',true);
+ await click('enAddAlly');await click('enAddAlly');
+ change('enRoleally4','guard');await click('enRoleApplyally4');
+ change('cpSetup',true);change('cpAlly','ally4');change('cpDamage',38);await click('cpAllyHurt');
+ check('ally 0 HP has own death controls',c.mixedCombat.completion.tokens.ally4.hp===0&&markup.includes('Ölüm kurtulması')&&get('enAllyActally4').disabled&&!get('enDeathally4').disabled);
+ await click('enDeathally4');check('one roll each turn',c.mixedCombat.completion.tokens.ally4.death.success===1&&get('enDeathally4').disabled);
+ await click('enAllyTurnally4');await click('enDeathally4');await click('enAllyTurnally4');await click('enDeathally4');check('three successful rolls stabilize ally',c.mixedCombat.completion.tokens.ally4.death.stable&&c.mixedCombat.completion.tokens.ally4.hp===0);
+ change('cpDamage',5);await click('cpAllyHeal');check('healing wakes stabilised ally',c.mixedCombat.completion.tokens.ally4.hp===5&&!c.mixedCombat.completion.tokens.ally4.death.stable&&markup.includes('Ayağa kalk'));
+ await click('enStandally4');check('stand consumes ally movement',c.mixedCombat.completion.tokens.ally4.moved===15&&!c.mixedCombat.completion.tokens.ally4.effects.some(v=>v.label==='Yere düşmüş'));
+ change('rxCastTarget','ally4');change('rxEnemySpell','Hold Person');change('rxEnemyDegree',2);change('rxEnemyDC',40);change('rxApproved',true);await click('rxDeclare');
+ check('muster targeted spell event',c.mixedCombat.reactions.event.target==='ally4'&&markup.includes('→ Müttefik 4'));
+ await click('rxResolve');check('target spell effects only ally',c.mixedCombat.completion.tokens.ally4.effects.some(v=>v.spell==='Hold Person')&&!c.mixedCombat.effects.some(v=>v.spell==='Hold Person'));
+ await click('rxStopConc');check('stop enemy concentration affects ally',!c.mixedCombat.completion.tokens.ally4.effects.some(v=>v.spell==='Hold Person'));
+ change('rxEnemySpell','Magic Missile');change('rxEnemyDegree',1);change('rxEnemyCon',-10);change('rxApproved',true);await click('rxDeclare');
+ check('targeted missile cannot trigger caster shield',!markup.match(/<select id="rxChoice">([\s\S]*?)<\/select>/)?.[1]?.includes('Wizard:Shield')&&c.mixedCombat.reactions.event.target==='ally4');
+ change('rxChoice','Wizard:Counterspell|regular|3');let beforeA=c.mixedCombat.completion.tokens.ally4.hp;await click('rxResolve');check('counterspell protects ally and preserves enemy slot',c.mixedCombat.completion.tokens.ally4.hp===beforeA&&!c.mixedCombat.reaction&&c.mixedCombat.reactions.castCounts[0][1]===0);
+ await click('mbNext');const priorSelf=c.mixedCombat.hp;change('rxEnemySpell','Magic Missile');change('rxEnemyDegree',1);change('rxApproved',true);await click('rxDeclare');await click('rxResolve');check('uncountered targeted missile damages ally only',c.mixedCombat.completion.tokens.ally4.hp===0&&c.mixedCombat.hp===priorSelf&&c.mixedCombat.reactions.castCounts[0][1]===1);
+ change('cpSetup',true);change('cpAlly','ally4');change('cpDamage',1);await click('cpAllyHurt');check('damage to downed ally adds failure',c.mixedCombat.completion.tokens.ally4.death.fail===1);
+ c=mk('Wizard','Evoker',6);api.open(c,true,()=>{});change('cpMap',true);change('cpSetup',true);change('cpActor','enemy0');change('cpX',18);change('cpY',18);await click('cpMove');change('cpActor','ally1');change('cpX',18);change('cpY',19);await click('cpMove');change('cpAlly','ally1');change('cpDamage',18);await click('cpAllyHurt');change('cpSetup',false);
+ change('enProfile','frost');await click('enApply');change('enTargetAllies',true);await click('enAct');check('caster AI selects wounded nearby ally',c.mixedCombat.reactions.event?.target==='ally1'&&c.mixedCombat.reactions.event.spell==='Magic Missile');await click('rxResolve');check('AI spell damages ally and consumes independent slot',c.mixedCombat.completion.tokens.ally1.hp===0&&c.mixedCombat.reactions.castCounts[0][1]===1&&c.mixedCombat.encounter.rows[0].acted);
+ // Area centered on an ally: player outside, one common damage roll.
+ c=mk('Wizard','Evoker',6);api.open(c,true,()=>{});change('cpMap',true);change('cpSetup',true);
+ for(const [actor,x,y] of [['ally1',15,15],['ally2',15,16]]){change('cpActor',actor);change('cpX',x);change('cpY',y);await click('cpMove')}
+ change('cpSetup',false);change('enProfile','ember');await click('enApply');change('rxCastTarget','ally1');change('rxEnemySpell','Fireball');change('rxEnemyDegree',3);change('rxApproved',true);await click('rxDeclare');check('ally-centered area coordinates recorded',c.mixedCombat.reactions.event.target==='ally1'&&c.mixedCombat.reactions.event.areaAim.join()==='15,15,0');const areaStart=api.rolls.length,areaSelf=c.mixedCombat.hp;await click('rxResolve');check('area damages both allies with shared roll outside player',c.mixedCombat.completion.tokens.ally1.hp<30&&c.mixedCombat.completion.tokens.ally2.hp<30&&c.mixedCombat.hp===areaSelf&&api.rolls.slice(areaStart).filter(x=>x.d===6&&x.n===8).length===1);
+ // Downed allies keep their initiative slot and must roll on their own turn.
+ c=mk('Wizard','Evoker',6);api.open(c,true,()=>{});change('cpMap',true);change('cpSetup',true);change('cpAlly','ally1');change('cpDamage',30);await click('cpAllyHurt');change('cpSetup',false);
+ await click('mtInit');check('dying ally included in initiative order',c.mixedCombat.mastery.order.some(x=>x.id==='ally1'));
+ for(let a=0;a<12&&c.mixedCombat.mastery.order[c.mixedCombat.mastery.orderIndex].id!=='ally1';a++)await click('mtNext');
+ check('turn reaches dying ally',c.mixedCombat.mastery.order[c.mixedCombat.mastery.orderIndex].id==='ally1'&&!get('enDeathally1').disabled);const indexBefore=c.mixedCombat.mastery.orderIndex;await click('mtNext');check('cannot skip mandatory death roll',c.mixedCombat.mastery.orderIndex===indexBefore);
+ await click('enDeathally1');check('initiative death roll success',c.mixedCombat.completion.tokens.ally1.death.success===1&&get('enDeathally1').disabled);await click('mtNext');check('initiative advances after death roll',c.mixedCombat.mastery.orderIndex!==indexBefore);
  return n;
 };
 new Function('document','localStorage','confirm','window','test',scripts.join('\n')+'\nconst rolls=[];GameDice.batch=async(d,n,title)=>{rolls.push({d,n,title});return Array(n).fill(d===20?15:Math.min(4,d))};GameDice.attack=async()=>({hit:true,critical:false,damage:7,total:20});return test({catalog:VarnhalSubclassCatalog,open:openMixedCombat,stats:Equipment.stats,rolls});')(document,localStorage,confirm,{addEventListener(){}},test).then(n=>console.log(n+' simulated DOM checks passed')).catch(e=>{console.error(e);process.exitCode=1});

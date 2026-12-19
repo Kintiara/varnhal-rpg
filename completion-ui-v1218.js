@@ -62,7 +62,7 @@ function createCompletionUI(api){
   act('Move',()=>{const r=C.move(cv(),s,t,u.actor,pos(),mapCtx());return r?'Hareket · '+t.tokens[u.actor].name+' '+r.cost+' ft':false});
   act('MapFall',async()=>{if(s.reactions?.feather)return false;const n=await C.fall(s,t,roll);return n===null?undefined:'Düşme · '+n+' hasar'});act('Stand',()=>C.stand(cv(),s,t,mapCtx())?'Ayağa kalkıldı':false);act('TerrainSet',()=>u.setup&&C.terrain(t,pos(),u.terrain)?'Arazi güncellendi':false);
   act('AllyHurt',()=>{if(!u.setup)return false;const r=C.hurtAlly(cv(),s,t,u.ally,u.damage,u.damageType,landType());return r!==null?'Müttefik / yaratık '+r+' hasar aldı':false});
-  act('AllyHeal',()=>{const a=t.tokens[u.ally];if(!u.setup||!a||!C.enabledToken(t,u.ally))return false;a.hp=Math.min(a.max,a.hp+u.damage);return 'Müttefik / yaratık SP: '+a.hp+'/'+a.max});
+  act('AllyHeal',()=>{const a=t.tokens[u.ally];if(!u.setup||!a||!C.enabledToken(t,u.ally))return false;C.healToken(a,u.damage);return 'Müttefik / yaratık SP: '+a.hp+'/'+a.max});
   act('RiteSave',()=>C.rite(cv(),t,u.approved,u.rite)?'Öğreti kaydedildi':false);
   act('PledgeSave',()=>C.pledge(cv(),t,u.approved,u.pledge)?'Yemin kaydedildi':false);
   act('LoreSave',()=>C.chooseLore(cv(),t,db,u.loreSpell,u.replace)?(u.loreSpell='',u.replace='','Büyü keşfi hazırlandı'):false);
