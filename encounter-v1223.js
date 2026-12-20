@@ -64,15 +64,15 @@ const buildEncounter=(C,RX,S,CR)=>{
   while(todo.length){todo.sort((a,b)=>a.cost-b.cost);const x=todo.shift();if(x.cost!==seen.get(x.pos.join(',')))continue;if(x.cost&&(!best||cmp(score(x),score(best))<0))best=x;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){if(!dx&&!dy)continue;const pos=[x.pos[0]+dx,x.pos[1]+dy,0];if(!coord(pos)||!C.placeable(t,pos,[k])||fearOrigin&&C.dist(pos,fearOrigin)<C.dist(x.pos,fearOrigin))continue;const cost=x.cost+(C.terrainAt(t,pos)==='rough'?10:5),key=pos.join(',');if(cost<=budget&&cost<(seen.get(key)??Infinity)){seen.set(key,cost);todo.push({pos,cost})}}}
   return best&&cmp(score(best),score({pos:from,cost:0}))<0?best:null;
  }
- function movement(c,s,t,e,i,maxRange,targetKey='self'){const p=profile(e,i),k='enemy'+i,from=t.tokens[k]?.pos,target=t.tokens[targetKey]?.pos;if(!p||!t.map||!from||!target)return null;const labels=s.targets[i].effects.map(x=>x.label),flags=CR.flags(labels);if(flags.speedZero||flags.incapacitated)return null;const budget=Math.max(0,p.speed-t.tokens[k].moved-(labels.includes('Hız azaldı')?10:0)-(labels.includes('Yere düşmüş')?Math.ceil(p.speed/10)*5:0));const fear=labels.includes('Korkmuş')&&C.lineOfSight(t,from,t.tokens.self.pos)?t.tokens.self.pos:null;return approach(t,k,target,maxRange,budget,fear);}
+ function movement(c,s,t,e,i,maxRange,targetKey='self'){const p=profile(e,i),k='enemy'+i,from=t.tokens[k]?.pos,target=t.tokens[targetKey]?.pos;if(!p||!t.map||!from||!target)return null;const labels=s.targets[i].effects.map(x=>x.label),flags=CR.flags(labels);if(flags.speedZero||flags.incapacitated)return null;const budget=Math.max(0,p.speed-t.tokens[k].moved-S.slowPenalty(s.targets[i].effects)-(labels.includes('Yere düşmüş')?Math.ceil(p.speed/10)*5:0));const fear=labels.includes('Korkmuş')&&C.lineOfSight(t,from,t.tokens.self.pos)?t.tokens.self.pos:null;return approach(t,k,target,maxRange,budget,fear);}
  // Independent ally profiles use their own actions, movement budget and dice. No player resources spent.
  function assignAlly(t,e,k,id,name=''){if(!C.allyKeys(t).includes(k)||!e.allies[k]||id!=='manual'&&id!=='custom'&&!Object.hasOwn(allyProfiles,id))return false;const p=id==='custom'&&typeof AllyParty!=='undefined'?AllyParty.profile(AllyParty.sheet()):allyProfiles[id],a=t.tokens[k];e.allies[k]=allyState({profile:id,heals:p?.heals});if(p){a.max=p.hp;a.hp=p.hp;a.ac=p.ac;a.speed=p.speed;a.temp=0;a.effects=[];a.death=C.freshDeath();a.moved=0}if(typeof name==='string'&&name.trim())a.name=name.trim().slice(0,60);return true}
  const allyProfile=(e,k)=>e.allies[k]?.profile==='custom'&&typeof AllyParty!=='undefined'?AllyParty.profile(e.allies[k].sheet):allyProfiles[e.allies[k]?.profile]||null;
  function nextAlly(t,e,k){const a=e.allies[k];if(!a||!t.tokens[k])return false;a.acted=false;a.deathRolled=false;if(a.profile==='custom'&&typeof AllyParty!=='undefined')AllyParty.next(a);a.turn=Math.min(9999,a.turn+1);t.tokens[k].moved=0;return true}
  async function deathRoll(t,e,k,turnOK,roller){const st=e.allies[k];if(!st||st.deathRolled||!turnOK||!C.dying(t.tokens[k]))return null;const result=await C.allyDeathSave(t,k,roller);if(result)st.deathRolled=true;return result}
- function standAlly(t,e,k,turnOK=true){const a=t.tokens[k];if(!a||!e.allies[k]||!turnOK||a.hp<=0||!a.effects.some(x=>x.label==='Yere düşmüş'))return false;const flags=CR.flags(a.effects.map(x=>x.label)),cost=Math.ceil(C.allySpeed(t,k)/10)*5,cap=C.allySpeed(t,k)-(a.effects.some(x=>x.label==='Hız azaldı')?10:0);if(flags.speedZero||flags.incapacitated||a.moved+cost>cap)return false;a.moved+=cost;a.effects=a.effects.filter(x=>x.label!=='Yere düşmüş');return true}
+ function standAlly(t,e,k,turnOK=true){const a=t.tokens[k];if(!a||!e.allies[k]||!turnOK||a.hp<=0||!a.effects.some(x=>x.label==='Yere düşmüş'))return false;const flags=CR.flags(a.effects.map(x=>x.label)),cap=Math.max(0,C.allySpeed(t,k)-S.slowPenalty(a.effects)),cost=Math.ceil(cap/10)*5;if(flags.speedZero||flags.incapacitated||cap<=0||a.moved+cost>cap)return false;a.moved+=cost;a.effects=a.effects.filter(x=>x.label!=='Yere düşmüş');return true}
  function canAllyAct(s,t,e,k,turnOK=true){const a=t.tokens[k],st=e.allies[k];return !!a&&!!st&&!!allyProfile(e,k)&&t.map&&turnOK&&a.hp>0&&(!st.acted||st.profile==='custom'&&(st.attackLeft>0||st.extra))&&!st.pending&&!e.falls[k]?.pending&&!CR.flags(a.effects.map(x=>x.label)).incapacitated;}
- function allyPlan(s,t,e,k,ctx={}){if(!canAllyAct(s,t,e,k,ctx.turnOK!==false))return null;const a=t.tokens[k],p=allyProfile(e,k),labels=a.effects.map(x=>x.label),flags=CR.flags(labels),origin=a.pos;const budget=flags.speedZero?0:Math.max(0,C.allySpeed(t,k)-a.moved-(labels.includes('Hız azaldı')?10:0)-(labels.includes('Yere düşmüş')?Math.ceil(C.allySpeed(t,k)/10)*5:0));
+ function allyPlan(s,t,e,k,ctx={}){if(!canAllyAct(s,t,e,k,ctx.turnOK!==false))return null;const a=t.tokens[k],p=allyProfile(e,k),labels=a.effects.map(x=>x.label),flags=CR.flags(labels),origin=a.pos;const budget=flags.speedZero?0:Math.max(0,C.allySpeed(t,k)-a.moved-S.slowPenalty(a.effects)-(labels.includes('Yere düşmüş')?Math.ceil(C.allySpeed(t,k)/10)*5:0));
   const fear=a.effects.find(x=>x.label==='Korkmuş'&&Number.isInteger(x.caster)),fearOrigin=fear&&t.tokens['enemy'+fear.caster]?.pos;const avoid=fearOrigin&&C.lineOfSight(t,origin,fearOrigin)?fearOrigin:null;
   const goals=(!ctx.weaponOnly&&e.allies[k].heals>0&&p.heals?['self',...C.allyKeys(t)].filter(id=>id==='self'?!s.death?.dead:!t.tokens[id].death?.dead).map(id=>({id,pos:t.tokens[id].pos,hp:id==='self'?s.hp:t.tokens[id].hp,max:id==='self'?ctx.maxHP:t.tokens[id].max})).filter(o=>o.max>0&&o.hp<o.max/2&&!((o.id==='self'?s.effects:t.tokens[o.id].effects)||[]).some(x=>x.label==='İyileşme engeli')).sort((a,b)=>a.hp/a.max-b.hp/b.max):[]);
   for(const o of goals){const reach=30,plan=C.dist(origin,o.pos)<=reach&&C.lineOfSight(t,origin,o.pos)?null:approach(t,k,o.pos,reach,budget,avoid),at=plan?.pos||origin;if(C.dist(at,o.pos)<=reach&&C.lineOfSight(t,at,o.pos))return {kind:'heal',target:o.id,move:plan};}
@@ -80,28 +80,102 @@ const buildEncounter=(C,RX,S,CR)=>{
   for(const x of candidates){const plan=C.dist(origin,x.pos)<=reach&&C.lineOfSight(t,origin,x.pos)?null:approach(t,k,x.pos,reach,budget,avoid),at=plan?.pos||origin;if(C.dist(at,x.pos)<=reach&&C.lineOfSight(t,at,x.pos)){if(!best|| (plan?.cost||0)<(best.move?.cost||0))best={kind:'attack',target:x.i,move:plan};}}
   if(best)return best;if(ctx.weaponOnly)return null;const x=candidates[0],move=x?approach(t,k,x.pos,p.weapon.range,budget,avoid):null;return {kind:'wait',move};
  }
- async function allyAct(c,s,t,e,k,ctx,roll){const plan=allyPlan(s,t,e,k,ctx);if(!plan)return null;
+ // Optional ally reaction/Light attack must occur at the current position; no automatic movement.
+ function allyTargetable(s,t,k,i){return Number.isInteger(i)&&i>=0&&i<s.targets.length&&s.targets[i].hp>0&&!s.targets[i].effects.some(e=>e.label==='Sürgünde')&&!t.tokens[k].effects.some(e=>e.label==='Büyülenmiş'&&e.source==='enemy'&&e.caster===i)}
+ const inReach=(s,t,k,i,w,at=t.tokens[k].pos)=>allyTargetable(s,t,k,i)&&C.dist(at,t.tokens['enemy'+i].pos)<=(w.longRange||w.range)&&C.lineOfSight(t,at,t.tokens['enemy'+i].pos);
+ function reactionPlan(s,t,e,k,ctx){
+  const st=e.allies[k],a=t.tokens[k],i=ctx.targetIndex;
+  if(!t.map||!AllyParty.reactionReady(s,t,e,k)||!ctx.voluntary||ctx.disengage||ctx.visible!==true||!allyTargetable(s,t,k,i)||a.effects.some(x=>['Fırsat saldırısı yok','Kör'].includes(x.label)))return null;
+  const p=allyProfile(e,k),w=p.weapon,flags=CR.flags(s.targets[i].effects.map(x=>x.label));
+  if(w.ranged||flags.invisible||flags.incapacitated||flags.speedZero||!inReach(s,t,k,i,w))return null;
+  return {kind:'attack',target:i,move:null,mode:'reaction',weapon:w};
+ }
+ function lightPlan(s,t,e,k,ctx){
+  const st=e.allies[k],w=st?.profile==='custom'&&AllyParty.lightWeapon(st,ctx.offhand);
+  if(!t.map||!w||!AllyParty.ready(s,t,e,k,ctx)||!AllyParty.canLight(st,w.id)||!inReach(s,t,k,ctx.targetIndex,w))return null;
+  return {kind:'attack',target:ctx.targetIndex,move:null,mode:'light',weapon:w}
+ }
+ function cleaveEligible(s,t,k,first,second,w,at){
+  return w.mastery==='Cleave'&&!w.ranged&&first!==second&&inReach(s,t,k,second,w,at)&&C.dist(t.tokens['enemy'+first].pos,t.tokens['enemy'+second].pos)<=5;
+ }
+ // No transaction is committed until the attack, damage, mastery saves, and optional Cleave have all rolled.
+ async function allyAct(c,s,t,e,k,ctx,roll){
+  const plan=ctx.reaction?reactionPlan(s,t,e,k,ctx):ctx.offhand?lightPlan(s,t,e,k,ctx):allyPlan(s,t,e,k,ctx);if(!plan)return null;
   const a=t.tokens[k],p=allyProfile(e,k),st=e.allies[k],custom=st.profile==='custom',move=()=>{if(plan.move){a.pos=[...plan.move.pos];a.moved+=plan.move.cost;}};
   if(plan.kind==='heal'){const z=await C.roll(roll,8,1,a.name+' · Şifa');if(!z)return null;const healed=C.healCreature(s,t,plan.target,ctx.maxHP,z[0]+3);move();st.acted=true;st.heals--;return {...plan,healed};}
   if(plan.kind==='wait'){move();if(!st.acted)st.acted=true;return plan}
-  const target=s.targets[plan.target],labels=target.effects.map(x=>x.label),f=CR.flags(a.effects.map(x=>x.label)),tf=CR.flags(labels),at=plan.move?.pos||a.pos,distance=C.dist(at,t.tokens['enemy'+plan.target].pos),near=distance<=5,weapon=p.weapon,ranged=weapon.ranged??weapon.range>10;
-  const hostileNear=s.targets.some((x,i)=>x.hp>0&&!CR.flags(x.effects.map(z=>z.label)).incapacitated&&C.dist(at,t.tokens['enemy'+i].pos)<=5&&C.lineOfSight(t,at,t.tokens['enemy'+i].pos));
-  const adv=f.invisible||tf.attacksAgainstAdv||near&&labels.includes('Yere düşmüş')||Reactions.guide(target),dis=f.attackDis||tf.attacksAgainstDis||!near&&labels.includes('Yere düşmüş')||!!weapon.disadv||ranged&&(hostileNear||distance>weapon.range);
-  const rolls=await C.roll(roll,20,adv!==dis?2:1,a.name+' · Saldırı');if(!rolls)return null;const raw=adv&&!dis?Math.max(...rolls):dis&&!adv?Math.min(...rolls):rolls[0],extra=await Reactions.bless(a,roll);if(extra===null)return null;
-  const champ=custom&&st.sheet.linked&&st.sheet.classLevels.Fighter?.subclass==='Champion'?st.sheet.classLevels.Fighter.level:0,critical=raw>=(champ>=15?18:champ>=3?19:20),total=raw+p.attack+extra,hit=critical||raw!==1&&total>=ctx.ac(plan.target),crit=hit&&(critical||near&&labels.some(x=>['Felçli','Bilinçsiz'].includes(x)));let damage=0;
-  let sneak=0,sneakUsed=false;
-  if(hit){const count=(weapon.count??1)*(crit?2:1),z=count?await C.roll(roll,weapon.die,count,a.name+' · Hasar'):[];if(!z)return null;
-   const rogue=custom?Multiclass.classLevel(AllyParty.character(st.sheet),'Rogue'):0,other=['self',...C.allyKeys(t)].some(id=>{if(id===k)return false;const actor=id==='self'?s:t.tokens[id];return actor.hp>0&&!actor.death?.dead&&!CR.flags([...(id==='self'?s.manual||[]:[]),...actor.effects.map(v=>v.label)]).incapacitated&&C.dist(t.tokens[id].pos,t.tokens['enemy'+plan.target].pos)<=5});
-   if(rogue&&!st.sneakUsed&&(ranged||weapon.finesse)&&((adv&&!dis)||adv===dis&&other||!adv&&!dis&&other)){const dz=await C.roll(roll,6,Math.ceil(rogue/2)*(crit?2:1),a.name+' · Gizli saldırı');if(!dz)return null;sneak=dz.reduce((a,b)=>a+b,0);sneakUsed=true}
-   damage=ctx.damage(plan.target,Math.max(0,z.reduce((n,v)=>n+(weapon.great?Math.max(3,v):v),0)+weapon.bonus+sneak),weapon.type);target.hp=Math.max(0,target.hp-damage)}
-
-  // Commit only after all required rolls succeed: ammo, action/attack count, movement and effects.
-  if(custom){if(sneakUsed)st.sneakUsed=true;if(st.attackLeft>0)st.attackLeft--;else{if(st.acted)st.extra=false;else st.acted=true;st.attackLeft=AllyParty.attacks(st)-1}if(st.sheet.gear?.ammoKey)st.ammoUsed++;if(AllyParty.ammoLeft(st)<=0)st.attackLeft=0}else st.acted=true;
-  Reactions.consumeGuide(target);SpellCombat.reveal(s,t,k);move();return {...plan,raw,total,hit,crit,damage,sneak,attackLeft:st.attackLeft||0};
+  const at=plan.move?.pos||a.pos,w=plan.weapon||p.weapon,mode=plan.mode||'normal',isMastered=custom&&ctx.mastery!==false;
+  const turnKey=String(ctx.turnKey|| (mode==='reaction'?'enemy'+plan.target+':'+e.rows[plan.target].turn:k+':'+st.turn)).slice(0,80);
+  // The bookkeeping snapshot lets Cleave share the same Sneak Attack and one-use conditions without mutating the board on cancellation.
+  let sneakTaken=custom&&(st.sneakTurn===turnKey||mode!=='reaction'&&st.sneakUsed),usedSap=false;
+  async function resolve(i,weapon,secondary=false){
+   const target=s.targets[i],labels=target.effects.map(x=>x.label),f=CR.flags(a.effects.map(x=>x.label)),tf=CR.flags(labels),distance=C.dist(at,t.tokens['enemy'+i].pos),near=distance<=5,ranged=weapon.ranged??weapon.range>10;
+   const hostileNear=s.targets.some((x,j)=>x.hp>0&&!CR.flags(x.effects.map(z=>z.label)).incapacitated&&C.dist(at,t.tokens['enemy'+j].pos)<=5&&C.lineOfSight(t,at,t.tokens['enemy'+j].pos));
+   const advantaged=custom&&AllyParty.vex(target,k),sapped=custom&&!usedSap&&AllyParty.sap(a);
+   const adv=f.invisible||tf.attacksAgainstAdv||near&&labels.includes('Yere düşmüş')||Reactions.guide(target)||advantaged,dis=f.attackDis||tf.attacksAgainstDis||!near&&labels.includes('Yere düşmüş')||!!weapon.disadv||ranged&&(hostileNear||distance>weapon.range)||sapped;
+   const rolls=await C.roll(roll,20,adv!==dis?2:1,a.name+(secondary?' · Cleave saldırısı':' · Saldırı'));if(!rolls)return null;const raw=adv&&!dis?Math.max(...rolls):dis&&!adv?Math.min(...rolls):rolls[0],extra=await Reactions.bless(a,roll);if(extra===null)return null;if(sapped)usedSap=true;
+   const champ=custom&&st.sheet.linked&&st.sheet.classLevels.Fighter?.subclass==='Champion'?st.sheet.classLevels.Fighter.level:0,critical=raw>=(champ>=15?18:champ>=3?19:20),total=raw+(weapon.attack??p.attack)+extra,ac=(ctx.ac||ctx.enemyAC||(()=>13))(i),hit=critical||raw!==1&&total>=ac,crit=hit&&(critical||near&&labels.some(x=>['Felçli','Bilinçsiz'].includes(x)));
+   let damage=0,sneak=0,sneakUsed=false,topple=null,mastery=isMastered?weapon.mastery:'';
+   if(hit){const count=(weapon.count??1)*(crit?2:1),z=count?await C.roll(roll,weapon.die,count,a.name+' · Hasar'):[];if(!z)return null;
+    const rogue=custom?Multiclass.classLevel(AllyParty.character(st.sheet),'Rogue'):0,other=['self',...C.allyKeys(t)].some(id=>{if(id===k)return false;const actor=id==='self'?s:t.tokens[id];return actor.hp>0&&!actor.death?.dead&&!CR.flags([...(id==='self'?s.manual||[]:[]),...actor.effects.map(v=>v.label)]).incapacitated&&C.dist(t.tokens[id].pos,t.tokens['enemy'+i].pos)<=5});
+    if(rogue&&!sneakTaken&&(ranged||weapon.finesse)&&((adv&&!dis)||!dis&&other||adv&&dis&&other)){const dz=await C.roll(roll,6,Math.ceil(rogue/2)*(crit?2:1),a.name+' · Gizli saldırı');if(!dz)return null;sneak=dz.reduce((a,b)=>a+b,0);sneakTaken=true;sneakUsed=true}
+    const baseBonus=secondary||mode==='light'&&!st.sheet.twoWeapon?weapon.bonus-Math.max(0,weapon.ability):weapon.bonus;
+    damage=ctx.damage(i,Math.max(0,z.reduce((n,v)=>n+(weapon.great?Math.max(3,v):v),0)+baseBonus+sneak),weapon.type);
+    if(mastery==='Topple'&&target.hp>damage&&!labels.includes('Yere düşmüş')){
+     const dc=8+Multiclass.proficiency(st.sheet)+(weapon.ability||0),rr=await C.roll(roll,20,1,a.name+' · Topple / Hedef Dayanıklılık kurtulması');if(!rr)return null;const bless=await Reactions.bless(target,roll);if(bless===null)return null;const save=rr[0]+(ctx.enemySave?.(i)||0)+bless;topple={dc,save,failed:save<dc}
+    }
+   }else if(mastery==='Graze')damage=ctx.damage(i,Math.max(0,weapon.ability||0),weapon.type);
+   return {target:i,raw,total,hit,crit,damage,sneak,sneakUsed,mastery,topple,adv:adv&&!dis,dis:dis&&!adv,advantaged,sapped};
+  }
+  const primary=await resolve(plan.target,w);if(!primary)return null;
+  let cleave=null;
+  if(primary.hit&&isMastered&&st.cleaveTurn!==turnKey&&(!(mode!=='reaction'||ctx.ownTurn===true)||!st.cleaveUsed)&&cleaveEligible(s,t,k,plan.target,ctx.cleaveIndex,w,at)){
+   cleave=await resolve(ctx.cleaveIndex,w,true);if(!cleave)return null;
+  }
+  // Movement and all effect/resource changes happen only here, after successful rolls.
+  move();
+  const masteryNotes=[];
+  for(const out of [primary,...(cleave?[cleave]:[])]){
+   const target=s.targets[out.target];target.hp=Math.max(0,target.hp-out.damage);Reactions.consumeGuide(target);if(custom)AllyParty.consumeVex(target,k);
+   if(out.sapped)AllyParty.consumeSap(a);
+   if(out.mastery==='Graze'&&!out.hit&&out.damage)masteryNotes.push('Graze · '+out.damage+' hasar');
+   if(out.hit&&target.hp>0){
+    if(out.mastery==='Vex'&&out.damage||out.mastery==='Slow'&&out.damage||out.mastery==='Sap'){AllyParty.masteryEffect(target,k,out.mastery,10,mode!=='reaction'||ctx.ownTurn===true);masteryNotes.push(out.mastery)}
+    if(out.mastery==='Topple'&&out.topple){if(out.topple.failed)AllyParty.masteryEffect(target,k,'Topple',out.topple.dc);masteryNotes.push('Topple · '+out.topple.save+'/'+out.topple.dc+(out.topple.failed?' · yere düştü':' · kurtuldu'))}
+    if(out.mastery==='Push'&&ctx.pushApproved===true){const pushed=C.pushFrom(t,out.target,k,10);masteryNotes.push('Push · '+pushed+' ft')}
+   }
+  }
+  if(custom){
+   if(primary.sneakUsed||cleave?.sneakUsed){st.sneakTurn=turnKey;if(mode!=='reaction'||ctx.ownTurn===true)st.sneakUsed=true}
+   if(cleave){st.cleaveTurn=turnKey;if(mode!=='reaction'||ctx.ownTurn===true)st.cleaveUsed=true;masteryNotes.push('Cleave · Hedef '+(cleave.target+1)+' · '+(cleave.hit?cleave.damage+' hasar':'Iska'))}
+   if(mode==='reaction')st.reactionUsed=true;
+   else if(mode==='light'){st.lightUsed=true;st.lightReady=false;if(w.mastery!=='Nick')st.bonusUsed=true;masteryNotes.push(w.mastery==='Nick'?'Nick · bonus eylem korunur':'Hafif silah · bonus eylem')}
+   else{if(st.attackLeft>0)st.attackLeft--;else{if(st.acted)st.extra=false;else st.acted=true;st.attackLeft=AllyParty.attacks(st)-1}if(w.light&&AllyParty.offhands(st).length&&!st.lightUsed)st.lightReady=true;if(st.sheet.gear?.ammoKey)st.ammoUsed++;if(AllyParty.ammoLeft(st)<=0)st.attackLeft=0}
+  }else st.acted=true;
+  SpellCombat.reveal(s,t,k);return {...plan,...primary,cleave,masteryNotes,attackLeft:st.attackLeft||0};
  }
- function weaponTarget(s,t,e,i,ctx={}){const p=profile(e,i),k='enemy'+i,a=t.tokens[k];if(!p||p.spells.length&&!ctx.allowCaster||!t.map||!canAct(s,e,i,ctx.turnOK!==false,true))return null;const ef=s.targets[i].effects.map(x=>x.label),flags=CR.flags(ef),budget=flags.speedZero?0:Math.max(0,p.speed-a.moved-(ef.includes('Hız azaldı')?10:0)-(ef.includes('Yere düşmüş')?Math.ceil(p.speed/10)*5:0)),fear=ef.includes('Korkmuş')&&C.lineOfSight(t,a.pos,t.tokens.self.pos)?t.tokens.self.pos:null;
+ function weaponTarget(s,t,e,i,ctx={}){const p=profile(e,i),k='enemy'+i,a=t.tokens[k];if(!p||p.spells.length&&!ctx.allowCaster||!t.map||!canAct(s,e,i,ctx.turnOK!==false,true))return null;const ef=s.targets[i].effects.map(x=>x.label),flags=CR.flags(ef),budget=flags.speedZero?0:Math.max(0,p.speed-a.moved-S.slowPenalty(s.targets[i].effects)-(ef.includes('Yere düşmüş')?Math.ceil(p.speed/10)*5:0)),fear=ef.includes('Korkmuş')&&C.lineOfSight(t,a.pos,t.tokens.self.pos)?t.tokens.self.pos:null;
   const candidates=['self',...C.allyKeys(t)].filter(k=>k==='self'?s.hp>0:t.tokens[k].hp>0).map(k=>({k,pos:t.tokens[k].pos})).sort((a,b)=>C.dist(t.tokens['enemy'+i].pos,a.pos)-C.dist(t.tokens['enemy'+i].pos,b.pos));let best=null;for(const v of candidates){const plan=C.dist(a.pos,v.pos)<=p.weapon.range&&C.lineOfSight(t,a.pos,v.pos)?null:approach(t,k,v.pos,p.weapon.range,budget,fear),at=plan?.pos||a.pos;if(C.dist(at,v.pos)<=p.weapon.range&&C.lineOfSight(t,at,v.pos)){if(!best||(plan?.cost||0)<(best.move?.cost||0))best={target:v.k,move:plan}}}return best;}
- async function hitAlly(c,s,t,e,i,pick,ctx,roll){if(!pick||pick.target==='self'||!canAct(s,e,i,ctx.turnOK!==false,true)||!C.allyKeys(t).includes(pick.target))return null;const p=profile(e,i),a=t.tokens[pick.target],foe=t.tokens['enemy'+i],at=pick.move?.pos||foe.pos; if(!p||a.hp<=0||C.dist(at,a.pos)>p.weapon.range||!C.lineOfSight(t,at,a.pos))return null;const labels=a.effects.map(x=>x.label),f=CR.flags(s.targets[i].effects.map(x=>x.label)),tf=CR.flags(labels),near=C.dist(at,a.pos)<=5,adv=f.invisible||tf.attacksAgainstAdv||near&&labels.includes('Yere düşmüş'),dis=f.attackDis||tf.attacksAgainstDis||!near&&labels.includes('Yere düşmüş')||near&&p.weapon.range>10;const z=await C.roll(roll,20,adv!==dis?2:1,p.name+' · '+a.name+' saldırısı');if(!z)return null;const raw=adv&&!dis?Math.max(...z):dis&&!adv?Math.min(...z):z[0],total=raw+p.attack,hit=raw===20||raw!==1&&total>=C.allyAC(t,pick.target)+C.coverAt(c,s,t,pick.target);let damage=0;if(hit){const crit=raw===20||near&&labels.some(x=>['Felçli','Bilinçsiz'].includes(x)),r=await C.roll(roll,p.weapon.die,crit?2:1,p.name+' · Hasar');if(!r)return null;damage=C.hurtAlly(c,s,t,pick.target,Math.max(0,r.reduce((x,y)=>x+y,0)+p.weapon.bonus),p.weapon.type,ctx.landType,crit)}if(pick.move){foe.pos=[...pick.move.pos];foe.moved+=pick.move.cost}commit(e,i);return {target:pick.target,hit,total,damage};}
+ async function hitAlly(c,s,t,e,i,pick,ctx,roll){
+  if(!pick||pick.target==='self'||!canAct(s,e,i,ctx.turnOK!==false,true)||!C.allyKeys(t).includes(pick.target))return null;
+  const p=profile(e,i),a=t.tokens[pick.target],foe=t.tokens['enemy'+i],at=pick.move?.pos||foe.pos;
+  if(!p||a.hp<=0||C.dist(at,a.pos)>p.weapon.range||!C.lineOfSight(t,at,a.pos))return null;
+  const labels=a.effects.map(x=>x.label),f=CR.flags(s.targets[i].effects.map(x=>x.label)),tf=CR.flags(labels),near=C.dist(at,a.pos)<=5,adv=f.invisible||tf.attacksAgainstAdv||near&&labels.includes('Yere düşmüş'),dis=f.attackDis||tf.attacksAgainstDis||!near&&labels.includes('Yere düşmüş')||near&&p.weapon.range>10||typeof AllyParty!=='undefined'&&AllyParty.sap(s.targets[i]);
+  const z=await C.roll(roll,20,adv!==dis?2:1,p.name+' · '+a.name+' saldırısı');if(!z)return null;
+  const raw=adv&&!dis?Math.max(...z):dis&&!adv?Math.min(...z):z[0],total=raw+p.attack,ac=C.allyAC(t,pick.target)+C.coverAt(c,s,t,pick.target);
+  let hit=raw===20||raw!==1&&total>=ac,damage=0,dodged=false,shielded=false,shield=null,amount=0,crit=false;
+  if(hit&&typeof AllyParty!=='undefined'&&ctx.db){shield=AllyParty.shieldChoice(s,t,e,pick.target,ctx.defense,ctx.db);if(shield){shielded=true;hit=raw===20||raw!==1&&total>=ac+5}}
+  if(hit){crit=raw===20||near&&labels.some(x=>['Felçli','Bilinçsiz'].includes(x));const r=await C.roll(roll,p.weapon.die,crit?2:1,p.name+' · Hasar');if(!r)return null;amount=Math.max(0,r.reduce((x,y)=>x+y,0)+p.weapon.bonus);
+   dodged=!shielded&&typeof AllyParty!=='undefined'&&(ctx.defense==='dodge'||ctx.dodge===true)&&AllyParty.canDodge(s,t,e,pick.target)&&!f.invisible&&!labels.includes('Kör')&&C.lineOfSight(t,a.pos,at);
+   if(dodged)amount=Math.floor(amount/2)
+  }
+  // Spend the ally reaction only after the complete attack plan succeeds.
+  if(shielded&&!AllyParty.shield(s,t,e,pick.target,shield,ctx.db))return null;
+  if(dodged)e.allies[pick.target].reactionUsed=true;
+  if(hit)damage=C.hurtAlly(c,s,t,pick.target,amount,p.weapon.type,ctx.landType,crit);
+  if(pick.move){foe.pos=[...pick.move.pos];foe.moved+=pick.move.cost}
+  if(typeof AllyParty!=='undefined')AllyParty.consumeSap(s.targets[i]);S.reveal(s,t,'enemy'+i);commit(e,i);return {target:pick.target,hit,total,damage,dodged,shielded};
+ }
  function decision(s,t,e,rx,db,i,ctx={}){
   const p=profile(e,i),multi=ctx.targetAllies===true&&t.map;
   if(!p||!canAct(s,e,i,ctx.turnOK!==false,multi))return {kind:'none',reason:'Eylem yok'};
@@ -126,7 +200,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   return {kind:'wait',reason:'Görüş veya menzil yok'};
  }
 
- return {profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,nextAlly,state,profile,assign,remaining,canAct,canCast,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
+ return {profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
 };
 const Encounter=typeof Completion!=='undefined'?buildEncounter(Completion,Reactions,SpellCombat,CombatRules):null;
 if(typeof module!=='undefined')module.exports=buildEncounter;
