@@ -4,6 +4,12 @@ const buildBarbarianRules=function buildBarbarianRules(M,B,S){
  const names={Berserker:'Çılgın Savaşçı','v-beast':'Bozkırın Dişi','v-chaos':'Kırık Rün','v-colossus':'Dağ Omuzu'},forms={wolf:'Kurt',bear:'Ayı',hawk:'Şahin'},runes=['Hız Rünü','Siper Rünü','İtme Rünü','Koruma Rünü','Kuvvet Rünü','Yenilenme Rünü'];
  const clamp=(n,max)=>Number.isInteger(n)?Math.max(0,Math.min(n,max)):0;
  const mod=n=>Math.floor((n-10)/2);
+ const primalSkills=['Hayvan İdaresi','Atletizm','Gözdağı','Doğa','Algı','Hayatta Kalma'],primalChecks=['Akrobasi','Gözdağı','Algı','Gizlilik','Hayatta Kalma'];
+ const primalChosen=c=>M.classLevel(c,'Barbarian')>=3?(Array.isArray(c.progression?.mixedSkills?.Barbarian)?c.progression.mixedSkills.Barbarian:[]).find(k=>primalSkills.includes(k))||'':'';
+ const primalOptions=(c,trained=[])=>M.classLevel(c,'Barbarian')>=3&&!primalChosen(c)?primalSkills.filter(k=>!trained.includes(k)):[];
+ function choosePrimal(c,skill,trained=[]){if(!primalOptions(c,trained).includes(skill))return false;c.progression??={};c.progression.mixedSkills??={};c.progression.mixedSkills.Barbarian=[skill];return true}
+ function strengthSkill(c,skill,trained,expertise=[],half=false){if(M.classLevel(c,'Barbarian')<3||!primalChecks.includes(skill)&&skill!=='Atletizm')return null;return mod(c.scores[0])+(trained.includes(skill)?M.proficiency(c)*(expertise.includes(skill)?2:1):half?Math.floor(M.proficiency(c)/2):0)}
+ async function skillRoll({bonus,strength=false,adv=false,dis=false,floor=0},label,roll){if(!Number.isFinite(bonus))return null;const a=await take(roll,20,adv!==dis?2:1,label);if(!a)return null;const raw=adv&&!dis?Math.max(...a):dis&&!adv?Math.min(...a):a[0],natural=raw+bonus,total=strength&&floor?Math.max(natural,floor):natural;return {dice:a,raw,bonus,natural,total}}
  function feature(c){const r=M.read(c).Barbarian;if(!r)return null;return {id:r.level>=3&&names[r.subclass]?r.subclass:'',name:names[r.subclass]||'Barbar',level:r.level,bonus:r.level>=16?4:r.level>=9?3:2,dc:8+M.proficiency(c)+mod(c.scores[0])}}
  function state(c,old){const f=feature(c),o=f&&old?.id===f.id?old:{};return {id:f?.id||'',turns:clamp(o?.turns,100),age:clamp(o?.age,100),maintained:o?.maintained===true,reckless:o?.reckless===true,recklessChosen:o?.recklessChosen===true,attacked:o?.attacked===true,frenzyUsed:o?.frenzyUsed===true,brutalUsed:o?.brutalUsed===true,subUsed:o?.subUsed===true,form:Object.hasOwn(forms,o?.form)?o.form:'',rune:clamp(o?.rune,6),guard:clamp(o?.guard,100),runeUsed:o?.runeUsed===true,frightUsed:o?.frightUsed===true}}
  function stop(t){t.turns=0;t.age=0;t.maintained=false;t.form='';t.rune=0;t.guard=0;t.runeUsed=false}
@@ -48,7 +54,7 @@ const buildBarbarianRules=function buildBarbarianRules(M,B,S){
   for(const r of results)if(r.failed)s.targets[r.index].effects=S.add(s.targets[r.index].effects,{label:'Korkmuş',spell:'berserker-fright',note:'1 dakika; her hedef turunun sonunda Bilgelik kurtulması.',source:'self',turns:10,repeat:true,repeatSave:4,dc:f.dc});
   return results;
  }
- return {carrying,canFright,frightenArea,feature,state,start,canStart,stop,active,extend,next,rest,canReckless,setReckless,resistance,incoming,mindless,conditionList,status,attackOptions,prepare,commit,move,frighten,forms,runes};
+ return {skillRoll,primalSkills,primalChecks,primalChosen,primalOptions,choosePrimal,strengthSkill,carrying,canFright,frightenArea,feature,state,start,canStart,stop,active,extend,next,rest,canReckless,setReckless,resistance,incoming,mindless,conditionList,status,attackOptions,prepare,commit,move,frighten,forms,runes};
 };
 const BarbarianRules=typeof Multiclass!=='undefined'?buildBarbarianRules(Multiclass,MixedCombat,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildBarbarianRules;

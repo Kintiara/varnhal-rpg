@@ -382,6 +382,27 @@ const test=async(api)=>{
  check('enemy Strength save uses player floor and no restraining effect',!c.mixedCombat.effects.some(e=>e.spell==='Entangle')&&c.mixedCombat.log.some(v=>v.includes('Yılmaz Kuvvet')));
  c=mk('Wizard','Evoker',5);api.board(c,[bar18]);api.open(c,true,()=>{});change('rxCastTarget','ally1');change('rxEnemySpell','Entangle');change('rxEnemyDegree',1);change('rxEnemyDC',18);change('rxApproved',true);await click('rxDeclare');api.lowSave();await click('rxResolve');
  check('enemy Strength save uses linked ally floor independently',!c.mixedCombat.completion.tokens.ally1.effects.some(e=>e.spell==='Entangle')&&c.mixedCombat.log.some(v=>v.includes('Yılmaz Kuvvet')));
+ // Dev.12.40: Primal Knowledge and map-bound Instinctive Pounce.
+ c=mk('Barbarian','Berserker',7);api.board(c,[]);api.open(c,true,()=>{});
+ change('cpX',20);change('cpY',10);change('mbPounce',true);
+ check('Pounce rejects destination outside half speed',get('mbRage').disabled);
+ change('cpX',12);await click('mbRage');
+ check('Pounce moves with Rage without normal movement spend',c.mixedCombat.completion.tokens.self.pos.join()==='12,10,0'&&c.mixedCombat.completion.tokens.self.moved===0&&c.mixedCombat.barbarian.turns>0);
+ change('mbPrimalSkill','Doğa');await click('mbPrimalSave');
+ check('Primal skill proficiency persists',c.progression.mixedSkills.Barbarian.includes('Doğa'));
+ change('mbPrimalCheck','Gizlilik');change('mbPrimalStrength',true);await click('mbPrimalRoll');
+ check('Raging player rolls Strength-based Stealth with advantage',api.rolls.at(-1).title.includes('Gizlilik · Kuvvet')&&api.rolls.at(-1).n===2&&c.mixedCombat.log.some(v=>v.includes('Gizlilik (Kuvvet)')));
+ change('mbPrimalStrength',false);await click('mbPrimalRoll');
+ check('Normal Stealth remains optional',api.rolls.at(-1).n===1&&!api.rolls.at(-1).title.includes('Kuvvet'));
+ c=mk('Wizard','Evoker',5);api.board(c,[mk('Barbarian','Berserker',7)]);api.open(c,true,()=>{});
+ change('cpX',3);change('cpY',1);change('apPounceally1',true);
+ check('Ally Pounce requires GM approval when leaving threat',get('apRageally1').disabled&&!!get('apPounceApprovedally1'));
+ change('apPounceApprovedally1',true);change('cpY',0);
+ check('Changed destination invalidates previous route approval',get('apRageally1').disabled);
+ change('cpY',1);change('apPounceApprovedally1',true);await click('apRageally1');
+ check('Ally Pounce and Rage apply together without normal movement spend',c.mixedCombat.completion.tokens.ally1.pos.join()==='3,1,0'&&c.mixedCombat.completion.tokens.ally1.moved===0&&st().bonusUsed&&st().spent['Barbarian:rage']===1);
+ change('apPrimalCheckally1','Gizlilik');await click('apPrimalRollally1');
+ check('Ally makes own Strength skill roll with advantage',api.rolls.at(-1).title.includes('Gizlilik')&&api.rolls.at(-1).n===2);
  return n;
 };
 new Function('document','localStorage','confirm','window','test',scripts.join('\n')+`\nconst rolls=[];let cancelRage=false,cancelInit=0,lowSave=false;GameDice.batch=async(d,n,title)=>{rolls.push({d,n,title});if(cancelInit&&title.includes('İnisiyatif ·')&&!--cancelInit)return null;if(lowSave&&title.includes('KUV kurtulması')){lowSave=false;return Array(n).fill(1)}if(cancelRage&&title.includes('Dirençli Öfke')){cancelRage=false;return null}return Array(n).fill(d===20?15:Math.min(4,d))};GameDice.attack=async()=>({hit:true,critical:false,damage:7,total:20});return test({catalog:VarnhalSubclassCatalog,open:openMixedCombat,stats:Equipment.stats,rolls,cancelRage:()=>cancelRage=true,cancelInit:()=>cancelInit=2,lowSave:()=>lowSave=true,campaignUI:CampaignUI,db,board:(hero,allies)=>{const state=MixedCombat.state(hero,hp(hero)),t=Completion.state(hero,{},spellData,3,2),en=Encounter.state({},3,2);state.completion=t;state.encounter=en;t.map=true;allies.forEach((ch,i)=>{const k='ally'+(i+1);Encounter.assignAlly(t,en,k,'custom',ch.class);if(!AllyParty.configure(state,t,en,k,AllyParty.fromCharacter(ch,spellData,40,Equipment.stats(ch,ch.equipment).ac,30),spellData))throw Error('ally setup')});t.tokens.self.pos=[10,10,0];t.tokens.ally1.pos=[3,3,0];t.tokens.ally2.pos=[3,4,0];t.tokens.enemy0.pos=[4,3,0];t.tokens.enemy1.pos=[2,3,0];t.tokens.enemy2.pos=[15,15,0];hero.mixedCombat=state;}});`)(document,localStorage,confirm,{addEventListener(){}},test).then(n=>console.log(n+' simulated DOM checks passed')).catch(e=>{console.error(e);process.exitCode=1});
