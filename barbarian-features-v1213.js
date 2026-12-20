@@ -18,7 +18,7 @@ const buildBarbarianRules=function buildBarbarianRules(M,B,S){
  if(rune===6)s.hp=Math.min(ctx.maxHP??s.hp,s.hp+f.bonus);
  return 'Öfke etkin'+(t.form?' · '+forms[t.form]:'')+(rune?' · '+runes[rune-1]:'')}
  function extend(s,t){if(!active(t)||!s.bonus||s.hp<=0)return false;s.bonus=false;t.maintained=true;s.restOpen=false;return true}
- function next(c,s,t,incapacitated=false){const f=feature(c);if(active(t)){t.age++;t.turns--;if(s.hp<=0||incapacitated||(f.level<15&&t.age>1&&!t.maintained)||!t.turns)stop(t);else t.maintained=false}t.reckless=false;t.recklessChosen=false;t.attacked=false;t.frenzyUsed=false;t.brutalUsed=false;t.subUsed=false}
+ function next(c,s,t,incapacitated=false){if(s.relentlessPending)return;const f=feature(c);if(active(t)){t.age++;t.turns--;if(s.hp<=0||rageEnded(c,s,incapacitated)||(f.level<15&&t.age>1&&!t.maintained)||!t.turns)stop(t);else t.maintained=false}t.reckless=false;t.recklessChosen=false;t.attacked=false;t.frenzyUsed=false;t.brutalUsed=false;t.subUsed=false}
  function rest(t,long=false){if(long)t.frightUsed=false;stop(t);t.reckless=false;t.recklessChosen=false;t.attacked=false;t.frenzyUsed=false;t.brutalUsed=false;t.subUsed=false}
  const canReckless=(c,t)=>!!feature(c)&&feature(c).level>=2&&!t.attacked&&!t.recklessChosen;
  function setReckless(c,t){if(!canReckless(c,t))return false;t.reckless=true;t.recklessChosen=true;return true}
@@ -26,7 +26,8 @@ const buildBarbarianRules=function buildBarbarianRules(M,B,S){
  function incoming(t,n,type,attack){let value=resistance(t,n,type);if(active(t)&&attack&&value>0&&t.guard){value=Math.max(0,value-t.guard);t.guard=0}return value}
  const mindless=(c,t)=>feature(c)?.id==='Berserker'&&feature(c).level>=6&&active(t);
  function conditionList(c,t,list){return mindless(c,t)?list.filter(x=>!['Büyülenmiş','Korkmuş'].includes(x)):list}
- function status(c,s,t){if(s.hp<=0)stop(t);if(mindless(c,t)){s.effects=s.effects.filter(e=>!['Büyülenmiş','Korkmuş'].includes(e.label));s.manual=s.manual.filter(x=>!['Büyülenmiş','Korkmuş'].includes(x))}}
+ function rageEnded(c,s,incapacitated=false){const f=feature(c),labels=[...(s.manual||[]),...(s.effects||[]).map(e=>e.label)];return !f||labels.includes('Bilinçsiz')||f.level<15&&(incapacitated||labels.some(x=>['Sürgünde','Etkisiz','Felçli','Taşlaşmış','Sersemlemiş'].includes(x)))||typeof Equipment!=='undefined'&&Equipment.item(c.equipment?.armor)?.kind==='heavy'}
+ function status(c,s,t){if(!s.relentlessPending&&(s.hp<=0||rageEnded(c,s)))stop(t);if(mindless(c,t)){s.effects=s.effects.filter(e=>!['Büyülenmiş','Korkmuş'].includes(e.label));s.manual=s.manual.filter(x=>!['Büyülenmiş','Korkmuş'].includes(x))}}
  function attackOptions(c,t,strength){return {adv:t.reckless&&strength}}
  async function prepare(c,s,t,ctx,out,roll){const f=feature(c);if(!f||!out.hit||!active(t))return {damage:0};let damage=ctx.strength?f.bonus:0,effect=null,used=false,frenzy=false,rune=false,note=[];
  if(ctx.strength&&f.id==='Berserker'&&f.level>=3&&t.reckless&&!t.frenzyUsed){const a=await take(roll,6,f.bonus*(out.critical?2:1),'Çılgın saldırı · Hasar');if(!a)return null;damage+=a.reduce((n,x)=>n+x,0);frenzy=true;note.push('Çılgın saldırı')}
