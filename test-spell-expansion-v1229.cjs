@@ -21,7 +21,7 @@ await test('Flame Strike scales each damage type',async()=>{const x=await resolv
 await test('Mass Healing Word upcast shared roll',async()=>{const x=await resolve('Mass Healing Word',{slot:4},roll(10,3));assert.equal(x.heal,13);assert(db['Mass Healing Word'].multiHeal)});
 await test('Ally spell additions',()=>{for(const id of ['Shocking Grasp','Starry Wisp','Ray of Sickness','Inflict Wounds'])assert(AP.supported.includes(id),id)});
 await test('Invisibility ends for individual only',()=>{const c=mk('Wizard'),s=B.state(c,40),t=C.state(c,{},db),en=E.state({},3,2),st=SM.state({},s,t);s.completion=t;t.map=true;t.tokens.ally1.pos=[3,4,0];t.tokens.self.pos=[3,3,0];const r=SM.cast(c,s,t,en,st,db.Invisibility,{keys:['self','ally1'],kind:'regular',slot:3});assert(r.log,r.error);assert.equal(st.rows.length,2);assert(S.reveal(s,t,'self'));SM.sync(c,s,t,en,st);assert.equal(s.conc,'Invisibility');assert.equal(st.rows.length,1);assert(S.reveal(s,t,'ally1'));SM.sync(c,s,t,en,st);assert.equal(st.rows.length,0);assert.equal(s.conc,'')});
-await test('field specs and materials expanded',()=>{assert.equal(Object.keys(F.specs).length,37);assert.equal(Object.keys(M.items).length,10)});
+await test('field specs and materials expanded',()=>{assert.equal(Object.keys(F.specs).length,44);assert.equal(Object.keys(M.items).length,10)});
 const g=K.create({name:'Yeni büyüler'}),member=K.addMember(g,mk('Wizard')),c=member.character;
 c.spellChoices.prepared=['Identify','Detect Magic','Nondetection','Clairvoyance','Scrying','Invisibility'];
 c.spellChoices.book=c.spellChoices.prepared.slice();

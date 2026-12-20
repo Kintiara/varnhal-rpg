@@ -12,6 +12,8 @@ const MagicMaterials=(()=>{
 })();
 const FieldMagic=(()=>{
  const specs={
+ "Mage Armor":{minutes:480,cast:0,portable:true},"Longstrider":{minutes:60,cast:0,portable:true},
+ "Animal Friendship":{minutes:1440,cast:0},"Charm Person":{minutes:60,cast:0},"Misty Step":{minutes:0,cast:0},"Expeditious Retreat":{minutes:10,cast:0},"Fly":{minutes:10,cast:0},
  "Alarm":{minutes:480,cast:1},
  "Comprehend Languages":{minutes:60,cast:0},
  "Identify":{minutes:0,cast:1},
@@ -43,26 +45,32 @@ const FieldMagic=(()=>{
  const str=(x,n=500)=>typeof x==='string'?x.trim().slice(0,n):'';
  function entries(c,db,bonus){
   return MixedCombat.views(c).flatMap(v=>{
-   const isW=v.class==='Wizard',cap=SpellPreparation.capacity(v),max=Multiclass.casting(c).knownMax[v.class]||0,extra=bonus?.(v)||[],ids=[...new Set([...SpellPreparation.raw(c,v),...extra,...(isW?SpellPreparation.books(c,v,db):[])])];
+   const isW=v.class==='Wizard',cap=SpellPreparation.capacity(v),max=Multiclass.casting(c).knownMax[v.class]||0,extra=[...new Set([...(bonus?.(v)||[]),...(typeof CampaignPreparation!=='undefined'?CampaignPreparation.always(c,v,db):[]),...(isW&&Array.isArray(c.mixedCombat?.mastery?.prepared)?c.mixedCombat.mastery.prepared:[])])],ids=[...new Set([...SpellPreparation.raw(c,v),...extra,...(isW?SpellPreparation.books(c,v,db,(Array.isArray(c.mixedCombat?.mastery?.book)?c.mixedCombat.mastery.book:[]).filter(x=>x&&typeof x.id==='string').map(x=>x.id)):[])])];
    return ids.flatMap(id=>{const d=db[id],prepared=SpellPreparation.raw(c,v).includes(id)||extra.includes(id);return supported(id)&&d&&d.level<=max&&(d.classes.includes(cap.school)||extra.includes(id))&&(prepared||isW&&d.ritual)?[{key:v.class+':'+id,id,cl:v.class,prepared,ritual:!!d.ritual&&(prepared||isW),d}]:[]})
   })
  }
  function modes(c,s,entry){if(!entry)return [];const d=entry.d;if(!d.level)return entry.prepared?[{key:'cantrip:0',label:'Basit büyü'}]:[];return [...(entry.prepared?MixedCombat.slots(c,s,d.level).map(x=>({key:x.kind+':'+x.degree,label:(x.kind==='pact'?'Antlaşma ':'Ortak ')+x.degree+'. derece · '+x.left})):[]),...(entry.ritual?[{key:'ritual:0',label:'Ritüel · +10 dk'}]:[])]}
  function state(c,clock){const data=c.fieldMagic||{};return {rows:(Array.isArray(data.rows)?data.rows:[]).filter(r=>supported(r.id)&&Number.isSafeInteger(r.end)&&r.end>clock&&typeof r.note==='string').slice(-30).map(r=>({...r})),familiar:str(data.familiar,100)}}
- function cast(g,c,entry,method,note,approved,maxHP,success=true){
-  if(g.archived||g.encounter||!approved||!entry||!supported(entry.id)||!str(note))return {error:'ZE onayı, büyü ve sahne açıklaması gerekli.'};
+ function cast(g,c,entry,method,note,approved,maxHP,success=true,targetIds=null){
+  if(g.archived||g.encounter||!g.party.some(m=>m.character===c)||!approved||!entry||!supported(entry.id)||!str(note))return {error:'ZE onayı, büyü ve sahne açıklaması gerekli.'};
   const d=entry.d,sp=specs[d.id],s=MixedCombat.state(c,maxHP),mode=modes(c,s,entry).find(x=>x.key===method),duration=sp.cast+(method==='ritual:0'?10:0);
-  if(!mode||s.hp<=0||s.death?.dead||CombatRules.flags([...s.manual,...s.effects.map(e=>e.label)]).incapacitated)return {error:'Hazırlanmış büyü, uygun hak ve bilinci açık büyücü gerekli.'};
+  if(!mode||c.equipment&&typeof Equipment!=='undefined'&&Equipment.stats(c,c.equipment).untrained||s.hp<=0||s.death?.dead||CombatRules.flags([...s.manual,...s.effects.map(e=>e.label)]).incapacitated)return {error:'Hazırlanmış büyü, uygun hak ve bilinci açık büyücü gerekli.'};
   if(!MagicMaterials.ready(c,d.id))return {error:'Gerekli değerli malzeme yok: '+MagicMaterials.items[MagicMaterials.bySpell[d.id]].name};
   if(g.clock+duration>10_000_000)return {error:'Oyun saati sınırı aşıldı.'};
-  const [kind,degree]=method.split(':');if(d.level&&kind!=='ritual'&&!MixedCombat.spendSlot(c,s,kind,Number(degree),d.level))return {error:'Büyü hakkı yok.'};
+  const [kind,degree]=method.split(':');
+  let portable=[];
+  if(sp.portable){const own=g.party.find(m=>m.character===c),keys=Array.isArray(targetIds)?targetIds:own?[own.id]:[],limit=d.id==='Longstrider'?Number(degree):1;
+   if(!keys.length||keys.length>limit||keys.length!==new Set(keys).size||keys.some(id=>!CampaignEffects.validTarget(g,id,d.id)))return {error:'Geçerli, istekli hedefler gerekli. Büyü zırhı zırh giyene uygulanamaz.'};
+   portable=keys.map(id=>Campaign.getMember(g,id));
+  }
+  if(d.level&&kind!=='ritual'&&!MixedCombat.spendSlot(c,s,kind,Number(degree),d.level))return {error:'Büyü hakkı yok.'};
   // All checks complete: only this branch mutates the campaign's isolated hero.
   if(d.conc||duration>0){MixedCombat.drop(s);if(d.conc&&success)s.conc=d.id}
-  MagicMaterials.consume(c,d.id);g.clock+=duration;
-  const oldField=c.fieldMagic?.rows||[],f=state(c,g.clock);if(!d.conc&&oldField.some(r=>r.conc&&r.id===s.conc&&!f.rows.some(x=>x.id===r.id))){s.conc='';s.pending=0}if(d.conc||duration>0)f.rows=f.rows.filter(r=>!r.conc);if(sp.minutes&&success)f.rows=[...f.rows.filter(r=>r.id!==d.id),{id:d.id,name:d.tr,note:str(note),start:g.clock,end:g.clock+sp.minutes,conc:!!d.conc}];
+  const before=g.clock*60+(g.seconds||0);MagicMaterials.consume(c,d.id);g.clock+=duration;if(c.campRest){c.campRest.prepAt=null;c.campRest.lastRestStamp=null;}
+  const oldField=c.fieldMagic?.rows||[],f=state(c,g.clock);if(!d.conc&&oldField.some(r=>r.conc&&r.id===s.conc&&!f.rows.some(x=>x.id===r.id))){s.conc='';s.pending=0}if(d.conc||duration>0)f.rows=f.rows.filter(r=>!r.conc);if(sp.minutes&&success&&!sp.portable)f.rows=[...f.rows.filter(r=>r.id!==d.id),{id:d.id,name:d.tr,note:str(note),start:g.clock,end:g.clock+sp.minutes,conc:!!d.conc}];
   if(d.id==='Find Familiar'&&success)f.familiar=str(note,100);
-  c.fieldMagic=f;c.mixedCombat={...(c.mixedCombat||{}),...s};for(const m of g.party)expire(g,m.character);
-  Campaign.log(g,'büyü',d.tr+' · '+mode.label+(duration?' · '+duration+' dk':'')+(sp.minutes&&success?' · süre '+sp.minutes+' dk':'')+(!success?' · Etki oluşmadı; bedel harcandı':'')+' · ZE: '+str(note),c.name);
+  c.fieldMagic=f;c.mixedCombat={...(c.mixedCombat||{}),...s};if(success)for(const m of portable)CampaignEffects.apply(g,m.character,d.id);for(const m of g.party){expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before)}
+  Campaign.log(g,'büyü',d.tr+' · '+mode.label+(duration?' · '+duration+' dk':'')+(sp.minutes&&success?' · süre '+sp.minutes+' dk':'')+(!success?' · Etki oluşmadı; bedel harcandı':'')+(portable.length?' · Hedefler: '+portable.map(m=>m.character.name).join(', '):'')+' · ZE: '+str(note),c.name);
   return {ok:true,duration,ends:sp.minutes&&success?g.clock+sp.minutes:null}
  }
  function expire(g,c,endConc=false){if(!c.fieldMagic)return;const previous=Array.isArray(c.fieldMagic.rows)?c.fieldMagic.rows:[],f=state(c,g.clock);if(endConc)f.rows=f.rows.filter(r=>!r.conc);const lost=previous.find(r=>r.conc&&!f.rows.some(x=>x.id===r.id));if(lost&&c.mixedCombat?.conc===lost.id){c.mixedCombat.conc='';c.mixedCombat.pending=0}c.fieldMagic=f}
