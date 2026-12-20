@@ -57,12 +57,13 @@ const Multiclass=(function buildMulticlass(){
     if(manualFeat&&!featAllowed||featAllowed&&asiPicks.length||!featAllowed&&(p.asi&&(asiPicks.length!==2||asiPicks.some(i=>!Number.isInteger(i)||i<0||i>5))||!p.asi&&asiPicks.length))return null;
     const picks=featAllowed?(feat.increase===-1?[]:[feat.increase]):asiPicks,cap=featAllowed&&feat.kind==='epic'?30:20;
     const scores=c.scores.map((v,i)=>v+picks.filter(j=>i===j).length);if(scores.some((v,i)=>v>cap&&v!==c.scores[i]))return null;
+    if(k==='Barbarian'&&p.next===20){for(const i of [0,2])scores[i]=Math.max(scores[i],Math.min(25,scores[i]+4))}
     const oldCon=Math.floor((c.scores[2]-10)/2),newCon=Math.floor((scores[2]-10)/2);
     const levels=read(c);
     const oldHP=baseHP(c,speciesBonus);
     const gain=Math.max(1,roll+oldCon)+speciesBonus+(newCon-oldCon)*p.total;
     levels[k]={level:p.next,subclass:p.subclassDue?subclass:levels[k]?.subclass||''};
-    const progression={...c.progression,classLevels:levels,hpMax:oldHP+gain,subclass:levels[c.class].subclass,history:[...(Array.isArray(c.progression?.history)?c.progression.history:[]),{level:p.total,class:k,classLevel:p.next,raw:roll,hpMode,hpGain:gain,asi:[...asiPicks],subclass:p.subclassDue?subclass:'',epicPending:p.epic&&!featAllowed,...(featAllowed?{feat:{name:feat.name.trim(),kind:feat.kind,increase:feat.increase,manual:true}}:{})}]};
+    const progression={...c.progression,classLevels:levels,hpMax:oldHP+gain,subclass:levels[c.class].subclass,history:[...(Array.isArray(c.progression?.history)?c.progression.history:[]),{level:p.total,class:k,classLevel:p.next,raw:roll,hpMode,hpGain:gain,asi:[...asiPicks],subclass:p.subclassDue?subclass:'',epicPending:p.epic&&!featAllowed,...(k==='Barbarian'&&p.next===20?{primalChampion:[scores[0]-c.scores[0],scores[2]-c.scores[2]]}:{}),...(featAllowed?{feat:{name:feat.name.trim(),kind:feat.kind,increase:feat.increase,manual:true}}:{})}]};
     return {...c,level:p.total,scores,progression};
   }
   const classLevel=(c,k)=>read(c)[k]?.level||0;

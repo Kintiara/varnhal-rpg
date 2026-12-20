@@ -15,7 +15,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   result.death={success:clamp(old?.death?.success,3),fail:clamp(old?.death?.fail,3),stable:old?.death?.stable===true,dead:old?.death?.dead===true};
   if(result.hp>0)result.death={success:0,fail:0,stable:false,dead:false};
   // Derived character data; only the use count and pending trigger are saved.
-  result.maxHP=maxHP;result.barbarianLevel=M.classLevel(c,'Barbarian');result.relentlessUses=result.barbarianLevel>=11?clamp(old?.relentlessUses,9999):0;
+  result.maxHP=maxHP;result.barbarianLevel=M.classLevel(c,'Barbarian');result.relentlessUses=result.barbarianLevel>=11?clamp(old?.relentlessUses,9999):0;result.rageRecoveryUsed=result.barbarianLevel>=15&&old?.rageRecoveryUsed===true;
   result.relentlessPending=result.hp===0&&!result.death.dead&&result.barbarianLevel>=11&&old?.relentlessPending===true&&old?.barbarian?.turns>0;
   const legacyTarget=result.target;
   result.roster={enemies:enemyCount,allies:allyCount};result.targetIndex=clamp(old?.targetIndex,enemyCount-1);
@@ -32,6 +32,10 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
  function spendSlot(c,s,kind,degree,base){if(!Number.isInteger(base)||base<1||!slots(c,s,base).some(x=>x.kind===kind&&x.degree===degree))return false;if(kind==='pact')s.pact++;else s.regular[degree-1]++;return true}
  function heal(s,max,n){if(s.relentlessPending||s.death?.dead||s.effects?.some(e=>e.label==='İyileşme engeli')||!Number.isInteger(n)||n<0)return 0;const gain=Math.min(n,max-s.hp);s.hp+=gain;if(s.hp>0&&s.death)s.death={success:0,fail:0,stable:false,dead:false};return gain}
  function dieHeal(c,s,max,die,raw){const n=M.hitDice(c)[die]||0;if(!s.restOpen||n<1||![6,8,10,12].includes(die)||!Number.isInteger(raw)||raw<1||raw>die||s.hp<=0||s.hp>=max||s.hit[die]>=n)return null;s.hit[die]++;return heal(s,max,Math.max(1,raw+Math.floor((c.scores[2]-10)/2)))}
+ // A successful initiative batch is the only caller that commits this voluntary benefit.
+ const canRecoverRage=(ledger,level)=>level>=15&&ledger?.rageRecoveryUsed!==true&&Number.isInteger(ledger?.spent?.['Barbarian:rage'])&&ledger.spent['Barbarian:rage']>0;
+ function recoverRage(ledger,level){if(!canRecoverRage(ledger,level))return 0;const n=ledger.spent['Barbarian:rage'];ledger.spent['Barbarian:rage']=0;ledger.rageRecoveryUsed=true;return n}
+ const strengthFloor=c=>M.classLevel(c,'Barbarian')>=18&&Number.isInteger(c.scores?.[0])?c.scores[0]:undefined;
  const relentlessDC=ledger=>10+5*(Number.isInteger(ledger?.relentlessUses)?Math.max(0,ledger.relentlessUses):0);
  // The damage is committed once. A pending survival save is not a death save; rage
  // and standing state are retained until the voluntary Constitution save resolves.
@@ -57,7 +61,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
  }else if(s.conc&&n>0)s.pending=Math.max(s.pending,Math.min(30,Math.max(10,Math.floor(n/2))));return true}
  async function deathSave(c,s,roll){if(s.relentlessPending||s.hp!==0||!s.death||s.death.dead||s.death.stable)return null;const champ=M.read(c).Fighter?.subclass==='Champion'&&M.classLevel(c,'Fighter')>=18,a=await roll(20,champ?2:1,'Ölüm kurtulması');if(!Array.isArray(a)||a.length!==(champ?2:1)||a.some(x=>!Number.isInteger(x)||x<1||x>20))return null;const d=Math.max(...a);if(d>= (champ?18:20)){s.hp=1;s.death={success:0,fail:0,stable:false,dead:false};return {d,revived:true}}if(d>=10)s.death.success=Math.min(3,s.death.success+1);else s.death.fail=Math.min(3,s.death.fail+(d===1?2:1));s.death.stable=s.death.success>=3;s.death.dead=s.death.fail>=3;return {d,...s.death}}
  function drop(s){s.conc='';s.pending=0;s.effects=S.clearConc(s.effects);for(const t of s.targets||[s.target])t.effects=S.clearConc(t.effects);for(const k of Object.keys(s.completion?.tokens||{}).filter(k=>/^ally[1-4]$/.test(k)))if(s.completion?.tokens?.[k])s.completion.tokens[k].effects=S.clearConc(s.completion.tokens[k].effects||[])}
- function rest(c,s,max,long){if(s.hp===0||s.relentlessPending)return false;s.relentlessUses=0;for(const r of resources(c))s.spent[r.key]=long||r.short==='all'?0:Math.max(0,s.spent[r.key]-r.short);s.pact=0;if(long){s.regular.fill(0);Object.keys(s.hit).forEach(d=>s.hit[d]=0);s.hp=max;s.temp=0;drop(s);s.effects=[];for(const t of s.targets||[s.target])t.effects=[];s.ward=0;s.warMark=0}s.action=true;s.bonus=true;s.reaction=true;s.styleOpen=true;s.extra=0;s.attackLeft=0;s.surged=false;s.restOpen=!long;s.ward=0;s.warMark=0;return true}
+ function rest(c,s,max,long){if(s.hp===0||s.relentlessPending)return false;s.relentlessUses=0;if(long)s.rageRecoveryUsed=false;for(const r of resources(c))s.spent[r.key]=long||r.short==='all'?0:Math.max(0,s.spent[r.key]-r.short);s.pact=0;if(long){s.regular.fill(0);Object.keys(s.hit).forEach(d=>s.hit[d]=0);s.hp=max;s.temp=0;drop(s);s.effects=[];for(const t of s.targets||[s.target])t.effects=[];s.ward=0;s.warMark=0}s.action=true;s.bonus=true;s.reaction=true;s.styleOpen=true;s.extra=0;s.attackLeft=0;s.surged=false;s.restOpen=!long;s.ward=0;s.warMark=0;return true}
  function useAction(s){if(s.relentlessPending)return false;s.restOpen=false;s.styleOpen=false;if(s.action){s.action=false;return true}if(s.extra){s.extra=0;return true}return false}
  function strike(c,s){if(s.hp===0||(s.target.hp===0||s.target.effects.some(e=>e.label==='Sürgünde')))return false;s.restOpen=false;s.styleOpen=false;if(!s.attackLeft){if(!useAction(s))return false;s.attackLeft=M.attacks(c)}s.attackLeft--;return true}
  function surge(c,s){if(s.hp===0||s.extra||s.surged||!spend(c,s,'Fighter:surge'))return false;s.extra=1;s.surged=true;s.restOpen=false;s.styleOpen=false;return true}
@@ -127,7 +131,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   if(failed){s.target.hp=Math.max(0,s.target.hp-damage);s.target.effects=S.add(s.target.effects,{label:f.effect,spell:f.id,note:f.note,conc:false,repeat:false,repeatSave:null,dc:f.dc,source:'self',turns:1})}
   return {failed,damage,roll:check[0],dc:f.dc,name:f.name};
  }
- return {stageRelentless,resolveRelentless,relentlessDC,deathSave,selectTarget,useReaction,views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
+ return {canRecoverRage,recoverRage,strengthFloor,stageRelentless,resolveRelentless,relentlessDC,deathSave,selectTarget,useReaction,views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
 };
 const MixedCombat=typeof Multiclass!=='undefined'?buildMixedCombat(Multiclass,ClassActions,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildMixedCombat;
