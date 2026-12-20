@@ -89,12 +89,12 @@ const Campaign=(()=>{
    plans.push({c,next:{...persistent,...pick(s,['hp','temp','spent','hit','regular','pact','death','manual']),conc:field?.id||'',restOpen:!long},max})
   }
   g.clock=end;
-  for(const {c,next} of plans){c.mixedCombat=next;c.campRest={...c.campRest,restAt:long?null:end,prepAt:long?end*60+(g.seconds||0):null,prepUsed:{},lastRestStamp:end*60+(g.seconds||0)};if(long)c.campRest.lastLong=end;if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,c,long)}
+  for(const {c,next} of plans){c.mixedCombat=next;c.campRest={...c.campRest,restAt:long?null:end,prepAt:long?end*60+(g.seconds||0):null,prepUsed:{},masteryUsed:{},memorizeUsed:false,lastRestStamp:end*60+(g.seconds||0)};if(long)c.campRest.lastLong=end;if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,c,long)}
   for(const m of g.party){if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before,ids.includes(m.id)?long?'long':'short':null)}
   log(g,'dinlenme',(long?'Uzun (8 saat)':'Kısa (1 saat)')+' · '+plans.map(p=>p.c.name).join(', '));return {ok:true}
  }
  function hitDie(g,id,die,raw,maxHP){
-  const m=getMember(g,id);if(g.archived||g.encounter||!m||m.character.campRest?.restAt!==g.clock)return null;
+  const m=getMember(g,id);if(g.archived||g.encounter||!m||m.character.campRest?.restAt!==g.clock||m.character.campRest?.lastRestStamp!==g.clock*60+(g.seconds||0))return null;
   const c=m.character,max=maxHP(c),s=MixedCombat.state(c,max);s.restOpen=true;const n=MixedCombat.dieHeal(c,s,max,die,raw);if(n===null)return null;
   c.mixedCombat={...c.mixedCombat,hp:s.hp,hit:s.hit,death:s.death};log(g,'dinlenme','Z'+die+' ['+raw+'] · +'+n+' SP',c.name);return {gain:n}
  }

@@ -54,8 +54,8 @@ const buildCompletion=(M,B,S)=>{
  function chooseLore(c,t,db,id,replace=''){if(!has(c,'Bard','College of Lore',6)||!spellOptions(c,db).some(d=>d.id===id)||t.lore.includes(id))return false;
   if(t.lore.length<2&&!replace){t.lore.push(id);t.loreEdit=level(c,'Bard');return true}
   const i=t.lore.indexOf(replace);if(i<0||t.loreEdit>=level(c,'Bard'))return false;t.lore[i]=id;t.loreEdit=level(c,'Bard');return true}
- function chooseStyle(c,t,style,base){if(!has(c,'Fighter','Champion',7)||!styles.includes(style)||t.style||style===(c.classChoices?.style||t.primaryStyle||base))return false;if(!c.classChoices?.style&&!t.primaryStyle){if(!styles.includes(base))return false;t.primaryStyle=base}t.style=style;return true}
- const knownStyles=(c,t)=>unique([c.classChoices?.style||t.primaryStyle,has(c,'Fighter','Champion',7)?t.style:''].filter(Boolean));
+ function chooseStyle(c,t,style,base){if(!has(c,'Fighter','Champion',7)||!styles.includes(style)||t.style||knownStyles(c,t).includes(style)||style===(Multiclass.classChoices(c,'Fighter').style||t.primaryStyle||base))return false;if(!Multiclass.classChoices(c,'Fighter').style&&!t.primaryStyle){if(!styles.includes(base))return false;t.primaryStyle=base}t.style=style;return true}
+ const knownStyles=(c,t)=>unique([...Multiclass.choiceRows(c).map(x=>x.style).filter(v=>styles.includes(v)),Multiclass.classChoices(c,'Fighter').style?'':t.primaryStyle,has(c,'Fighter','Champion',7)?t.style:''].filter(Boolean));
  const styleHas=(c,t,style)=>knownStyles(c,t).includes(style);
  function chooseBlessed(c,t,type){if(level(c,'Cleric')<7||t.blessed||!['strike','spell'].includes(type))return false;t.blessed=type;return true}
  async function roll(roller,d,n,title){let a=[];while(n>0){const k=Math.min(10,n),v=await roller(d,k,title);if(!Array.isArray(v)||v.length!==k||v.some(x=>!Number.isInteger(x)||x<1||x>d))return null;a.push(...v);n-=k}return a}

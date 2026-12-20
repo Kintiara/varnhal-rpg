@@ -10,7 +10,7 @@ function installMulticlassUI(){
  const bonus=c=>c.speciesChoices&&validSpecies(c.species,c.background,c.speciesChoices)?speciesProfile(c.species,c.speciesChoices).hp:0;
  const oldSubOpen=subclassUI.open,oldRoll=rollSheet,oldLab=spellLab,oldActions=classActionUI.open;
  const oldHPBonus=Subclasses.hpBonus;
- Subclasses.hpBonus=c=>c.progression?.classLevels?Object.entries(levels(c)).reduce((n,[k,v])=>n+(v.subclass==='Draconic Sorcery'?v.level:0),0):oldHPBonus(c);
+ Subclasses.hpBonus=c=>c.progression?.classLevels?Object.entries(levels(c)).reduce((n,[k,v])=>n+(v.subclass==='Draconic Sorcery'&&v.level>=3?v.level:0),0):oldHPBonus(c);
  const oldFind=Subclasses.find,oldCurrent=Subclasses.current;
  Subclasses.find=(cl,id)=>{const row=C.find(x=>x.cl===cl&&x.id===id);return oldFind(cl,id)||(row?{...row,features:[]}:undefined)};
  Subclasses.current=c=>oldCurrent(c)||Subclasses.find(c.class,c.progression?.subclass);

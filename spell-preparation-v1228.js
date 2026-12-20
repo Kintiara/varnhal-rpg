@@ -14,6 +14,7 @@ const SpellPreparation=(()=>{
   const can=(isThird?2+Number(l>=10):baseCan[cl]===undefined?0:baseCan[cl]+Number(l>=4)+Number(l>=10))+extra;
   return {can,prepared:isThird?third[l-1]:tables[cl]?.[l-1]||0,book:cl==='Wizard'?6+2*(l-1):0,school:isThird?'Wizard':cl,timing:['Bard','Sorcerer','Warlock','Fighter','Rogue'].includes(cl)?'level':['Paladin','Ranger'].includes(cl)?'rest-one':'rest-any'}
  }
+ const schoolAllowed=(v,d)=>!!d&&(d.classes.includes(capacity(v).school)||v.class==='Bard'&&v.level>=10&&d.level>0&&d.classes.some(cl=>['Cleric','Druid','Wizard'].includes(cl)));
  function raw(c,v){return unique([...(v.class===c.class?[...(c.spellChoices?.can||[]),...(c.spellChoices?.prepared||[])]:[]),...(c.progression?.mixedSpells?.[v.class]||[])])}
  function count(c,v,db,always=[]){
   const cap=capacity(v),exempt=new Set(always),ids=raw(c,v).filter(id=>db[id]&&!exempt.has(id)),can=ids.filter(id=>db[id].level===0),prepared=ids.filter(id=>db[id].level>0);
@@ -22,7 +23,7 @@ const SpellPreparation=(()=>{
  function books(c,v,db,bonus=[]){if(v.class!=='Wizard')return [];return unique([...(v.class===c.class?c.spellChoices?.book||[]:[]),...(c.progression?.mixedBooks?.Wizard||[]),...raw(c,v).filter(id=>db[id]?.level>0),...bonus]).filter(id=>db[id]?.level>0)}
  function canAdd(c,v,d,db,always=[],bonus=[]){
   const x=count(c,v,db,always);
-  if(!d||!db[d.id]||always.includes(d.id)||raw(c,v).includes(d.id)||!d.classes.includes(x.school))return false;
+  if(!d||!db[d.id]||always.includes(d.id)||raw(c,v).includes(d.id)||!schoolAllowed(v,d))return false;
   const max=Multiclass.casting(c).knownMax[v.class]||0;if(d.level>max||d.level<0)return false;
   if(d.level===0)return x.canIds.length<x.can;
   return x.preparedIds.length<x.prepared&&(v.class!=='Wizard'||books(c,v,db,bonus).includes(d.id)||books(c,v,db,[]).length<x.book)
@@ -42,6 +43,6 @@ const SpellPreparation=(()=>{
   return true
  }
  function allyLimit(x,db,ids){const cap=capacity(x);return unique(ids).filter(id=>db[id]?.level===0).length<=cap.can&&unique(ids).filter(id=>db[id]?.level>0).length<=cap.prepared}
- return {capacity,raw,count,books,canAdd,add,remove,allyLimit};
+ return {capacity,schoolAllowed,raw,count,books,canAdd,add,remove,allyLimit};
 })();
 if(typeof module!=='undefined')module.exports=SpellPreparation;

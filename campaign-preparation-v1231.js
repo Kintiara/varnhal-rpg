@@ -9,6 +9,7 @@ const CampaignPreparation=(()=>{
  const wizardBook=(c,v,db)=>P.books(c,v,db,(Array.isArray(c.mixedCombat?.mastery?.book)?c.mixedCombat.mastery.book:[]).map(x=>x.id));
  function always(c,v,db){
   const out=[...Subclasses.spells(v),...Completion.extraSpells(c,{...(c.mixedCombat?.completion||{}),lore:Array.isArray(c.mixedCombat?.completion?.lore)?c.mixedCombat.completion.lore:[]},v,db)];
+  if(v.class==='Bard'&&v.level>=20)out.push('Power Word Heal','Power Word Kill');
   if(v.class==='Ranger')out.push('Hunter’s Mark');
   if(v.class==='Paladin'&&v.level>=2)out.push('Divine Smite');
   if(v.class==='Rogue'&&P.capacity(v).school==='Wizard')out.push('Mage Hand');
@@ -22,7 +23,7 @@ const CampaignPreparation=(()=>{
   const raw=unique([...P.raw(c,v),...(cl==='Wizard'?list(c.mixedCombat?.mastery?.prepared):[])]),
     current=raw.filter(id=>db[id]&&!free.includes(id)),
     can=current.filter(id=>db[id].level===0),prepared=current.filter(id=>db[id].level>0);
-  const choices=Object.values(db).filter(d=>d.classes.includes(cap.school)&&d.level<=max&&!free.includes(d.id)&&(d.level===0?cap.can>0:cap.prepared>0&&(cl!=='Wizard'||book.includes(d.id))));
+  const choices=Object.values(db).filter(d=>P.schoolAllowed(v,d)&&d.level<=max&&!free.includes(d.id)&&(d.level===0?cap.can>0:cap.prepared>0&&(cl!=='Wizard'||book.includes(d.id))));
   return {v,cap,free,max,book,can,prepared,choices,open:cap.prepared>0&&cap.timing!=='level'&&eligible(g,c,cl)}
  }
  const diff=(a,b)=>a.filter(x=>!b.includes(x));
@@ -40,7 +41,12 @@ const CampaignPreparation=(()=>{
   if(cl==='Wizard'&&(newCan.length>Math.max(1,cap.can-oldCan.length)||removedCan.length>Math.max(1,oldCan.length-cap.can)||can.length<Math.min(oldCan.length,cap.can)))return {error:'Büyücü bir basit büyüyü değiştirebilir.'};
   if(prepared.length<Math.min(oldPrep.length,cap.prepared))return {error:'Hazırlanan listeyi boşaltmak yerine geçerli büyülerle değiştir.'};
   if(cap.timing==='rest-one'&&(newPrep.length>Math.max(1,cap.prepared-oldPrep.length)||removedPrep.length>Math.max(1,oldPrep.length-cap.prepared)))return {error:'Bu sınıf uzun dinlenmede yalnız bir hazırlanmış büyüyü değiştirebilir.'};
-  const keep=P.raw(c,p.v).filter(id=>free.includes(id)||!db[id]);
+  write(c,cl,p,can,prepared,db);
+  c.campRest.prepUsed={...c.campRest.prepUsed,[cl]:true};Campaign.log(g,'hazırlık',cl+' · '+prepared.length+' hazırlanmış / '+can.length+' basit · '+[...newPrep,...newCan].map(id=>db[id].tr).join(', '),c.name);
+  return {ok:true,added:[...newPrep,...newCan],removed:[...removedPrep,...removedCan]}
+ }
+ function write(c,cl,p,can,prepared,db){
+  const free=p.free,oldPrep=p.prepared,keep=P.raw(c,p.v).filter(id=>free.includes(id)||!db[id]);
   if(cl==='Wizard'){
    c.progression??={};c.progression.mixedBooks??={};c.progression.mixedBooks.Wizard=unique([...p.book,...oldPrep]);
    if(c.class==='Wizard'){c.spellChoices??={};c.spellChoices.book=unique([...list(c.spellChoices.book),...p.book])}
@@ -49,8 +55,18 @@ const CampaignPreparation=(()=>{
   c.progression??={};c.progression.mixedSpells??={};
   if(c.class===cl){c.spellChoices??={};c.spellChoices.can=unique([...can,...keep.filter(id=>db[id]?.level===0)]);c.spellChoices.prepared=unique([...prepared,...keep.filter(id=>db[id]?.level>0)]);c.progression.mixedSpells[cl]=keep.filter(id=>!db[id]);}
   else c.progression.mixedSpells[cl]=unique([...can,...prepared,...keep]);
-  c.campRest.prepUsed={...c.campRest.prepUsed,[cl]:true};Campaign.log(g,'hazırlık',cl+' · '+prepared.length+' hazırlanmış / '+can.length+' basit · '+[...newPrep,...newCan].map(id=>db[id].tr).join(', '),c.name);
-  return {ok:true,added:[...newPrep,...newCan],removed:[...removedPrep,...removedCan]}
+ }
+ function memoryOptions(g,c,db){
+  const p=describe(g,c,'Wizard',db);
+  if(!p||p.v.level<5)return null;
+  const open=!g.archived&&!g.encounter&&c.campRest?.restAt===g.clock&&c.campRest?.lastRestStamp===stamp(g)&&!c.campRest?.memorizeUsed,remove=p.prepared,add=p.choices.filter(d=>d.level>0&&!remove.includes(d.id)).map(d=>d.id);
+  return {open,p,remove,add}
+ }
+ function memorize(g,id,remove,add,db,approved){
+  const m=member(g,id),c=m?.character,o=c&&memoryOptions(g,c,db);
+  if(!approved||!o?.open||!o.remove.includes(remove)||!o.add.includes(add))return {error:'5+ Büyücü, kısa dinlenme bitişi, ZE onayı ve bir geçerli kitap büyüsü değişimi gerekli.'};
+  write(c,'Wizard',o.p,o.p.can,o.p.prepared.map(v=>v===remove?add:v),db);
+  c.campRest.memorizeUsed=true;Campaign.log(g,'hazırlık','Büyü ezberleme · '+db[remove].tr+' → '+db[add].tr,c.name);return {ok:true}
  }
  // Separate campaign-found written spell inventory. A scroll is spell-specific, not blank parchment.
  function scrolls(c,db){return Object.fromEntries(Object.entries(c.magicScrolls||{}).filter(([id,n])=>Object.hasOwn(db,id)&&Number.isInteger(n)&&n>0&&n<=99))}
@@ -91,5 +107,5 @@ const CampaignPreparation=(()=>{
  }
  function evokerOptions(c,db){const v=B.view(c,'Wizard');if(!v)return [];const book=wizardBook(c,v,db);return Mastery.learnOptions(c,{book:Array.isArray(c.mixedCombat?.mastery?.book)?c.mixedCombat.mastery.book:[]},db).filter(x=>!book.includes(x.id))}
  function evokerLearn(g,id,spell,db,approved){const m=member(g,id);if(!m||!approved)return false;const c=m.character,option=evokerOptions(c,db).find(r=>r.id===spell);if(!option)return false;c.mixedCombat??={};c.mixedCombat.mastery??={};c.mixedCombat.mastery.book=[...(c.mixedCombat.mastery.book||[]),option];Campaign.log(g,'büyü kitabı',db[spell].tr+' · Çağrışım Bilgini / seviye '+option.at,c.name);return true}
- return {stamp,always,describe,prepare,scrolls,grant,copyPlan,transcribe,evokerOptions,evokerLearn}
+ return {stamp,always,describe,prepare,memoryOptions,memorize,scrolls,grant,copyPlan,transcribe,evokerOptions,evokerLearn}
 })();
