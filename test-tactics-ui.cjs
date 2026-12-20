@@ -403,6 +403,19 @@ const test=async(api)=>{
  check('Ally Pounce and Rage apply together without normal movement spend',c.mixedCombat.completion.tokens.ally1.pos.join()==='3,1,0'&&c.mixedCombat.completion.tokens.ally1.moved===0&&st().bonusUsed&&st().spent['Barbarian:rage']===1);
  change('apPrimalCheckally1','Gizlilik');await click('apPrimalRollally1');
  check('Ally makes own Strength skill roll with advantage',api.rolls.at(-1).title.includes('Gizlilik')&&api.rolls.at(-1).n===2);
+ // Dev.12.41: ordinary Monk gets access to wind, route-specific jump and accurate Dash budget.
+ c=mk('Monk','v-shadow',5);api.board(c,[]);api.open(c,true,()=>{});
+ check('ordinary Monk speed bonus and free Step of Wind exposed',markup.includes('hareket 0 ft / 40 ft')&&!!get('mbStepWind'));
+ await click('mbStepWind');check('free Step of Wind adds effective walking speed but no Focus cost',markup.includes('hareket 0 ft / 80 ft')&&c.mixedCombat.spent['Monk:focus']===0&&!c.mixedCombat.bonus);
+ await click('mbNext');check('Dash reset next turn',markup.includes('hareket 0 ft / 40 ft'));
+ change('mbWindFocus',true);await click('mbStepWind');change('cpX',13);change('cpY',10);await click('cpJump');
+ check('focused standing jump in UI changes position and spends actual distance',c.mixedCombat.completion.tokens.self.pos.join()==='13,10,0'&&c.mixedCombat.completion.tokens.self.moved===15&&c.mixedCombat.spent['Monk:focus']===1);
+ change('cpX',19);change('cpJumpRun',true);await click('cpJump');
+ check('approved running jump uses doubled range',c.mixedCombat.completion.tokens.self.pos.join()==='19,10,0'&&c.mixedCombat.completion.tokens.self.moved===45);
+ c=mk('Wizard','Evoker',5);api.board(c,[mk('Monk','v-shadow',5)]);api.open(c,true,()=>{});
+ change('apFocusally1',true);await click('apWindStepally1');change('cpActor','ally1');change('cpGMmove',true);change('cpX',3);change('cpY',0);await click('cpJump');
+ check('allied focused jump is independently actionable',c.mixedCombat.completion.tokens.ally1.pos.join()==='3,0,0'&&c.mixedCombat.completion.tokens.ally1.moved===15&&st().spent['Monk:focus']===1&&c.mixedCombat.bonus);
+ await click('enAllyTurnally1');check('ally jump marker and Dash expire end of turn',!c.mixedCombat.completion.tokens.ally1.effects.some(e=>e.spell==='ally-class-wind-jump'||e.spell==='ally-class-dash'));
  return n;
 };
 new Function('document','localStorage','confirm','window','test',scripts.join('\n')+`\nconst rolls=[];let cancelRage=false,cancelInit=0,lowSave=false;GameDice.batch=async(d,n,title)=>{rolls.push({d,n,title});if(cancelInit&&title.includes('İnisiyatif ·')&&!--cancelInit)return null;if(lowSave&&title.includes('KUV kurtulması')){lowSave=false;return Array(n).fill(1)}if(cancelRage&&title.includes('Dirençli Öfke')){cancelRage=false;return null}return Array(n).fill(d===20?15:Math.min(4,d))};GameDice.attack=async()=>({hit:true,critical:false,damage:7,total:20});return test({catalog:VarnhalSubclassCatalog,open:openMixedCombat,stats:Equipment.stats,rolls,cancelRage:()=>cancelRage=true,cancelInit:()=>cancelInit=2,lowSave:()=>lowSave=true,campaignUI:CampaignUI,db,board:(hero,allies)=>{const state=MixedCombat.state(hero,hp(hero)),t=Completion.state(hero,{},spellData,3,2),en=Encounter.state({},3,2);state.completion=t;state.encounter=en;t.map=true;allies.forEach((ch,i)=>{const k='ally'+(i+1);Encounter.assignAlly(t,en,k,'custom',ch.class);if(!AllyParty.configure(state,t,en,k,AllyParty.fromCharacter(ch,spellData,40,Equipment.stats(ch,ch.equipment).ac,30),spellData))throw Error('ally setup')});t.tokens.self.pos=[10,10,0];t.tokens.ally1.pos=[3,3,0];t.tokens.ally2.pos=[3,4,0];t.tokens.enemy0.pos=[4,3,0];t.tokens.enemy1.pos=[2,3,0];t.tokens.enemy2.pos=[15,15,0];hero.mixedCombat=state;}});`)(document,localStorage,confirm,{addEventListener(){}},test).then(n=>console.log(n+' simulated DOM checks passed')).catch(e=>{console.error(e);process.exitCode=1});
