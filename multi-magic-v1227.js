@@ -39,7 +39,7 @@ const MultiMagic=(()=>{
   for(let j=0;j<shots.length;j++){
    const i=shots[j],target=ctx.forTarget(i,j),sub={...d,rays:1,raysUp:0,up:0,dice:d.id==='Magic Missile'?[1,4]:d.dice};
    if(d.id==='Magic Missile'&&target.shielded){rows.push({i,out:{damage:0,hits:0,crits:0,parts:[],logs:['Kalkan · füze engellendi'],effect:null},blocked:true});continue}
-   const out=await S.resolve(sub,{...ctx,...target,slot:d.level,level:1,damageBonus:bonus,affinityBonus:affinity,firstAttackAdv:!guideUsed.has(i)&&!!target.firstAttackAdv},(die,n,label)=>roller(die,n,'Işın '+(j+1)+' · Hedef '+(i+1)+' · '+label));
+   const out=await S.resolve(sub,{...ctx,...target,slot:d.level,level:1,damageBonus:bonus,affinityBonus:affinity,firstAttackAdv:!guideUsed.has(i)&&!!target.firstAttackAdv,firstAttackBonus:guideUsed.has(i)?0:target.firstAttackBonus||0},(die,n,label)=>roller(die,n,'Işın '+(j+1)+' · Hedef '+(i+1)+' · '+label));
    if(!out||out.manual)return null;
    if(d.attack)guideUsed.add(i);
    if(out.damage>0||out.hits>0||d.auto){bonus=0;if(d.damage===ctx.affinityType)affinity=0}

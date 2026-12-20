@@ -5,7 +5,7 @@ const buildBarbarianRules=function buildBarbarianRules(M,B,S){
  const clamp=(n,max)=>Number.isInteger(n)?Math.max(0,Math.min(n,max)):0;
  const mod=n=>Math.floor((n-10)/2);
  function feature(c){const r=M.read(c).Barbarian;if(!r)return null;return {id:r.level>=3&&names[r.subclass]?r.subclass:'',name:names[r.subclass]||'Barbar',level:r.level,bonus:r.level>=16?4:r.level>=9?3:2,dc:8+M.proficiency(c)+mod(c.scores[0])}}
- function state(c,old){const f=feature(c),o=f&&old?.id===f.id?old:{};return {id:f?.id||'',turns:clamp(o?.turns,100),age:clamp(o?.age,100),maintained:o?.maintained===true,reckless:o?.reckless===true,recklessChosen:o?.recklessChosen===true,attacked:o?.attacked===true,frenzyUsed:o?.frenzyUsed===true,subUsed:o?.subUsed===true,form:Object.hasOwn(forms,o?.form)?o.form:'',rune:clamp(o?.rune,6),guard:clamp(o?.guard,100),runeUsed:o?.runeUsed===true,frightUsed:o?.frightUsed===true}}
+ function state(c,old){const f=feature(c),o=f&&old?.id===f.id?old:{};return {id:f?.id||'',turns:clamp(o?.turns,100),age:clamp(o?.age,100),maintained:o?.maintained===true,reckless:o?.reckless===true,recklessChosen:o?.recklessChosen===true,attacked:o?.attacked===true,frenzyUsed:o?.frenzyUsed===true,brutalUsed:o?.brutalUsed===true,subUsed:o?.subUsed===true,form:Object.hasOwn(forms,o?.form)?o.form:'',rune:clamp(o?.rune,6),guard:clamp(o?.guard,100),runeUsed:o?.runeUsed===true,frightUsed:o?.frightUsed===true}}
  function stop(t){t.turns=0;t.age=0;t.maintained=false;t.form='';t.rune=0;t.guard=0;t.runeUsed=false}
  const active=t=>t.turns>0;
  function canStart(c,s,t,ctx){const f=feature(c);return !!f&&s.hp>0&&s.bonus&&!active(t)&&ctx.heavy!==true&&B.left(c,s,'Barbarian:rage')>0&&(f.id!=='v-beast'||Object.hasOwn(forms,ctx.form))}
@@ -18,8 +18,8 @@ const buildBarbarianRules=function buildBarbarianRules(M,B,S){
  if(rune===6)s.hp=Math.min(ctx.maxHP??s.hp,s.hp+f.bonus);
  return 'Öfke etkin'+(t.form?' · '+forms[t.form]:'')+(rune?' · '+runes[rune-1]:'')}
  function extend(s,t){if(!active(t)||!s.bonus||s.hp<=0)return false;s.bonus=false;t.maintained=true;s.restOpen=false;return true}
- function next(c,s,t,incapacitated=false){const f=feature(c);if(active(t)){t.age++;t.turns--;if(s.hp<=0||incapacitated||(f.level<15&&t.age>1&&!t.maintained)||!t.turns)stop(t);else t.maintained=false}t.reckless=false;t.recklessChosen=false;t.attacked=false;t.frenzyUsed=false;t.subUsed=false}
- function rest(t,long=false){if(long)t.frightUsed=false;stop(t);t.reckless=false;t.recklessChosen=false;t.attacked=false;t.frenzyUsed=false;t.subUsed=false}
+ function next(c,s,t,incapacitated=false){const f=feature(c);if(active(t)){t.age++;t.turns--;if(s.hp<=0||incapacitated||(f.level<15&&t.age>1&&!t.maintained)||!t.turns)stop(t);else t.maintained=false}t.reckless=false;t.recklessChosen=false;t.attacked=false;t.frenzyUsed=false;t.brutalUsed=false;t.subUsed=false}
+ function rest(t,long=false){if(long)t.frightUsed=false;stop(t);t.reckless=false;t.recklessChosen=false;t.attacked=false;t.frenzyUsed=false;t.brutalUsed=false;t.subUsed=false}
  const canReckless=(c,t)=>!!feature(c)&&feature(c).level>=2&&!t.attacked&&!t.recklessChosen;
  function setReckless(c,t){if(!canReckless(c,t))return false;t.reckless=true;t.recklessChosen=true;return true}
  function resistance(t,n,type){return active(t)&&['ezici','kesici','delici'].includes(String(type||'').toLocaleLowerCase('tr'))?Math.floor(n/2):n}
