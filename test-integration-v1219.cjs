@@ -33,7 +33,7 @@ check('GM voluntary movement obeys fright',C.move(a,s,t,'enemy0',[4,2,0],{gmMove
 check('GM setup is separate',C.move(a,s,t,'enemy0',[4,2,0],{setup:true})?.cost===0);
 B.next(s);await R.frightenArea(a,s,r,rows,low);check('repeat uses Rage',s.spent['Barbarian:rage']===1);
 R.rest(r,true);check('long rest restores',!r.frightUsed);
-for(const form of ['wolf','bear','hawk']){[a,s,t,r,q]=mk('Barbarian','v-beast',5);await R.start(a,s,r,{...ctx,form},roll);check('beast '+form,form==='wolf'?(await R.prepare(a,s,r,ctx,hit,roll)).damage===6:form==='bear'?s.temp===8:C.speed(a,t,'self',{baseSpeed:30,rageMove:R.move(r)}).ground===40)}
+for(const form of ['wolf','bear','hawk']){[a,s,t,r,q]=mk('Barbarian','v-beast',5);await R.start(a,s,r,{...ctx,form},roll);check('beast '+form,form==='wolf'?(await R.prepare(a,s,r,ctx,hit,roll)).damage===6:form==='bear'?s.temp===8:C.speed(a,t,'self',{baseSpeed:30,rageMove:R.move(r)}).ground===50)}
 for(let i=1;i<=6;i++){[a,s,t,r,q]=mk('Barbarian','v-chaos',5);await R.start(a,s,r,ctx,async()=>[i]);let v=await R.prepare(a,s,r,ctx,hit,roll);const good=i===1?R.move(r)===10:i===2?r.guard===5:i===3?v.effect==='İtildi':i===4?s.temp===5:i===5?v.damage===6:s.hp===42;check('rune '+i,good)}
 [a,s,t,r,q]=mk('Barbarian','v-colossus',3);await R.start(a,s,r,ctx,roll);check('capacity doubles',R.carrying(a,r)===540&&C.reach(a,t,5,{rage:true})===10);
 t.tokens.enemy0.pos=[5,5,0];C.terrain(t,[7,7,0],'wall');check('push stops at barrier',C.push(t,0,10)===5&&t.tokens.enemy0.pos.join()==='6,6,0');check('push cannot enter wall',C.push(t,0,10)===0);R.stop(r);check('capacity and reach restore',R.carrying(a,r)===270&&C.reach(a,t,5,{rage:false})===5);

@@ -17,6 +17,7 @@ const CampaignLevel=(()=>{
   const oldMax=maxHP(c),old=B.state(c,oldMax);if(old.hp<=0||old.death.dead)return false;const levels=M.read(c);levels[cl].subclass=sub;c.progression??={};c.progression.classLevels=levels;c.progression.subclass=levels[c.class].subclass;
   c.mixedCombat??={};c.mixedCombat.hp=Math.min(maxHP(c),old.hp+Math.max(0,maxHP(c)-oldMax));if(c.campRest)c.campRest={...c.campRest,prepAt:null,restAt:null,lastRestStamp:null};Campaign.log(g,'gelişim',cl+' · eksik uzmanlık kaydedildi: '+catalog(cl).find(x=>x.id===sub).name,c.name);return true
  }
+ function repairPrimal(g,id,skill,approved){const m=allowed(g,id),c=m?.character;if(!c||!approved||!BarbarianRules.choosePrimal(c,skill,allSkills(c)))return false;Campaign.log(g,'gelişim','İlkel Bilgi · '+skill+' yeterliliği',c.name);return true}
  const masteryMax=(cl,l)=>!l?0:cl==='Fighter'?3+Number(l>=4)+Number(l>=10)+Number(l>=16):cl==='Barbarian'?2+Number(l>=4)+Number(l>=10):['Paladin','Ranger','Rogue'].includes(cl)?2:0;
  function setChoices(c,cl,x){if(c.class===cl)c.classChoices=x;else{c.progression.mixedClassChoices??={};c.progression.mixedClassChoices[cl]=x}}
  function addTraining(c,k,cl,rows){if(!rows.length)return;c.progression[k]??={};c.progression[k][cl]=unique([...list(c.progression[k][cl]),...rows])}
@@ -153,5 +154,5 @@ const CampaignLevel=(()=>{
   Campaign.log(g,'gelişim','Seviye '+result.level+' · '+cl+' '+q.p.next+' · '+(d.hpMode==='fixed'?'Sabit '+h.raw:'Z'+q.p.die+' ['+h.raw+']')+' · azami SP '+signed(gain)+' · '+(q.sub?catalog(cl).find(x=>x.id===q.sub).name+' · ':'')+(h.feat?'ZE yeteneği: '+h.feat.name+' · ':'')+h.spells.preparedAdded.length+' yeni hazır / '+h.spells.bookAdded.length+' kitap büyüsü',result.name);
   return {ok:true,level:result.level,hpGain:gain,raw:h.raw,character:result}
  }
- return {xp,mode,assign,catalog,missing,preview,suggest,plan,advance,masteryMax,masteryRestOptions,masteryRest,validateSpells}
+ return {xp,mode,assign,repairPrimal,catalog,missing,preview,suggest,plan,advance,masteryMax,masteryRestOptions,masteryRest,validateSpells}
 })();
