@@ -305,6 +305,21 @@ const test=async(api)=>{
  check('Paladin free smite actual damage and independent bonus',st().smiteFree&&st().bonusUsed&&markup.includes('İlahi darbe +8 ışınım')&&st().regular[0]===0);
  await click('enAllyTurnally1');change('apItemally1','item-1');change('apItemTargetally1','enemy1');check('item approval gate',get('apUseItemally1').disabled);change('apItemApprovedally1',true);await click('apUseItemally1');
  check('linked item uses actual charge not slot',st().sheet.items[0].charges===2&&st().acted&&!st().bonusUsed&&st().regular[0]===0&&markup.includes('Kül Asası'));
+ // Dev.12.35: advanced attack effects and shared defensive reactions.
+ c=mk('Wizard','Evoker',5);const advancedMonk=mk('Monk','Warrior of the Open Hand',13);advancedMonk.equipment={items:{Quarterstaff:1},weapon:'Quarterstaff',armor:'',shield:'',grip:'one'};api.board(c,[advancedMonk]);api.open(c,true,()=>{});
+ check('advanced Monk controls are visible',!!get('apStunally1')&&!!get('apSlowFallally1')&&markup.includes('Enerjiyi saptır'));
+ change('apStunally1',true);change('apWeaponTargetally1','0');await click('apWeaponAttackally1');
+ check('Stunning Strike rolls a save and spends focus on successful hit',st().stunUsed&&st().spent['Monk:focus']===1&&api.rolls.some(r=>r.title.includes('Sersemletici vuruş')));
+ check('save result writes actual split marker',c.mixedCombat.targets[0].effects.some(e=>e.spell==='ally-class-stun-speed'||e.spell==='ally-class-stun'));
+ await click('enAllyTurnally1');check('stun marker expires on source turn',!c.mixedCombat.targets[0].effects.some(e=>e.spell.startsWith('ally-class-stun'))&&!st().stunUsed);
+ change('apDefenseally1','deflect');change('rxCastTarget','ally1');change('rxEnemySpell','Fire Bolt');change('rxEnemyDegree',0);change('rxApproved',true);const hpBefore=c.mixedCombat.completion.tokens.ally1.hp;await click('rxDeclare');await click('rxResolve');
+ check('enemy spell attack triggers Deflect Energy without focus spending',st().reactionUsed&&st().spent['Monk:focus']===1&&c.mixedCombat.completion.tokens.ally1.hp===hpBefore&&api.rolls.some(r=>r.title.includes('Saldırı saptırma')));
+ await click('enAllyTurnally1');check('deflect shares resettable reaction',!st().reactionUsed);
+ c=mk('Wizard','Evoker',5);const advancedBarb=mk('Barbarian','Berserker',9);advancedBarb.equipment={items:{Greatsword:1},weapon:'Greatsword',armor:'',shield:'',grip:'two'};api.board(c,[advancedBarb]);api.open(c,true,()=>{});
+ change('apRecklessally1',true);change('apBrutalally1','hamstring');change('apWeaponTargetally1','0');await click('apWeaponAttackally1');
+ check('Brutal Strike actual roll and nonstacking speed effect',st().brutalUsed&&api.rolls.some(r=>r.title.includes('Acımasız darbe')&&r.d===10)&&c.mixedCombat.targets[0].effects.some(e=>e.spell==='ally-class-hamstring'));
+ check('Brutal Strike renders selected option and spent flag',markup.includes('Bu tur kullanıldı')&&markup.includes('−15 ft'));
+ await click('enAllyTurnally1');check('brutal choice renews and slow expires',!st().brutalUsed&&!c.mixedCombat.targets[0].effects.some(e=>e.spell==='ally-class-hamstring'));
  return n;
 };
 new Function('document','localStorage','confirm','window','test',scripts.join('\n')+`\nconst rolls=[];GameDice.batch=async(d,n,title)=>{rolls.push({d,n,title});return Array(n).fill(d===20?15:Math.min(4,d))};GameDice.attack=async()=>({hit:true,critical:false,damage:7,total:20});return test({catalog:VarnhalSubclassCatalog,open:openMixedCombat,stats:Equipment.stats,rolls,campaignUI:CampaignUI,db,board:(hero,allies)=>{const state=MixedCombat.state(hero,hp(hero)),t=Completion.state(hero,{},spellData,3,2),en=Encounter.state({},3,2);state.completion=t;state.encounter=en;t.map=true;allies.forEach((ch,i)=>{const k='ally'+(i+1);Encounter.assignAlly(t,en,k,'custom',ch.class);if(!AllyParty.configure(state,t,en,k,AllyParty.fromCharacter(ch,spellData,40,Equipment.stats(ch,ch.equipment).ac,30),spellData))throw Error('ally setup')});t.tokens.self.pos=[10,10,0];t.tokens.ally1.pos=[3,3,0];t.tokens.ally2.pos=[3,4,0];t.tokens.enemy0.pos=[4,3,0];t.tokens.enemy1.pos=[2,3,0];t.tokens.enemy2.pos=[15,15,0];hero.mixedCombat=state;}});`)(document,localStorage,confirm,{addEventListener(){}},test).then(n=>console.log(n+' simulated DOM checks passed')).catch(e=>{console.error(e);process.exitCode=1});
