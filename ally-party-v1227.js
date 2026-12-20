@@ -2,7 +2,7 @@
 // Editable independent party sheets, spell resources, and concentration.
 const AllyParty=(()=>{
  const M=Multiclass,C=Completion,S=SpellCombat,R=Reactions,CR=CombatRules;
- const supported=['Fire Bolt','Ray of Frost','Eldritch Blast','Sacred Flame','Vicious Mockery','Magic Missile','Scorching Ray','Guiding Bolt','Cure Wounds','Healing Word','Bless','Shield of Faith','Hold Person','Hold Monster','Blindness/Deafness','Blight','Heal','Lesser Restoration','Spare the Dying','Shocking Grasp','Starry Wisp','Ray of Sickness','Inflict Wounds','Chill Touch','Poison Spray','Mass Healing Word'];
+ const supported=['Fire Bolt','Ray of Frost','Eldritch Blast','Sacred Flame','Vicious Mockery','Magic Missile','Scorching Ray','Guiding Bolt','Cure Wounds','Healing Word','Bless','Shield of Faith','Hold Person','Hold Monster','Blindness/Deafness','Blight','Heal','Lesser Restoration','Spare the Dying','Shocking Grasp','Starry Wisp','Ray of Sickness','Inflict Wounds','Chill Touch','Poison Spray','Mass Healing Word','Mage Armor','Longstrider'];
  const castAbility={Bard:5,Cleric:4,Druid:4,Paladin:5,Ranger:4,Sorcerer:5,Warlock:5,Wizard:3};
  const saves={Barbarian:[0,2],Bard:[1,5],Cleric:[4,5],Druid:[3,4],Fighter:[0,2],Monk:[0,1],Paladin:[4,5],Ranger:[0,1],Rogue:[1,3],Sorcerer:[2,5],Warlock:[4,5],Wizard:[3,4]};
  const weapons={staff:{name:'Asa',range:5,die:6,type:'Ezici',ability:0},sword:{name:'Kılıç',range:5,die:8,type:'Kesici',ability:0},dagger:{name:'Hançer',range:5,die:4,type:'Delici',ability:1},bow:{name:'Kısa yay',range:80,die:6,type:'Delici',ability:1}};
@@ -56,10 +56,10 @@ const AllyParty=(()=>{
  function spend(a,key,n=1){if(!Number.isInteger(n)||n<1||left(a,key)<n)return false;a.spent??={};a.spent[key]=(a.spent[key]||0)+n;return true}
  const ammoLeft=a=>a.sheet.gear?.ammoKey?Math.max(0,a.sheet.gear.ammo-(a.ammoUsed||0)):Infinity;
  const attacks=a=>{const w=profile(a.sheet).weapon;return w.loading?1:M.attacks(character(a.sheet))};
- const multiLimit=(d,slot)=>d?.id==='Bless'?Math.max(3,(slot||1)+2):d?.id==='Mass Healing Word'?6:1;
+ const multiLimit=(d,slot)=>d?.id==='Bless'?Math.max(3,(slot||1)+2):d?.id==='Mass Healing Word'?6:d?.id==='Longstrider'?Math.max(1,slot||1):1;
  const selected=(d,o)=>Array.isArray(o.targets)&&o.targets.length?o.targets:[o.target];
  const isHeal=d=>!!(d.heal||d.fixedHeal||d.fullHeal);
- const beneficial=d=>isHeal(d)||['Bless','Shield of Faith','Lesser Restoration','Spare the Dying'].includes(d.id);
+ const beneficial=d=>isHeal(d)||['Bless','Shield of Faith','Lesser Restoration','Spare the Dying','Mage Armor','Longstrider'].includes(d.id);
  const actors=(s,t)=>['self',...C.allyKeys(t),...s.targets.map((_,i)=>'enemy'+i)];
  const enemy=k=>/^enemy[0-5]$/.test(k);
  const token=(s,t,k)=>k==='self'?s:enemy(k)?s.targets[Number(k.slice(5))]:t.tokens[k];
@@ -84,13 +84,14 @@ const AllyParty=(()=>{
   const range=d.id==='Spare the Dying'?15*2**(a.sheet.level>=17?3:a.sheet.level>=11?2:a.sheet.level>=5?1:0):R.range(d);
   if(t.map&&keys.some(k=>C.dist(source.pos,t.tokens[k].pos)>range||!C.lineOfSight(t,source.pos,t.tokens[k].pos)))return 'Müttefikin hedefi menzil veya görüş dışında.';
   if(!t.map&&!o.approved)return 'Haritasız hedefi ZE doğrulamalı.';
+  if(d.id==='Mage Armor'&&(o.target==='self'?o.selfArmor:!en.allies[o.target]?.sheet||en.allies[o.target].sheet.gear?.armor))return 'Büyü zırhı yalnız zırhsız ve karakter kâğıdı olan hedefte kullanılabilir.';
   if(d.id==='Hold Person'&&!o.approved)return 'İnsansı hedefi ZE doğrulamalı.';
   if(d.id==='Spare the Dying'&&(!C.dying(token(s,t,o.target))||o.target===k))return 'Ölüm kurtulması yapan canlı hedef gerekli.';
   if(d.id==='Lesser Restoration'){const to=token(s,t,o.target);if(!['Kör','Sağır','Felçli','Zehirlenmiş'].includes(o.cleanse)||!to.effects.some(e=>e.label===o.cleanse)&&!(o.target==='self'&&s.manual.includes(o.cleanse)))return 'Kaldırılacak uygun durum yok.'}
   return null
  }
  async function cast(c,s,t,en,k,d,o,roll){
-  const error=valid(s,t,en,k,d,o);if(error)return {error};
+  const error=valid(s,t,en,k,d,{...o,selfArmor:!!c.equipment?.armor});if(error)return {error};
   const a=en.allies[k],source=t.tokens[k],to=token(s,t,o.target),x=a.sheet,keys=selected(d,o),cl=sourceFor(a,d,o.source),ability=mod(x.scores[abilityIndex(x,cl)]),life=x.linked&&x.classLevels.Cleric?.subclass==='Life Domain'?x.classLevels.Cleric.level:0,enemyIndex=enemy(o.target)?Number(o.target.slice(5)):-1;
   const fl=CR.flags(to.effects.map(e=>e.label)),own=CR.flags(source.effects.map(e=>e.label)),near=t.map&&C.dist(source.pos,t.tokens[o.target].pos)<=5,hostileNear=t.map&&s.targets.some((a,i)=>a.hp>0&&!CR.flags(a.effects.map(v=>v.label)).incapacitated&&C.dist(source.pos,t.tokens['enemy'+i].pos)<=5&&C.lineOfSight(t,source.pos,t.tokens['enemy'+i].pos));
   const ac=enemyIndex>=0?o.enemyAC(enemyIndex):o.target==='self'?o.selfAC:C.allyAC(t,o.target)+C.coverAt(c,s,t,o.target),targetSaves=enemyIndex>=0?Array(6).fill(o.enemySave(enemyIndex)):o.target==='self'?o.selfSaves:en.allies[o.target]?.profile==='custom'?Array.from({length:6},(_,i)=>saving(en.allies[o.target].sheet,i)):Array(6).fill(o.allySave(o.target));
@@ -104,7 +105,7 @@ const AllyParty=(()=>{
   if(out.damage&&enemyIndex>=0){const parts=out.parts.length?out.parts:[{type:d.damage,value:out.damage}];out.damage=parts.reduce((n,p)=>n+o.damage(enemyIndex,p.value,p.type),0);to.hp=Math.max(0,to.hp-out.damage)}
   if(d.attack)R.consumeGuide(to);
   if(out.heal){const amount=out.heal;out.heals=keys.map(id=>({key:id,gain:C.healCreature(s,t,id,o.maxHP,amount)}));out.heal=out.heals.reduce((sum,h)=>sum+h.gain,0);if(life>=6&&o.slot>0&&out.heals.some(h=>h.key!==k&&h.gain>0)){out.blessedHeal=C.healCreature(s,t,k,o.maxHP,2+o.slot);if(out.blessedHeal)out.logs.push('Kutsal şifacı +'+out.blessedHeal+' SP')}}
-  if(out.effect)for(const id of keys){const actor=token(s,t,id);actor.effects=S.add(actor.effects,{...out.effect,source:'ally',casterKey:k,turns:out.effect.conc?0:out.effect.turns})}
+  if(out.effect)for(const id of keys){const actor=token(s,t,id);const targetSheet=id==='self'?c:en.allies[id]?.sheet,value=d.id==='Mage Armor'?13+mod(targetSheet.scores[1])+(id==='self'?c.equipment?.shield?2:0:targetSheet.gear?.shield?2:0):undefined;actor.effects=S.add(actor.effects,{...out.effect,...(value!==undefined?{value}:{}),source:'ally',casterKey:k,turns:out.effect.conc?0:out.effect.turns})}
   if(d.id==='Spare the Dying'){if(o.target==='self')s.death={...s.death,stable:true,success:0,fail:0};else{to.death={...C.freshDeath(),stable:true};C.syncAllyDeath(to)}}
   if(d.id==='Lesser Restoration'||out.cleanse?.length){const remove=d.id==='Lesser Restoration'?[o.cleanse]:out.cleanse;to.effects=to.effects.filter(e=>!remove.includes(e.label));if(o.target==='self')s.manual=s.manual.filter(v=>!remove.includes(v))}
   sync(s,t,en);return {out,log:source.name+' · '+d.tr+' → '+keys.map(id=>id==='self'?'Karakter':t.tokens[id].name).join(', ')+' · '+(out.damage?out.damage+' hasar':out.heal?out.heal+' SP şifa':d.id==='Spare the Dying'?'Dengelendi':out.effect?.label||d.id==='Lesser Restoration'&&o.cleanse||'Çözüldü')+' · '+out.logs.join(' · ')}

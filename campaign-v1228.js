@@ -8,7 +8,7 @@ const Campaign=(()=>{
  const copy=x=>JSON.parse(JSON.stringify(x)),now=()=>new Date().toISOString();
  let counter=0;const id=()=>typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'camp-'+Date.now().toString(36)+'-'+(++counter).toString(36);
  const isCustom=g=>g?.kind==='custom'&&g.version===VERSION;
- const validId=x=>typeof x==='string'&&x.length>0&&x.length<=100;
+ const validId=x=>typeof x==='string'&&/^[a-zA-Z0-9_.:-]{1,100}$/.test(x);
  const date=x=>typeof x==='string'&&Number.isFinite(Date.parse(x))?x:now();
  // Only plain JSON is accepted from backups; no executable or prototype-changing fields.
  function safeJson(x,depth=0){
@@ -21,7 +21,7 @@ const Campaign=(()=>{
  }
  function create(o={}){
   const name=str(o.name,100);if(!name)return null;
-  const g={kind:'custom',version:VERSION,id:id(),name,setting:str(o.setting,100)||'Varnhal',description:str(o.description),created:now(),updated:now(),archived:false,clock:0,party:[],active:'',scene:'',scenes:[],quests:[],npcs:[],journal:[],sessions:[],session:'',encounters:[],encounter:null};
+  const g={kind:'custom',version:VERSION,id:id(),name,setting:str(o.setting,100)||'Varnhal',description:str(o.description),created:now(),updated:now(),archived:false,clock:0,seconds:0,party:[],active:'',scene:'',scenes:[],quests:[],npcs:[],journal:[],sessions:[],session:'',encounters:[],encounter:null};
   addScene(g,{title:'Başlangıç',location:g.setting,text:'Zindan Efendisi sahneyi belirler.'});return g
  }
  const getMember=(g,k)=>g.party.find(x=>x.id===k);
@@ -33,7 +33,8 @@ const Campaign=(()=>{
   g.journal.push({id:id(),at:now(),clock:g.clock,session:g.session||'',scene:g.scene||'',type:str(type,30)||'not',who:str(who,80),text});if(g.journal.length>MAX_ROWS)g.journal.shift();touch(g);return true
  }
  function addMember(g,c){if(g.archived||g.encounter||g.party.length>=MAX_PARTY||!characterValid(c)||!safeJson(c)||g.party.some(x=>x.templateId===c.id&&c.id))return null;
-  const m={id:id(),templateId:validId(c.id)?c.id:'',character:copy(c)};delete m.character.mixedCombat;delete m.character.sheetState;delete m.character.actionState;g.party.push(m);if(!g.active)g.active=m.id;log(g,'grup',m.character.name+' gruba katıldı.');return m
+  const m={id:id(),templateId:validId(c.id)?c.id:'',character:copy(c)};delete m.character.mixedCombat;delete m.character.sheetState;delete m.character.actionState;delete m.character.campRest;delete m.character.campEffects;delete m.character.fieldMagic;delete m.character.campRecharge;
+  const perm=carry(c.mixedCombat||{}),fresh={};if(perm.mastery){const x=pick(perm.mastery,['book','prepared','pactWeapon','pactType']);if(Object.keys(x).length)fresh.mastery=x}if(perm.completion){const x=pick(perm.completion,['lore','loreEdit','style','primaryStyle','blessed','items','itemSeq','archive','rites','pledges','records','companionKnown']);if(Object.keys(x).length)fresh.completion=x}if(Object.keys(fresh).length)m.character.mixedCombat=fresh;g.party.push(m);if(!g.active)g.active=m.id;log(g,'grup',m.character.name+' gruba katıldı.');return m
  }
  function removeMember(g,k){if(g.archived||g.encounter||!getMember(g,k))return false;const m=getMember(g,k);g.party=g.party.filter(x=>x.id!==k);if(g.active===k)g.active=g.party[0]?.id||'';log(g,'grup',m.character.name+' gruptan ayrıldı.');return true}
  function selectMember(g,k){if(g.archived||!getMember(g,k))return false;g.active=k;touch(g);return true}
@@ -46,8 +47,8 @@ const Campaign=(()=>{
  function editNPC(g,k,o){const n=g.npcs.find(x=>x.id===k);if(g.archived||!n||!str(o.name,100)||!npcStates.includes(o.relation))return false;Object.assign(n,{name:str(o.name,100),location:str(o.location,100),relation:o.relation,notes:str(o.notes)});touch(g);return true}
  function startSession(g,title){if(g.archived||g.session||g.sessions.length>=MAX_ROWS)return null;const s={id:id(),title:str(title,100)||'Oturum '+(g.sessions.length+1),started:now(),ended:'',summary:'',startClock:g.clock,endClock:null};g.sessions.push(s);g.session=s.id;log(g,'oturum',s.title+' başladı.');return s}
  function endSession(g,summary){const s=getSession(g);if(g.archived||!s||g.encounter)return false;s.ended=now();s.summary=str(summary);s.endClock=g.clock;log(g,'oturum',s.title+' bitti.'+(s.summary?' '+s.summary:''));g.session='';return true}
- function time(g,minutes){if(g.archived||g.encounter||!Number.isInteger(minutes)||minutes<1||minutes>14400||g.clock+minutes>10_000_000)return false;g.clock+=minutes;if(typeof FieldMagic!=='undefined')for(const m of g.party)FieldMagic.expire(g,m.character);log(g,'zaman','Oyun zamanı +'+minutes+' dk.');return true}
- function clockText(v){v=integer(v,0,10_000_000);const h=Math.floor((v%1440)/60),m=v%60;return 'Gün '+(Math.floor(v/1440)+1)+' · '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}
+ function time(g,minutes){if(g.archived||g.encounter||!Number.isInteger(minutes)||minutes<1||minutes>14400||g.clock+minutes>10_000_000)return false;const before=g.clock*60+(g.seconds||0);g.clock+=minutes;for(const m of g.party){if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before)}log(g,'zaman','Oyun zamanı +'+minutes+' dk.');return true}
+ function clockText(v,seconds=0){v=integer(v,0,10_000_000);const h=Math.floor((v%1440)/60),m=v%60;return 'Gün '+(Math.floor(v/1440)+1)+' · '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+(seconds?':'+String(seconds).padStart(2,'0'):'')}
  function recordRoll(g,m,die,values,mode='normal',bonus=0,dc=null,label='Serbest zar'){
   if(g.archived||!getMember(g,m)||![4,6,8,10,12,20,100].includes(die)||!['normal','adv','dis'].includes(mode)||mode!=='normal'&&die!==20||!Array.isArray(values)||values.length!==(mode==='normal'?1:2)||values.some(v=>!Number.isInteger(v)||v<1||v>die)||!Number.isInteger(bonus)||bonus< -20||bonus>50||dc!==null&&(!Number.isInteger(dc)||dc<1||dc>50))return null;
   const raw=mode==='adv'?Math.max(...values):mode==='dis'?Math.min(...values):values[0],total=raw+bonus,who=getMember(g,m).character.name,pass=dc===null?null:total>=dc;
@@ -69,7 +70,7 @@ const Campaign=(()=>{
  }
  function rest(g,ids,long,maxHP,approved){
   if(g.archived||g.encounter||!approved||typeof long!=='boolean'||!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)return {error:'ZE onayı ve savaş dışında geçerli grup gerekli.'};
-  const end=g.clock+(long?480:60);if(end>10_000_000)return {error:'Oyun saati sınırı aşıldı.'};
+  const before=g.clock*60+(g.seconds||0),end=g.clock+(long?480:60);if(end>10_000_000)return {error:'Oyun saati sınırı aşıldı.'};
   const plans=[];for(const id of ids){const m=getMember(g,id);if(!m)return {error:'Karakter bulunamadı.'};const c=m.character,max=maxHP(c),s=MixedCombat.state(c,max);
    if(s.hp<=0||s.death.dead)return {error:c.name+' dinlenmek için en az 1 SP ile hayatta olmalı.'};
    if(long&&Number.isSafeInteger(c.campRest?.lastLong)&&g.clock-c.campRest.lastLong<960)return {error:c.name+' için önceki uzun dinlenmenin bitişinden sonra 16 saat geçmeli.'};
@@ -88,8 +89,8 @@ const Campaign=(()=>{
    plans.push({c,next:{...persistent,...pick(s,['hp','temp','spent','hit','regular','pact','death','manual']),conc:field?.id||'',restOpen:!long},max})
   }
   g.clock=end;
-  for(const {c,next} of plans){c.mixedCombat=next;c.campRest={...c.campRest,restAt:long?null:end};if(long)c.campRest.lastLong=end;if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,c,long)}
-  if(typeof FieldMagic!=='undefined')for(const m of g.party)FieldMagic.expire(g,m.character);
+  for(const {c,next} of plans){c.mixedCombat=next;c.campRest={...c.campRest,restAt:long?null:end,prepAt:long?end*60+(g.seconds||0):null,prepUsed:{},lastRestStamp:end*60+(g.seconds||0)};if(long)c.campRest.lastLong=end;if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,c,long)}
+  for(const m of g.party){if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before,ids.includes(m.id)?long?'long':'short':null)}
   log(g,'dinlenme',(long?'Uzun (8 saat)':'Kısa (1 saat)')+' · '+plans.map(p=>p.c.name).join(', '));return {ok:true}
  }
  function hitDie(g,id,die,raw,maxHP){
@@ -103,30 +104,34 @@ const Campaign=(()=>{
   if(g.archived||g.encounter||!getMember(g,leader)||g.encounters.length>=MAX_ROWS||!str(title,100))return null;
   const m=getMember(g,leader),c=copy(m.character),prev=c.mixedCombat||{},others=g.party.filter(x=>x.id!==leader);
   // Preserve use counters, HP, death, manual conditions, non-encounter equipment; reset only encounter state.
-  const carried=carry(prev);for(const m of g.party)if(m.character.campRest)m.character.campRest.restAt=null;if(c.campRest)c.campRest.restAt=null;
-  c.mixedCombat={...carried,styleOpen:true,roster:{enemies:3,allies:Math.max(2,others.length)}};
-  const e={id:id(),title:str(title,100),scene:g.scene,leader,started:now(),character:c,allies:others.map((x,i)=>({id:x.id,key:'ally'+(i+1),startRegular:null,startPact:null})),configured:false};g.encounter=e;log(g,'savaş','Karşılaşma başladı: '+e.title,m.character.name);return e
+  const carried=carry(prev);if(c.campRest){c.campRest.restAt=null;c.campRest.prepAt=null}
+  c.mixedCombat={...carried,...(typeof CampaignEffects!=='undefined'?{effects:CampaignEffects.effects(c,CampaignEffects.stamp(g))}:{}),styleOpen:true,roster:{enemies:3,allies:Math.max(2,others.length)}};
+  const e={id:id(),title:str(title,100),scene:g.scene,leader,started:now(),startStamp:g.clock*60+(g.seconds||0),character:c,allies:others.map((x,i)=>({id:x.id,key:'ally'+(i+1),startRegular:null,startPact:null})),configured:false};g.encounter=e;log(g,'savaş','Karşılaşma başladı: '+e.title,m.character.name);return e
  }
  function endEncounter(g,summary,result='Tamamlandı'){
   const e=g.encounter,m=e&&getMember(g,e.leader);if(g.archived||!e||!m||!['Tamamlandı','Geri çekilme','İptal edildi'].includes(result))return false;
   // A canceled encounter before commitment preserves every party member. Otherwise copy back the combat record.
+  const before=g.clock*60+(g.seconds||0);
   if(result!=='İptal edildi'){
    m.character=copy(e.character);
-   const ms=e.character.mixedCombat;
+   const ms=e.character.mixedCombat,portable=typeof CampaignEffects!=='undefined'&&e.configured,elapsed=portable?CampaignEffects.rounds(e)*6:0,at=Math.min(600000000+59,g.clock*60+(g.seconds||0)+elapsed);
+   if(portable){CampaignEffects.capture(m.character,ms?.effects,ms?.supportMagic,'self',at);g.clock=Math.floor(at/60);g.seconds=at%60}
    if(ms?.completion?.tokens&&ms?.encounter?.allies)for(const a of e.allies){
     const member=getMember(g,a.id),t=ms.completion.tokens[a.key],p=ms.encounter.allies[a.key];if(!member||!t||p?.profile!=='custom'||!p.sheet)continue;
     const x=member.character,old=x.mixedCombat||{},pool=Multiclass.casting(x),regular=pool.regular.map((cap,i)=>Math.max(0,Math.min(cap,(old.regular?.[i]||0)+(p.regular?.[i]||0)-(a.startRegular?.[i]||0)))),pact=Math.max(0,Math.min(pool.pact.count,(old.pact||0)+(p.pact||0)-(a.startPact||0)));const spent={...(old.spent||{})};if(p.sheet.linked&&p.spent&&typeof MixedCombat!=='undefined')for(const r of MixedCombat.resources(x))if(Number.isInteger(p.spent[r.key]))spent[r.key]=Math.max(0,Math.min(r.max,p.spent[r.key]));
     // Only ammunition actually used by the linked campaign member is committed.
     const ammo=p.sheet.linked?p.sheet.gear?.ammoKey:null;if(ammo&&x.equipment?.items&&Number.isInteger(p.ammoUsed)&&p.ammoUsed>0&&Number.isInteger(x.equipment.items[ammo])){x.equipment.items[ammo]=Math.max(0,x.equipment.items[ammo]-Math.min(p.ammoUsed,p.sheet.gear.ammo));if(ammo===x.equipment.weapon&&x.equipment.items[ammo]===0)x.equipment.weapon=''}
-    const manual=p.sheet.linked&&typeof SpellCombat!=='undefined'?[...new Set([...(old.manual||[]).filter(label=>!SpellCombat.effects([{label,spell:'test'}]).length),...(t.effects||[]).filter(v=>v.spell==='Kampanya durumu:'+v.label).map(v=>v.label)])]:(old.manual||[]).slice();x.mixedCombat={...old,hp:t.hp,temp:t.temp,death:copy(t.death||{}),regular,pact,spent,manual};
+    if(portable)CampaignEffects.capture(x,t.effects,ms.supportMagic,a.key,at);
+    const manual=p.sheet.linked&&typeof SpellCombat!=='undefined'?[...new Set([...(Array.isArray(old.manual)?old.manual:[]).filter(label=>!SpellCombat.effects([{label,spell:'test'}]).length),...(t.effects||[]).filter(v=>v.spell==='Kampanya durumu:'+v.label).map(v=>v.label)])]:(Array.isArray(old.manual)?old.manual:[]).slice();x.mixedCombat={...carry(old),hp:t.hp,temp:t.temp,death:copy(t.death||{}),regular,pact,spent,manual};
    }
+   if(ms)m.character.mixedCombat={...carry(ms),...(portable?{effects:CampaignEffects.effects(m.character,at)}:{})};
   }
-  if(result!=='İptal edildi'&&typeof FieldMagic!=='undefined')for(const member of g.party)FieldMagic.expire(g,member.character,true);
+  if(result!=='İptal edildi')for(const member of g.party){if(member.character.campRest){member.character.campRest.restAt=null;member.character.campRest.prepAt=null;member.character.campRest.lastRestStamp=null}if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,member.character,true);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,member.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,member.character,before)}
   g.encounters.push({id:e.id,title:e.title,scene:e.scene,leader:e.leader,started:e.started,ended:now(),result,summary:str(summary),round:integer(e.character.mixedCombat?.round,1,9999),log:(e.character.mixedCombat?.log||[]).slice(0,40)});
   g.encounter=null;log(g,'savaş',e.title+' · '+result+(str(summary)?' · '+str(summary):''));return true
  }
  function validate(g){
-  if(!isCustom(g)||!safeJson(g)||!validId(g.id)||!str(g.name,100)||!Array.isArray(g.party)||g.party.length>MAX_PARTY||!Array.isArray(g.scenes)||!g.scenes.length||!Array.isArray(g.quests)||!Array.isArray(g.npcs)||!Array.isArray(g.journal)||!Array.isArray(g.sessions)||!Array.isArray(g.encounters)||![g.scenes,g.quests,g.npcs,g.journal,g.sessions,g.encounters].every(a=>a.length<=MAX_ROWS)||!Number.isSafeInteger(g.clock)||g.clock<0||g.clock>10_000_000)return false;
+  if(!isCustom(g)||!safeJson(g)||!validId(g.id)||!str(g.name,100)||!Array.isArray(g.party)||g.party.length>MAX_PARTY||!Array.isArray(g.scenes)||!g.scenes.length||!Array.isArray(g.quests)||!Array.isArray(g.npcs)||!Array.isArray(g.journal)||!Array.isArray(g.sessions)||!Array.isArray(g.encounters)||![g.scenes,g.quests,g.npcs,g.journal,g.sessions,g.encounters].every(a=>a.length<=MAX_ROWS)||!Number.isSafeInteger(g.clock)||g.clock<0||g.clock>10_000_000||g.seconds!==undefined&&(!Number.isInteger(g.seconds)||g.seconds<0||g.seconds>59))return false;
   const unique=(rows,check)=>rows.every(x=>obj(x)&&validId(x.id)&&check(x))&&new Set(rows.map(x=>x.id)).size===rows.length;
   if(!unique(g.party,x=>characterValid(x.character))||g.party.length&&!getMember(g,g.active)||!unique(g.scenes,x=>!!str(x.title,100))||!getScene(g,g.scene)||!unique(g.quests,x=>!!str(x.title,100)&&statuses.includes(x.status))||!unique(g.npcs,x=>!!str(x.name,100)&&npcStates.includes(x.relation))||!unique(g.journal,x=>typeof x.text==='string'&&x.text.length<=4000)||!unique(g.sessions,x=>!!str(x.title,100))||g.session&&!getSession(g)||!unique(g.encounters,x=>!!str(x.title,100)))return false;
   if(g.encounter&&(!obj(g.encounter)||!validId(g.encounter.id)||!getMember(g,g.encounter.leader)||!characterValid(g.encounter.character)||!Array.isArray(g.encounter.allies)||g.encounter.allies.length>4||!g.encounter.allies.every(x=>getMember(g,x.id)&&x.id!==g.encounter.leader&&/^ally[1-4]$/.test(x.key))||new Set(g.encounter.allies.map(x=>x.key)).size!==g.encounter.allies.length))return false;
