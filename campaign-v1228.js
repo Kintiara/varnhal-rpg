@@ -122,6 +122,10 @@ const Campaign=(()=>{
     // Only ammunition actually used by the linked campaign member is committed.
     const ammo=p.sheet.linked?p.sheet.gear?.ammoKey:null;if(ammo&&x.equipment?.items&&Number.isInteger(p.ammoUsed)&&p.ammoUsed>0&&Number.isInteger(x.equipment.items[ammo])){x.equipment.items[ammo]=Math.max(0,x.equipment.items[ammo]-Math.min(p.ammoUsed,p.sheet.gear.ammo));if(ammo===x.equipment.weapon&&x.equipment.items[ammo]===0)x.equipment.weapon=''}
     if(portable)CampaignEffects.capture(x,t.effects,ms.supportMagic,a.key,at);
+    if(p.sheet.linked){
+     old.completion??={};if(typeof p.smiteFree==='boolean'&&Multiclass.classLevel(x,'Paladin')>=2)old.completion.smiteFree=p.smiteFree;
+     for(const item of old.completion.items||[]){const used=(p.sheet.items||[]).find(i=>i.id===item.id&&i.spell===item.spell&&i.max===item.max&&i.cost===item.cost);if(used&&Number.isInteger(used.charges)&&used.charges>=0&&used.charges<=item.charges)item.charges=used.charges}
+    }
     const manual=p.sheet.linked&&typeof SpellCombat!=='undefined'?[...new Set([...(Array.isArray(old.manual)?old.manual:[]).filter(label=>!SpellCombat.effects([{label,spell:'test'}]).length),...(t.effects||[]).filter(v=>v.spell==='Kampanya durumu:'+v.label).map(v=>v.label)])]:(Array.isArray(old.manual)?old.manual:[]).slice();x.mixedCombat={...carry(old),hp:t.hp,temp:t.temp,death:copy(t.death||{}),regular,pact,spent,manual};
    }
    if(ms)m.character.mixedCombat={...carry(ms),...(portable?{effects:CampaignEffects.effects(m.character,at)}:{})};
