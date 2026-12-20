@@ -37,22 +37,32 @@ const Multiclass=(function buildMulticlass(){
     if(!option?.allowed)return null;
     return {...option,total:c.level+1,subclassDue:option.next===rules[k].pick,asi:asi(k,option.next),epic:option.next===19,newClass:!option.level,training:option.level?[]:[...rules[k].train]};
   }
-  function advance(c,k,{strict=false,subclass='',catalog,raw,hpMode='fixed',speciesBonus=0,asiPicks=[]}={}){
+  // Class-local starting decisions, including secondary class choices.
+  const classChoices=(c,k)=>k===c.class?(c.classChoices||{}):(c.progression?.mixedClassChoices?.[k]||{});
+  const choiceRows=c=>{try{return Object.keys(read(c)).map(k=>classChoices(c,k))}catch{return [c.classChoices||{}]}};
+  function baseHP(c,speciesBonus=0){
+    if(Number.isSafeInteger(c.progression?.hpMax)&&c.progression.hpMax>=1)return c.progression.hpMax;
+    const con=Math.floor((c.scores[2]-10)/2),levels=read({...c,level:Number.isInteger(c.level)?c.level:1}),first=rules[c.class].die;
+    return Object.entries(levels).reduce((n,[cl,v])=>n+v.level*(Math.max(1,rules[cl].die/2+1+con)+speciesBonus),0)+Math.max(1,first+con)-Math.max(1,first/2+1+con)
+  }
+  function advance(c,k,{strict=false,subclass='',catalog,raw,hpMode='fixed',speciesBonus=0,asiPicks=[],manualFeat=null}={}){
     const p=preview(c,k,strict);if(!p)return null;
     if(!Array.isArray(c.scores)||c.scores.length!==6||!c.scores.every(Number.isInteger)||!Number.isInteger(speciesBonus)||speciesBonus<0)return null;
     if(p.subclassDue&&(!Array.isArray(catalog)||!catalog.some(x=>x.cl===k&&x.id===subclass&&!x.locked)))return null;
     if(!p.subclassDue&&subclass)return null;
     if(!['fixed','roll'].includes(hpMode))return null;
     const roll=hpMode==='fixed'?p.die/2+1:raw;if(!Number.isInteger(roll)||roll<1||roll>p.die)return null;
-    if(!Array.isArray(asiPicks)||p.asi&&(asiPicks.length!==2||asiPicks.some(i=>!Number.isInteger(i)||i<0||i>5))||!p.asi&&asiPicks.length)return null;
-    const scores=c.scores.map((v,i)=>v+asiPicks.filter(j=>i===j).length);if(scores.some((v,i)=>v>20&&v!==c.scores[i]))return null;
+    if(!Array.isArray(asiPicks))return null;
+    const feat=manualFeat&&typeof manualFeat==='object'?manualFeat:null,featAllowed=feat&&(p.asi||p.epic)&&typeof feat.name==='string'&&feat.name.trim().length>0&&feat.name.trim().length<=80&&['general','epic'].includes(feat.kind)&&(feat.kind!=='epic'||p.epic)&&Number.isInteger(feat.increase)&&feat.increase>=-1&&feat.increase<=5;
+    if(manualFeat&&!featAllowed||featAllowed&&asiPicks.length||!featAllowed&&(p.asi&&(asiPicks.length!==2||asiPicks.some(i=>!Number.isInteger(i)||i<0||i>5))||!p.asi&&asiPicks.length))return null;
+    const picks=featAllowed?(feat.increase===-1?[]:[feat.increase]):asiPicks,cap=featAllowed&&feat.kind==='epic'?30:20;
+    const scores=c.scores.map((v,i)=>v+picks.filter(j=>i===j).length);if(scores.some((v,i)=>v>cap&&v!==c.scores[i]))return null;
     const oldCon=Math.floor((c.scores[2]-10)/2),newCon=Math.floor((scores[2]-10)/2);
     const levels=read(c);
-    let oldHP=c.progression?.hpMax;
-    if(!Number.isSafeInteger(oldHP)||oldHP<1){oldHP=Object.entries(levels).reduce((n,[cl,v])=>n+v.level*(Math.max(1,rules[cl].die/2+1+oldCon)+speciesBonus),0)+Math.max(1,rules[c.class].die+oldCon)-Math.max(1,rules[c.class].die/2+1+oldCon)}
+    const oldHP=baseHP(c,speciesBonus);
     const gain=Math.max(1,roll+oldCon)+speciesBonus+(newCon-oldCon)*p.total;
     levels[k]={level:p.next,subclass:p.subclassDue?subclass:levels[k]?.subclass||''};
-    const progression={...c.progression,classLevels:levels,hpMax:oldHP+gain,subclass:levels[c.class].subclass,history:[...(c.progression?.history||[]),{level:p.total,class:k,classLevel:p.next,raw:roll,hpMode,hpGain:gain,asi:[...asiPicks],subclass:p.subclassDue?subclass:'',epicPending:p.epic}]};
+    const progression={...c.progression,classLevels:levels,hpMax:oldHP+gain,subclass:levels[c.class].subclass,history:[...(Array.isArray(c.progression?.history)?c.progression.history:[]),{level:p.total,class:k,classLevel:p.next,raw:roll,hpMode,hpGain:gain,asi:[...asiPicks],subclass:p.subclassDue?subclass:'',epicPending:p.epic&&!featAllowed,...(featAllowed?{feat:{name:feat.name.trim(),kind:feat.kind,increase:feat.increase,manual:true}}:{})}]};
     return {...c,level:p.total,scores,progression};
   }
   const classLevel=(c,k)=>read(c)[k]?.level||0;
@@ -70,6 +80,6 @@ const Multiclass=(function buildMulticlass(){
   }
   function attacks(c){return Math.max(1,...Object.entries(read(c)).map(([k,v])=>k==='Fighter'?(v.level>=20?4:v.level>=11?3:v.level>=5?2:1):['Barbarian','Monk','Paladin','Ranger'].includes(k)&&v.level>=5?2:1))}
   function hitDice(c){const counts={};for(const [k,v] of Object.entries(read(c))){const d=rules[k].die;counts[d]=(counts[d]||0)+v.level}return counts}
-  return {rules,read,choices,preview,advance,classLevel,casting,attacks,hitDice,proficiency:c=>2+Math.floor((c.level-1)/4)};
+  return {rules,read,choices,preview,advance,classChoices,choiceRows,baseHP,classLevel,casting,attacks,hitDice,proficiency:c=>2+Math.floor((c.level-1)/4)};
 })();
 if(typeof module!=='undefined')module.exports=Multiclass;

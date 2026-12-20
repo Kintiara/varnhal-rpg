@@ -2,7 +2,7 @@
 // Dev.12.8: class-scoped ledgers, mixed spell pools and action economy.
 const buildMixedCombat=function buildMixedCombat(M,A,S){
  const clamp=(v,max)=>Number.isInteger(v)?Math.max(0,Math.min(max,v)):0;
- const views=c=>Object.entries(M.read(c)).map(([cl,r])=>({...c,class:cl,level:r.level,progression:{subclass:r.subclass,subclassData:cl===c.class?c.progression?.subclassData:c.progression?.classData?.[cl]}}));
+ const views=c=>Object.entries(M.read(c)).map(([cl,r])=>({...c,class:cl,level:r.level,classChoices:M.classChoices(c,cl),progression:{subclass:r.subclass,subclassData:cl===c.class?c.progression?.subclassData:c.progression?.classData?.[cl]}}));
  const view=(c,cl)=>views(c).find(v=>v.class===cl);
  function resources(c){return views(c).flatMap(v=>A.resources(v).map(r=>({...r,class:v.class,key:v.class+':'+r.id})))}
  function state(c,maxHP){

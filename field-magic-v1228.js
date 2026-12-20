@@ -46,7 +46,7 @@ const FieldMagic=(()=>{
  function entries(c,db,bonus){
   return MixedCombat.views(c).flatMap(v=>{
    const isW=v.class==='Wizard',cap=SpellPreparation.capacity(v),max=Multiclass.casting(c).knownMax[v.class]||0,extra=[...new Set([...(bonus?.(v)||[]),...(typeof CampaignPreparation!=='undefined'?CampaignPreparation.always(c,v,db):[]),...(isW&&Array.isArray(c.mixedCombat?.mastery?.prepared)?c.mixedCombat.mastery.prepared:[])])],ids=[...new Set([...SpellPreparation.raw(c,v),...extra,...(isW?SpellPreparation.books(c,v,db,(Array.isArray(c.mixedCombat?.mastery?.book)?c.mixedCombat.mastery.book:[]).filter(x=>x&&typeof x.id==='string').map(x=>x.id)):[])])];
-   return ids.flatMap(id=>{const d=db[id],prepared=SpellPreparation.raw(c,v).includes(id)||extra.includes(id);return supported(id)&&d&&d.level<=max&&(d.classes.includes(cap.school)||extra.includes(id))&&(prepared||isW&&d.ritual)?[{key:v.class+':'+id,id,cl:v.class,prepared,ritual:!!d.ritual&&(prepared||isW),d}]:[]})
+   return ids.flatMap(id=>{const d=db[id],prepared=SpellPreparation.raw(c,v).includes(id)||extra.includes(id);return supported(id)&&d&&d.level<=max&&(SpellPreparation.schoolAllowed(v,d)||extra.includes(id))&&(prepared||isW&&d.ritual)?[{key:v.class+':'+id,id,cl:v.class,prepared,ritual:!!d.ritual&&(prepared||isW),d}]:[]})
   })
  }
  function modes(c,s,entry){if(!entry)return [];const d=entry.d;if(!d.level)return entry.prepared?[{key:'cantrip:0',label:'Basit büyü'}]:[];return [...(entry.prepared?MixedCombat.slots(c,s,d.level).map(x=>({key:x.kind+':'+x.degree,label:(x.kind==='pact'?'Antlaşma ':'Ortak ')+x.degree+'. derece · '+x.left})):[]),...(entry.ritual?[{key:'ritual:0',label:'Ritüel · +10 dk'}]:[])]}
