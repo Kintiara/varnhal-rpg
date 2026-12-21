@@ -60,7 +60,7 @@ const Campaign=(()=>{
  // Persist limited non-encounter ledgers; never carry target indices or map state.
  const pick=(o,keys)=>Object.fromEntries(keys.filter(k=>o?.[k]!==undefined).map(k=>[k,copy(o[k])]));
  function carry(old={}){
-  const out=pick(old,['hp','temp','spent','hit','regular','pact','death','manual','relentlessUses','rageRecoveryUsed']);
+  const out=pick(old,['hp','temp','spent','hit','regular','pact','death','manual','relentlessUses','rageRecoveryUsed','metabolismUsed']);
   const groups={wizard:['id','used','barrier','resist'],fighter:['id','used','bound','heroic'],barbarian:['id','form','frightUsed'],tactics:['landType','landOpen','landFreeUsed','landRecoveryUsed','landRecoverySpent','overchannel','hunterStyle'],mastery:['book','prepared','prey','pactWeapon','pactType'],completion:['lore','loreEdit','style','primaryStyle','blessed','smiteFree','nimbusUsed','wingUsed','items','itemSeq','archive','rites','pledges','records','stealUsed','companionKnown'],triggers:['fiendUsed']};
   for(const [k,keys] of Object.entries(groups)){const v=pick(old[k],keys);if(Object.keys(v).length)out[k]=v}
   if(old.completion?.dragon?.freeUsed!==undefined){out.completion??={};out.completion.dragon={freeUsed:!!old.completion.dragon.freeUsed}}
@@ -86,7 +86,7 @@ const Campaign=(()=>{
    if(long&&old.triggers)old.triggers.fiendUsed=false;
    if(long&&old.completion){for(const k of ['smiteFree','nimbusUsed','wingUsed','stealUsed'])old.completion[k]=false;if(old.completion.dragon)old.completion.dragon.freeUsed=false}
    const persistent=carry(old);const field=!long&&typeof FieldMagic!=='undefined'?FieldMagic.state(c,end).rows.find(r=>r.conc):null;
-   plans.push({c,next:{...persistent,...pick(s,['hp','temp','spent','hit','regular','pact','death','manual','relentlessUses','rageRecoveryUsed']),conc:field?.id||'',restOpen:!long},max})
+   plans.push({c,next:{...persistent,...pick(s,['hp','temp','spent','hit','regular','pact','death','manual','relentlessUses','rageRecoveryUsed','metabolismUsed']),conc:field?.id||'',restOpen:!long},max})
   }
   g.clock=end;
   for(const {c,next} of plans){c.mixedCombat=next;c.campRest={...c.campRest,restAt:long?null:end,prepAt:long?end*60+(g.seconds||0):null,prepUsed:{},masteryUsed:{},memorizeUsed:false,lastRestStamp:end*60+(g.seconds||0)};if(long)c.campRest.lastLong=end;if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,c,long)}
@@ -126,7 +126,7 @@ const Campaign=(()=>{
      old.completion??={};if(typeof p.smiteFree==='boolean'&&Multiclass.classLevel(x,'Paladin')>=2)old.completion.smiteFree=p.smiteFree;
      for(const item of old.completion.items||[]){const used=(p.sheet.items||[]).find(i=>i.id===item.id&&i.spell===item.spell&&i.max===item.max&&i.cost===item.cost);if(used&&Number.isInteger(used.charges)&&used.charges>=0&&used.charges<=item.charges)item.charges=used.charges}
     }
-    const manual=p.sheet.linked&&typeof SpellCombat!=='undefined'?[...new Set([...(Array.isArray(old.manual)?old.manual:[]).filter(label=>!SpellCombat.effects([{label,spell:'test'}]).length),...(t.effects||[]).filter(v=>v.spell==='Kampanya durumu:'+v.label).map(v=>v.label)])]:(Array.isArray(old.manual)?old.manual:[]).slice();x.mixedCombat={...carry(old),hp:t.hp,temp:t.temp,death:copy(t.death||{}),regular,pact,spent,manual,...(Multiclass.classLevel(x,'Barbarian')>=11?{relentlessUses:Math.max(0,Math.min(9999,p.relentlessUses||0))}:{}),...(Multiclass.classLevel(x,'Barbarian')>=15?{rageRecoveryUsed:p.rageRecoveryUsed===true}:{})};
+    const manual=p.sheet.linked&&typeof SpellCombat!=='undefined'?[...new Set([...(Array.isArray(old.manual)?old.manual:[]).filter(label=>!SpellCombat.effects([{label,spell:'test'}]).length),...(t.effects||[]).filter(v=>v.spell==='Kampanya durumu:'+v.label).map(v=>v.label)])]:(Array.isArray(old.manual)?old.manual:[]).slice();x.mixedCombat={...carry(old),hp:t.hp,temp:t.temp,death:copy(t.death||{}),regular,pact,spent,manual,...(Multiclass.classLevel(x,'Barbarian')>=11?{relentlessUses:Math.max(0,Math.min(9999,p.relentlessUses||0))}:{}),...(Multiclass.classLevel(x,'Barbarian')>=15?{rageRecoveryUsed:p.rageRecoveryUsed===true}:{}),...(Multiclass.classLevel(x,'Monk')>=2?{metabolismUsed:p.metabolismUsed===true}:{})};
    }
    if(ms)m.character.mixedCombat={...carry(ms),...(portable?{effects:CampaignEffects.effects(m.character,at)}:{})};
   }

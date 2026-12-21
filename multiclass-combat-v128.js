@@ -15,7 +15,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   result.death={success:clamp(old?.death?.success,3),fail:clamp(old?.death?.fail,3),stable:old?.death?.stable===true,dead:old?.death?.dead===true};
   if(result.hp>0)result.death={success:0,fail:0,stable:false,dead:false};
   // Derived character data; only the use count and pending trigger are saved.
-  result.maxHP=maxHP;result.barbarianLevel=M.classLevel(c,'Barbarian');result.relentlessUses=result.barbarianLevel>=11?clamp(old?.relentlessUses,9999):0;result.rageRecoveryUsed=result.barbarianLevel>=15&&old?.rageRecoveryUsed===true;
+  result.maxHP=maxHP;result.barbarianLevel=M.classLevel(c,'Barbarian');result.relentlessUses=result.barbarianLevel>=11?clamp(old?.relentlessUses,9999):0;result.rageRecoveryUsed=result.barbarianLevel>=15&&old?.rageRecoveryUsed===true;result.metabolismUsed=M.classLevel(c,'Monk')>=2&&old?.metabolismUsed===true;
   result.relentlessPending=result.hp===0&&!result.death.dead&&result.barbarianLevel>=11&&old?.relentlessPending===true&&old?.barbarian?.turns>0;
   const legacyTarget=result.target;
   result.roster={enemies:enemyCount,allies:allyCount};result.targetIndex=clamp(old?.targetIndex,enemyCount-1);
@@ -35,6 +35,23 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
  // A successful initiative batch is the only caller that commits this voluntary benefit.
  const canRecoverRage=(ledger,level)=>level>=15&&ledger?.rageRecoveryUsed!==true&&Number.isInteger(ledger?.spent?.['Barbarian:rage'])&&ledger.spent['Barbarian:rage']>0;
  function recoverRage(ledger,level){if(!canRecoverRage(ledger,level))return 0;const n=ledger.spent['Barbarian:rage'];ledger.spent['Barbarian:rage']=0;ledger.rageRecoveryUsed=true;return n}
+ // Uncanny Metabolism is planned for each eligible actor before any initiative benefit is committed.
+ const martialDie=level=>level>=17?12:level>=11?10:level>=5?8:6;
+ function canMetabolism(ledger,actor,level,max){
+  const spent=ledger?.spent?.['Monk:focus'];
+  return level>=2&&ledger?.metabolismUsed!==true&&Number.isInteger(spent)&&spent>=0&&Number.isInteger(actor?.hp)&&actor.hp>0&&!actor.death?.dead&&!actor.relentlessPending&&(spent>0||actor.hp<max&&!actor.manual?.includes('İyileşme engeli')&&!actor.effects?.some(e=>e.label==='İyileşme engeli'));
+ }
+ async function planMetabolism(ledger,actor,level,max,roll,name='Keşiş'){
+  if(!canMetabolism(ledger,actor,level,max))return null;
+  const snapshot={focus:ledger.spent['Monk:focus'],hp:actor.hp,level,max},die=martialDie(level),z=await roll(die,1,name+' · Olağanüstü Metabolizma');
+  if(!Array.isArray(z)||z.length!==1||!Number.isInteger(z[0])||z[0]<1||z[0]>die)return null;
+  return {...snapshot,die,raw:z[0]};
+ }
+ function commitMetabolism(ledger,actor,level,max,plan,heal){
+  if(!plan||!canMetabolism(ledger,actor,level,max)||plan.focus!==ledger.spent['Monk:focus']||plan.hp!==actor.hp||plan.level!==level||plan.max!==max||plan.die!==martialDie(level)||!Number.isInteger(plan.raw)||plan.raw<1||plan.raw>plan.die||typeof heal!=='function')return null;
+  const restored=plan.focus,healed=heal(level+plan.raw);
+  ledger.spent['Monk:focus']=0;ledger.metabolismUsed=true;return {focus:restored,healed,die:plan.die,raw:plan.raw};
+ }
  const strengthFloor=c=>M.classLevel(c,'Barbarian')>=18&&Number.isInteger(c.scores?.[0])?c.scores[0]:undefined;
  const relentlessDC=ledger=>10+5*(Number.isInteger(ledger?.relentlessUses)?Math.max(0,ledger.relentlessUses):0);
  // The damage is committed once. A pending survival save is not a death save; rage
@@ -61,7 +78,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
  }else if(s.conc&&n>0)s.pending=Math.max(s.pending,Math.min(30,Math.max(10,Math.floor(n/2))));return true}
  async function deathSave(c,s,roll){if(s.relentlessPending||s.hp!==0||!s.death||s.death.dead||s.death.stable)return null;const champ=M.read(c).Fighter?.subclass==='Champion'&&M.classLevel(c,'Fighter')>=18,a=await roll(20,champ?2:1,'Ölüm kurtulması');if(!Array.isArray(a)||a.length!==(champ?2:1)||a.some(x=>!Number.isInteger(x)||x<1||x>20))return null;const d=Math.max(...a);if(d>= (champ?18:20)){s.hp=1;s.death={success:0,fail:0,stable:false,dead:false};return {d,revived:true}}if(d>=10)s.death.success=Math.min(3,s.death.success+1);else s.death.fail=Math.min(3,s.death.fail+(d===1?2:1));s.death.stable=s.death.success>=3;s.death.dead=s.death.fail>=3;return {d,...s.death}}
  function drop(s){s.conc='';s.pending=0;s.effects=S.clearConc(s.effects);for(const t of s.targets||[s.target])t.effects=S.clearConc(t.effects);for(const k of Object.keys(s.completion?.tokens||{}).filter(k=>/^ally[1-4]$/.test(k)))if(s.completion?.tokens?.[k])s.completion.tokens[k].effects=S.clearConc(s.completion.tokens[k].effects||[])}
- function rest(c,s,max,long){if(s.hp===0||s.relentlessPending)return false;s.relentlessUses=0;if(long)s.rageRecoveryUsed=false;for(const r of resources(c))s.spent[r.key]=long||r.short==='all'?0:Math.max(0,s.spent[r.key]-r.short);s.pact=0;if(long){s.regular.fill(0);Object.keys(s.hit).forEach(d=>s.hit[d]=0);s.hp=max;s.temp=0;drop(s);s.effects=[];for(const t of s.targets||[s.target])t.effects=[];s.ward=0;s.warMark=0}s.action=true;s.bonus=true;s.reaction=true;s.styleOpen=true;s.extra=0;s.attackLeft=0;s.surged=false;s.restOpen=!long;s.ward=0;s.warMark=0;return true}
+ function rest(c,s,max,long){if(s.hp===0||s.relentlessPending)return false;s.relentlessUses=0;if(long){s.rageRecoveryUsed=false;s.metabolismUsed=false;}for(const r of resources(c))s.spent[r.key]=long||r.short==='all'?0:Math.max(0,s.spent[r.key]-r.short);s.pact=0;if(long){s.regular.fill(0);Object.keys(s.hit).forEach(d=>s.hit[d]=0);s.hp=max;s.temp=0;drop(s);s.effects=[];for(const t of s.targets||[s.target])t.effects=[];s.ward=0;s.warMark=0}s.action=true;s.bonus=true;s.reaction=true;s.styleOpen=true;s.extra=0;s.attackLeft=0;s.surged=false;s.restOpen=!long;s.ward=0;s.warMark=0;return true}
  function useAction(s){if(s.relentlessPending)return false;s.restOpen=false;s.styleOpen=false;if(s.action){s.action=false;return true}if(s.extra){s.extra=0;return true}return false}
  function strike(c,s){if(s.hp===0||(s.target.hp===0||s.target.effects.some(e=>e.label==='Sürgünde')))return false;s.restOpen=false;s.styleOpen=false;if(!s.attackLeft){if(!useAction(s))return false;s.attackLeft=M.attacks(c)}s.attackLeft--;return true}
  function surge(c,s){if(s.hp===0||s.extra||s.surged||!spend(c,s,'Fighter:surge'))return false;s.extra=1;s.surged=true;s.restOpen=false;s.styleOpen=false;return true}
@@ -131,7 +148,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   if(failed){s.target.hp=Math.max(0,s.target.hp-damage);s.target.effects=S.add(s.target.effects,{label:f.effect,spell:f.id,note:f.note,conc:false,repeat:false,repeatSave:null,dc:f.dc,source:'self',turns:1})}
   return {failed,damage,roll:check[0],dc:f.dc,name:f.name};
  }
- return {canRecoverRage,recoverRage,strengthFloor,stageRelentless,resolveRelentless,relentlessDC,deathSave,selectTarget,useReaction,views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
+ return {martialDie,canMetabolism,planMetabolism,commitMetabolism,canRecoverRage,recoverRage,strengthFloor,stageRelentless,resolveRelentless,relentlessDC,deathSave,selectTarget,useReaction,views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
 };
 const MixedCombat=typeof Multiclass!=='undefined'?buildMixedCombat(Multiclass,ClassActions,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildMixedCombat;
