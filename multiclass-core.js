@@ -83,6 +83,12 @@ const Multiclass=(function buildMulticlass(){
   function hitDice(c){const counts={};for(const [k,v] of Object.entries(read(c))){const d=rules[k].die;counts[d]=(counts[d]||0)+v.level}return counts}
   const extraSaveProficiency=(c,i)=>classLevel(c,'Monk')>=14||classLevel(c,'Rogue')>=15&&[4,5].includes(i);
   const elusive=(c,incapacitated)=>classLevel(c,'Rogue')>=18&&!incapacitated;
-  return {rules,read,choices,preview,advance,classChoices,choiceRows,baseHP,classLevel,casting,attacks,hitDice,extraSaveProficiency,elusive,proficiency:c=>2+Math.floor((c.level-1)/4)};
+  const reliableTalent=(c,trained)=>trained===true&&classLevel(c,'Rogue')>=7;
+  const reliableD20=(c,raw,trained)=>Number.isInteger(raw)&&raw>=1&&raw<=20&&reliableTalent(c,trained)?Math.max(10,raw):raw;
+  async function skillCheck(c,{bonus,trained=false,adv=false,dis=false,totalFloor=0},roll,label='Beceri kontrolü'){
+    if(!Number.isFinite(bonus))return null;const n=!!adv!==!!dis?2:1,a=await roll(20,n,label);if(!Array.isArray(a)||a.length!==n||a.some(v=>!Number.isInteger(v)||v<1||v>20))return null;
+    const raw=adv&&!dis?Math.max(...a):dis&&!adv?Math.min(...a):a[0],adjusted=reliableD20(c,raw,trained),natural=adjusted+bonus;return {dice:a,raw,adjusted,bonus,natural,total:totalFloor?Math.max(natural,totalFloor):natural};
+  }
+  return {rules,read,choices,preview,advance,classChoices,choiceRows,baseHP,classLevel,casting,attacks,hitDice,extraSaveProficiency,elusive,reliableTalent,reliableD20,skillCheck,proficiency:c=>2+Math.floor((c.level-1)/4)};
 })();
 if(typeof module!=='undefined')module.exports=Multiclass;
