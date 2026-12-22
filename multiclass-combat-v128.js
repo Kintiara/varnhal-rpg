@@ -77,6 +77,15 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   return {retry,commit};
  }
  const monkAble=s=>s.hp>0&&!s.relentlessPending&&!s.death?.dead&&![...s.manual||[],...(s.effects||[]).map(e=>e.label)].some(l=>['Bilinçsiz','Sersemlemiş','Felçli','Taşlaşmış','Etkisiz','Sürgünde'].includes(l));
+ const superiorMarker='ally-class-superior-defense';
+ const superiorActive=actor=>monkAble(actor)&&(actor.effects||[]).some(e=>e.spell===superiorMarker&&e.clock==='startTarget'&&Number.isInteger(e.ticks)&&e.ticks>=1&&e.ticks<=10);
+ const superiorResist=(actor,type)=>superiorActive(actor)&&['Asit','Ateş','Soğuk','Yıldırım','Zehir','Nekrotik','Işınım','Psişik','Gök gürültüsü','Ezici','Kesici','Delici'].includes(type);
+ function syncSuperior(actor,level){if(level<18||!monkAble(actor))actor.effects=(actor.effects||[]).filter(e=>e.spell!==superiorMarker)}
+ function superiorStart(ledger,actor,level,enabled,key='self'){
+  syncSuperior(actor,level);const n=ledger?.spent?.['Monk:focus'];if(enabled!==true||level<18||!monkAble(actor)||superiorActive(actor)||!Number.isInteger(n)||n<0||n+3>level)return false;
+  ledger.spent['Monk:focus']=n+3;actor.effects=S.add(actor.effects||[],{spell:superiorMarker,label:'Üstün Savunma',source:key==='self'?'self':'ally',...(key==='self'?{}:{casterKey:key}),note:'Kuvvet dışında tüm hasar türlerine direnç; etkisizlikte biter.',clock:'startTarget',ticks:10,turns:0,dc:10});
+  return true;
+ }
  function canPatient(c,s,focus){return M.classLevel(c,'Monk')>=2&&monkAble(s)&&s.bonus&&(!focus||left(c,s,'Monk:focus')>=1)}
  async function patient(c,s,focus,roll){
   if(!canPatient(c,s,focus))return null;const level=M.classLevel(c,'Monk'),die=martialDie(level);let temp=0;
@@ -134,6 +143,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   return {dc,total,raw,bless,success,hp:actor.hp};
  }
  function damage(s,n,attack=false,critical=false){if(!Number.isInteger(n)||n<0||s.death?.dead||s.relentlessPending)return false;const before=s.hp;if(attack&&n>0&&s.ward){n=Math.floor(n/2);s.ward=0}if(n>0)s.effects=s.effects.filter(e=>!(e.spell==='Sleep'&&e.label==='Bilinçsiz'));const t=Math.min(n,s.temp);s.temp-=t;const effective=n-t;s.hp=Math.max(0,before-effective);if(s.hp===0){
+  syncSuperior(s,0);
   if(effective>0&&Number.isInteger(s.maxHP)&&s.maxHP>0&&effective-before>=s.maxHP){s.death={success:0,fail:3,stable:false,dead:true}}
   else if(stageRelentless(s,s.barbarianLevel||0,s.barbarian?.turns>0,before,effective,s.maxHP))return true;
   else if(before===0&&effective>0&&s.death){s.death.stable=false;s.death.fail=Math.min(3,s.death.fail+(critical?2:1));s.death.dead=s.death.fail>=3}
@@ -211,7 +221,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   if(failed){s.target.hp=Math.max(0,s.target.hp-damage);s.target.effects=S.add(s.target.effects,{label:f.effect,spell:f.id,note:f.note,conc:false,repeat:false,repeatSave:null,dc:f.dc,source:'self',turns:1})}
   return {failed,damage,roll:check[0],dc:f.dc,name:f.name};
  }
- return {saveRetryBatch,canDeflect,planDeflect,commitDeflect,monkWeapon,martial,unarmed,flurrySize,canMonkStrike,commitMonkStrike,focusDC,canStun,planStun,commitStun,planOpen,commitOpen,perfectFocus,canPatient,patient,monkRestoreOptions,monkRestore,canWholeness,wholeness,martialDie,canMetabolism,planMetabolism,commitMetabolism,canRecoverRage,recoverRage,strengthFloor,stageRelentless,resolveRelentless,relentlessDC,deathSave,selectTarget,useReaction,views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
+ return {superiorActive,superiorResist,superiorStart,syncSuperior,saveRetryBatch,canDeflect,planDeflect,commitDeflect,monkWeapon,martial,unarmed,flurrySize,canMonkStrike,commitMonkStrike,focusDC,canStun,planStun,commitStun,planOpen,commitOpen,perfectFocus,canPatient,patient,monkRestoreOptions,monkRestore,canWholeness,wholeness,martialDie,canMetabolism,planMetabolism,commitMetabolism,canRecoverRage,recoverRage,strengthFloor,stageRelentless,resolveRelentless,relentlessDC,deathSave,selectTarget,useReaction,views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
 };
 const MixedCombat=typeof Multiclass!=='undefined'?buildMixedCombat(Multiclass,ClassActions,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildMixedCombat;

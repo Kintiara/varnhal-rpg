@@ -108,7 +108,7 @@ const AllyParty=(()=>{
  const owns=(e,k)=>e.source==='ally'&&e.casterKey===k;
  function drop(s,t,en,k){const a=en.allies[k];if(a){a.conc='';a.concTurns=0;a.pending=0}for(const id of actors(s,t)){const x=token(s,t,id);x.effects=x.effects.filter(e=>!(e.conc&&owns(e,k)))}}
  function sync(s,t,en){
-  for(const k of C.allyKeys(t)){const a=en.allies[k],o=t.tokens[k];if(a?.profile==='custom'){if(!a.sheet.linked)o.speed=profile(a.sheet).speed;syncClass(a,o);if(a.conc&&(!a.concTurns||o.hp<=0||CR.flags(o.effects.map(e=>e.label)).incapacitated))drop(s,t,en,k)}else if(o.relentlessPending){o.relentlessPending=false;clearEffect(o,'rage');C.syncAllyDeath(o)}}
+  for(const k of C.allyKeys(t)){const a=en.allies[k],o=t.tokens[k];if(a?.profile==='custom'){if(!a.sheet.linked)o.speed=profile(a.sheet).speed;syncClass(a,o);if(a.conc&&(!a.concTurns||o.hp<=0||CR.flags(o.effects.map(e=>e.label)).incapacitated))drop(s,t,en,k)}else{MixedCombat.syncSuperior(o,0);if(o.relentlessPending){o.relentlessPending=false;clearEffect(o,'rage');C.syncAllyDeath(o)}}}
   for(const id of actors(s,t)){const o=token(s,t,id);o.effects=o.effects.filter(e=>!e.conc||e.source!=='ally'||!!en.allies[e.casterKey]?.conc&&en.allies[e.casterKey].conc===e.spell)}
  }
  function configure(s,t,en,k,draft,db){
@@ -175,7 +175,7 @@ const AllyParty=(()=>{
  const berserker=a=>a.sheet.classLevels?.Barbarian?.subclass==='Berserker'?level(a.sheet,'Barbarian'):0;
  const heavy=a=>a.sheet.gear?.armor&&typeof Equipment!=='undefined'&&Equipment.item(a.sheet.gear.armor)?.kind==='heavy';
  function syncClass(a,o){
-  if(!a||!o)return;const flags=CR.flags(o.effects.map(e=>e.label)),bl=level(a.sheet,'Barbarian');
+  if(!a||!o)return;MixedCombat.syncSuperior(o,level(a.sheet,'Monk'));const flags=CR.flags(o.effects.map(e=>e.label)),bl=level(a.sheet,'Barbarian');
   if(o.relentlessPending&&(bl<11||!raging(o)||o.hp!==0||o.death?.dead)){o.relentlessPending=false;C.syncAllyDeath(o)}if(!o.relentlessPending&&(!bl||o.hp<=0||heavy(a)||bl<15&&flags.incapacitated||o.effects.some(e=>e.label==='Bilinçsiz')))clearEffect(o,'rage');
   if(raging(o)&&berserker(a)>=6)o.effects=o.effects.filter(e=>!['Büyülenmiş','Korkmuş'].includes(e.label));
  }
