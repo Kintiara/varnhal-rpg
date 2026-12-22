@@ -59,6 +59,23 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   if(level<15||usedNow||!Number.isInteger(spent)||spent<0||spent>level)return 0;
   const gain=Math.max(0,4-(level-spent));if(gain)ledger.spent['Monk:focus']=spent-gain;return gain;
  }
+ // A save reroll is staged until the entire triggering event has resolved.
+ function saveRetryBatch(ledger,level,enabled){
+  const key='Monk:focus',initial=ledger?.spent?.[key];let pending=0,closed=false;
+  const ready=()=>enabled===true&&level>=14&&Number.isInteger(initial)&&initial>=0&&initial<=level;
+  const rawFor=(dice,adv,dis)=>adv&&!dis?Math.max(...dice):dis&&!adv?Math.min(...dice):dice[0];
+  const retry=async({dice,adv=false,dis=false,bonus=0,dc,floor,label=''},roll)=>{
+   if(!Array.isArray(dice)||dice.length!==(adv!==dis?2:1)||dice.some(x=>!Number.isInteger(x)||x<1||x>20)||!Number.isFinite(bonus)||!Number.isFinite(dc))return null;
+   const totalFor=raw=>Math.max(raw+bonus,Number.isFinite(floor)?floor:-Infinity),raw=rawFor(dice,adv,dis),total=totalFor(raw);
+   if(closed||!ready()||pending>=level-initial||total>=dc)return {used:false,raw,total};
+   const z=await roll(20,1,'Disiplinli Hayatta Kalma · kurtulma'+(label?' · '+label:''));
+   if(!Array.isArray(z)||z.length!==1||!Number.isInteger(z[0])||z[0]<1||z[0]>20)return null;
+   const next=[...dice],i=next.indexOf(Math.min(...next)),old=next[i];next[i]=z[0];const nextRaw=rawFor(next,adv,dis);pending++;
+   return {used:true,raw:nextRaw,total:totalFor(nextRaw),old,rolled:z[0]};
+  };
+  const commit=()=>{if(closed)return false;if(pending&&(!ready()||!Number.isInteger(ledger.spent[key])||ledger.spent[key]<0||ledger.spent[key]+pending>level))return false;if(pending)ledger.spent[key]+=pending;closed=true;return true};
+  return {retry,commit};
+ }
  const monkAble=s=>s.hp>0&&!s.relentlessPending&&!s.death?.dead&&![...s.manual||[],...(s.effects||[]).map(e=>e.label)].some(l=>['Bilinçsiz','Sersemlemiş','Felçli','Taşlaşmış','Etkisiz','Sürgünde'].includes(l));
  function canPatient(c,s,focus){return M.classLevel(c,'Monk')>=2&&monkAble(s)&&s.bonus&&(!focus||left(c,s,'Monk:focus')>=1)}
  async function patient(c,s,focus,roll){
@@ -194,7 +211,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   if(failed){s.target.hp=Math.max(0,s.target.hp-damage);s.target.effects=S.add(s.target.effects,{label:f.effect,spell:f.id,note:f.note,conc:false,repeat:false,repeatSave:null,dc:f.dc,source:'self',turns:1})}
   return {failed,damage,roll:check[0],dc:f.dc,name:f.name};
  }
- return {canDeflect,planDeflect,commitDeflect,monkWeapon,martial,unarmed,flurrySize,canMonkStrike,commitMonkStrike,focusDC,canStun,planStun,commitStun,planOpen,commitOpen,perfectFocus,canPatient,patient,monkRestoreOptions,monkRestore,canWholeness,wholeness,martialDie,canMetabolism,planMetabolism,commitMetabolism,canRecoverRage,recoverRage,strengthFloor,stageRelentless,resolveRelentless,relentlessDC,deathSave,selectTarget,useReaction,views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
+ return {saveRetryBatch,canDeflect,planDeflect,commitDeflect,monkWeapon,martial,unarmed,flurrySize,canMonkStrike,commitMonkStrike,focusDC,canStun,planStun,commitStun,planOpen,commitOpen,perfectFocus,canPatient,patient,monkRestoreOptions,monkRestore,canWholeness,wholeness,martialDie,canMetabolism,planMetabolism,commitMetabolism,canRecoverRage,recoverRage,strengthFloor,stageRelentless,resolveRelentless,relentlessDC,deathSave,selectTarget,useReaction,views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
 };
 const MixedCombat=typeof Multiclass!=='undefined'?buildMixedCombat(Multiclass,ClassActions,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildMixedCombat;
