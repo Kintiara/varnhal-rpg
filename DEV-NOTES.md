@@ -347,3 +347,8 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Genel beceri/alet ve Gizlenme kontrolleri, ana/bağlı bağımsız müttefikin kendi kurtulma işlem grubu, konsantrasyon ve ölüm kurtulması aynı hakka bağlandı. Özel yeteneklerin tüm ayrı kontrol yolları ve genel karakter kâğıdındaki ZD'siz atışlar henüz kapsanmaz; ZE ilgili atışı atölyede çözebilir. Otomatik başarısızlık durumları için atılmayan zar değiştirilmez.
 - 55 Node test paketi (54 bağımsız + arayüz), 6 yeni bağımsız kontrol ve 539 simüle DOM kontrolü (7 yeni) başarılı. Gerçek fiziksel 3B tarayıcı testi değildir; özel sınıf, büyü, eşya ve çevrimiçi masa işleri sürmektedir.
 - Kural kaynağı: SRD 5.2.1 CC BY 4.0; https://www.dndbeyond.com/sources/dnd/br-2024/character-classes#Rogue.
+
+## Dev.12.61 — Gizlenme / Algı karşılaşması
+- Önceki Gizlenme sonucunda oluşan gerçek Algı ZD'si ana veya bağımsız müttefik için ayrı saklanır. Gizli hedef varken seçili rakip için "Gizli hedefi ara" paneli açılır; ZE aramanın sahnede mümkün olduğunu onaylar ve rakibin Algı bonusunu/atış modunu girer.
+- Başarıda yalnız hedefin Gizlenme kaynaklı görünmezliği ve gerekiyorsa ana karakterin gizlilik bayrağı kalkar; başka büyülü görünmezlik veya başka aktörün gizliliği korunur. Başarısızlıkta gizlilik sürer. Her geçerli arama, rakibin normal eylemini tüketir; reaksiyonunu tüketmez. İptal hiçbir eylem harcamaz; Şaşkın ve hareket etmiş/etkisiz rakip arayamaz.
+- 56 Node test paketi, 4 yeni bağımsız kontrol ve 543 simüle DOM kontrolü (4 yeni) başarılı. Pasif Algı, görüş/işitme engellerinin ayrıntıları ve tespit tetikleyicileri hâlâ tamamen otomatik değildir; gerçek 3B fizik testi değildir. Kaynak: SRD 5.2.1 CC BY 4.0; https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary#HideAction.

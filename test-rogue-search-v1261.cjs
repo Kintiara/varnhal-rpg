@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8'),scripts=[...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)].map(m=>m[1]?fs.readFileSync(path.join(__dirname,m[1].split('?')[0]),'utf8'):m[2].replace(/installMulticlassUI\(\);\s*if\(location.hash[\s\S]*$/,''));
+const {B,S,C,E,AP,M,Q,EQ,MS,db}=new Function('document','localStorage','window',scripts.join('\n')+'\nreturn {B:MixedCombat,S:SpellCombat,C:Completion,E:Encounter,AP:AllyParty,M:Multiclass,Q:RemainingRules,EQ:Equipment,MS:Mastery,db:spellData};')({querySelector(){return {addEventListener(){}}},querySelectorAll(){return []},addEventListener(){}},{getItem(){return null},setItem(){}},{addEventListener(){}});
+const make=(level=15,cls='Rogue')=>({name:cls,class:cls,level,scores:[10,18,14,14,12,14],species:'İnsan',background:'Asker',progression:{subclass:cls==='Rogue'?'Thief':''},equipment:{items:{Dagger:1},weapon:'Dagger',armor:'',shield:'',grip:'one'}});
+let num=0;const check=async(name,fn)=>{try{await fn();num++}catch(e){throw Error(name+': '+e.message,{cause:e})}};
+const hit={hit:true,critical:false},crit={...hit,critical:true},ctx={ally:true,eligible:true,weapon:true,melee:true,turnKey:'1:self',ownTurn:true},trace=[],roll=async(d,n,title)=>{trace.push({d,n,title});return Array(n).fill(d===20?15:4)};
+
+(async()=>{
+ const setup=()=>{const c=make(7),s=B.state(c,50),t=C.state(c,{},db,3,2),en=E.state({},3,2);s.completion=t;s.encounter=en;s.remaining=Q.state(c,null);s.remaining.hidden=true;Q.rogueEffect(s,'self','hide',{total:17});return {c,s,t,en}};
+ const ctx={turnOK:true,approved:true,bonus:2};
+ await check('search requires actual hiding, valid scene and active enemy turn',async()=>{const {s,t,en}=setup();assert.equal(S.hiddenDC(s,t,'self'),17);assert(!E.canSearch(s,t,en,0,'self',{...ctx,approved:false}));assert(!E.canSearch(s,t,en,0,'self',{...ctx,turnOK:false}));assert(!E.canSearch(s,t,en,0,'ally1',ctx));assert.equal(await E.searchHidden(s,t,en,0,'self',ctx,async()=>null),null);assert(!en.rows[0].acted)});
+ await check('failure consumes enemy action, second attempt waits until next enemy turn',async()=>{const {s,t,en}=setup();const r=await E.searchHidden(s,t,en,0,'self',ctx,async()=>[1]);assert(!r.found&&r.total===3);assert(en.rows[0].acted&&s.remaining.hidden);assert.equal(await E.searchHidden(s,t,en,0,'self',ctx,roll),null);E.next(en,0);assert(E.canSearch(s,t,en,0,'self',ctx))});
+ await check('success reveals only Hide, preserves magical invisibility',async()=>{const {s,t,en}=setup();s.effects.push({label:'Görünmez',spell:'Invisibility',source:'self'});const r=await E.searchHidden(s,t,en,0,'self',{...ctx,adv:true},async()=>[4,15]);assert(r.found&&r.total===17);assert(!s.remaining.hidden&&s.effects.some(e=>e.spell==='Invisibility'));assert(!s.effects.some(e=>e.spell==='rogue-hidden'));assert(en.rows[0].acted)});
+ await check('poisoned enemy has disadvantage; Dazed moved enemy cannot Search',async()=>{const {s,t,en}=setup();s.targets[0].effects.push({label:'Zehirlenmiş',spell:'test',source:'self'});let r=await E.searchHidden(s,t,en,0,'self',ctx,async(d,n)=>{assert.equal(n,2);return [19,2]});assert(!r.found);E.next(en,0);s.targets[0].effects.push({label:'Şaşkın',spell:'rogue-cunning-daze',source:'self'});t.tokens.enemy0.moved=5;assert(!E.canSearch(s,t,en,0,'self',ctx))});
+ console.log(num+' Search checks passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

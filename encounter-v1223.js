@@ -29,10 +29,13 @@ const buildEncounter=(C,RX,S,CR)=>{
  function assign(e,i,id){if(!e.rows[i]||id!=='manual'&&!Object.hasOwn(profiles,id))return false;e.rows[i]={profile:id,acted:false,reactionUsed:false,turn:1};return true}
  const remaining=(e,rx,i,degree)=>degree===0?Infinity:Math.max(0,(profile(e,i)?.slots[degree-1]||0)-(rx.castCounts[i]?.[degree]||0));
  const canAct=(s,e,i,turnOK=true,allowDown=false)=>!!s.targets[i]&&s.targets[i].hp>0&&(s.hp>0||allowDown)&&turnOK&&!e.rows[i]?.acted&&(!S.dazed(s.targets[i])||!(s.completion?.tokens?.['enemy'+i]?.moved>0))&&!CR.flags(s.targets[i].effects.map(x=>x.label)).incapacitated&&!s.targets[i].effects.some(x=>x.label==='Büyülenmiş'&&x.source==='self');
- function canCast(s,e,rx,i,d,degree,turnOK=true,allowDown=false){const p=profile(e,i);return p?canAct(s,e,i,turnOK,allowDown)&&p.spells.includes(d?.id)&&RX.supported(d)&&Number.isInteger(degree)&&degree>=d.level&&(d.level===0?degree===0:remaining(e,rx,i,degree)>0):!S.dazed(s.targets[i])||canAct(s,e,i,turnOK,allowDown)}
+ function canCast(s,e,rx,i,d,degree,turnOK=true,allowDown=false){const p=profile(e,i);return p?canAct(s,e,i,turnOK,allowDown)&&p.spells.includes(d?.id)&&RX.supported(d)&&Number.isInteger(degree)&&degree>=d.level&&(d.level===0?degree===0:remaining(e,rx,i,degree)>0):!S.dazed(s.targets[i])&&!e.rows[i]?.acted||canAct(s,e,i,turnOK,allowDown)}
  const canReact=(s,e,i)=>!!e.rows[i]&&!e.rows[i].reactionUsed&&s.targets[i]?.hp>0&&!CR.flags(s.targets[i].effects.map(x=>x.label)).incapacitated;
  function commitReaction(e,i){if(!e.rows[i]||e.rows[i].reactionUsed)return false;e.rows[i].reactionUsed=true;return true}
  function commit(e,i,force=false){if(profile(e,i)||force&&e.rows[i])e.rows[i].acted=true}
+ const hiddenActors=(s,t)=>['self',...C.allyKeys(t)].map(k=>({k,dc:S.hiddenDC(s,t,k)})).filter(v=>v.dc!==null);
+ function canSearch(s,t,e,i,k,ctx){return !!e.rows[i]&&canAct(s,e,i,ctx.turnOK===true,true)&&ctx.approved===true&&S.hiddenDC(s,t,k)!==null&&Number.isInteger(ctx.bonus)&&ctx.bonus>=-10&&ctx.bonus<=30}
+ async function searchHidden(s,t,e,i,k,ctx,roll){if(!canSearch(s,t,e,i,k,ctx))return null;const dc=S.hiddenDC(s,t,k),flags=CR.flags(s.targets[i].effects.map(x=>x.label)),adv=ctx.adv===true,dis=ctx.dis===true||flags.checkDis,values=await C.roll(roll,20,adv!==dis?2:1,'Düşman · Algı (Gizli hedefi ara)');if(!values||!canSearch(s,t,e,i,k,ctx)||S.hiddenDC(s,t,k)!==dc)return null;const raw=adv&&!dis?Math.max(...values):dis&&!adv?Math.min(...values):values[0],total=raw+ctx.bonus,found=total>=dc;commit(e,i,true);if(found)S.endHide(s,t,k);return {k,dc,raw,dice:values,total,found}}
  function next(e,i){if(e.rows[i]){e.rows[i].acted=false;e.rows[i].reactionUsed=false;e.rows[i].turn=Math.min(9999,e.rows[i].turn+1)}}
  function reset(e,i){if(e.rows[i]){e.rows[i].acted=false;e.rows[i].reactionUsed=false;e.rows[i].turn=1}}
  const coord=p=>Array.isArray(p)&&p.length===3&&p.every(v=>Number.isInteger(v)&&v>=0&&v<=24);
@@ -231,7 +234,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   return {kind:'wait',reason:'Görüş veya menzil yok'};
  }
 
- return {profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
+ return {hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
 };
 const Encounter=typeof Completion!=='undefined'?buildEncounter(Completion,Reactions,SpellCombat,CombatRules):null;
 if(typeof module!=='undefined')module.exports=buildEncounter;
