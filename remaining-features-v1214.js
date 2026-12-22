@@ -46,7 +46,7 @@ const buildRemaining=function buildRemaining(M,B,S){
  const elements=['Asit','Ateş','Soğuk','Yıldırım','Zehir'];
  const inspiration=l=>l>=15?12:l>=10?10:l>=5?8:6,arts=l=>l>=17?12:l>=11?10:l>=5?8:6;
  function state(c,old){const paths={};for(const f of rows(c)){const o=old?.paths?.[f.kind]||{};paths[f.kind]={used:clamp(o.used,1),turn:!!o.turn,ready:!!o.ready,turns:clamp(o.turns,100),guard:clamp(o.guard,30),mode:typeof o.mode==='string'?o.mode.slice(0,30):'',element:elements.includes(o.element)?o.element:f.kind==='dragon'?({acid:'Asit',fire:'Ateş',cold:'Soğuk',lightning:'Yıldırım',poison:'Zehir'}[c.progression?.subclassData?.element]||''):'',temp:clamp(o.temp,100)}}
- return {paths,sneak:!!old?.sneak,supportTemp:clamp(old?.supportTemp,100),distance:clamp(old?.distance,999),mark:!!old?.mark,hidden:!!old?.hidden,rogueBonus:clamp(old?.rogueBonus,1),firstTurn:old?.firstTurn!==false,reaction:old?.reaction!==false}}
+ return {paths,sneak:!!old?.sneak,sneakTurn:typeof old?.sneakTurn==='string'?old.sneakTurn.slice(0,80):'',supportTemp:clamp(old?.supportTemp,100),distance:clamp(old?.distance,999),mark:!!old?.mark,hidden:!!old?.hidden,rogueBonus:clamp(old?.rogueBonus,1),firstTurn:old?.firstTurn!==false,reaction:old?.reaction!==false}}
  const find=(c,k)=>rows(c).find(x=>x.kind===k);
  const node=(z,k)=>z.paths[k];
  const resource=(f)=>({open:'Monk:focus',step:'Monk:focus',element:'Monk:focus',drunk:'Monk:focus',land:'Druid:shape',moon:'Druid:shape',spore:'Druid:shape',stars:'Druid:shape',banner:'Bard:inspiration',glamour:'Bard:inspiration',wild:'Sorcerer:sorcery'}[f.kind]);
@@ -107,10 +107,19 @@ const buildRemaining=function buildRemaining(M,B,S){
  }
  function weaponContext(a,props){return {weapon:!!a,eligible:!!a&&(/[fr]/.test(props||'')),melee:!!a&&!String(props||'').includes('r')}}
  function advantage(c,z){return !!(z.hidden||node(z,'mist')?.ready||node(z,'step')?.ready)}
+ // Each initiative turn has a separate Sneak Attack allowance; manual mode conservatively shares one allowance.
+ async function prepareSneak(c,s,z,ctx,out,roll){
+  const p={damage:0,sneak:false,notes:[],keepHidden:false,turnKey:ctx.turnKey||'',ownTurn:ctx.ownTurn!==false};
+  const level=M.classLevel(c,'Rogue'),adv=!!ctx.adv&&!ctx.dis,dis=!!ctx.dis&&!ctx.adv;
+  if(!out.hit||!level||!ctx.eligible||dis||!(adv||ctx.ally||ctx.duel&&find(c,'duel')&&ctx.melee)||p.turnKey&&z.sneakTurn===p.turnKey||(!p.turnKey||p.ownTurn)&&z.sneak)return p;
+  const stealth=M.read(c).Rogue?.subclass==='Thief'&&level>=9&&z.hidden&&ctx.stealthCover,n=(Math.ceil(level/2)-(stealth?1:0))*(out.critical?2:1),a=n?await take(roll,6,n,'Sinsi saldırı'):[];
+  if(!a)return null;p.damage=a.reduce((sum,v)=>sum+v,0);p.sneak=true;p.keepHidden=!!stealth;p.notes.push('Sinsi saldırı '+p.damage);if(stealth)p.notes.push('Üstün gizlilik · 1Z6 vazgeçildi; gizlilik korundu');return p;
+ }
+ function commitSneak(z,p){if(!p.keepHidden)z.hidden=false;for(const k of ['mist','step'])if(node(z,k))node(z,k).ready=false;if(p.sneak){if(p.ownTurn!==false||!p.turnKey)z.sneak=true;if(p.turnKey)z.sneakTurn=p.turnKey}}
  async function prepareAttack(c,s,z,ctx,out,roll){const p={damage:0,used:[],spend:[],effects:[],guard:0,notes:[],sneak:false};if(!out.hit)return p;
  const rogue=M.classLevel(c,'Rogue'),ranger=M.classLevel(c,'Ranger'),critical=out.critical?2:1;
  const add=async(k,d,n=1)=>{const a=await take(roll,d,n*critical,k);if(!a)return false;p.damage+=a.reduce((a,b)=>a+b,0);p.notes.push(k);return true};
- if(rogue&&!z.sneak&&ctx.eligible&&(ctx.adv&&!ctx.dis||!ctx.dis&&ctx.ally||!ctx.dis&&ctx.duel&&find(c,'duel')&&ctx.melee)){const stealth=M.read(c).Rogue?.subclass==='Thief'&&rogue>=9&&z.hidden&&ctx.stealthCover;if(!await add('Sinsi saldırı',6,Math.ceil(rogue/2)-(stealth?1:0)))return null;p.sneak=true;p.keepHidden=stealth;if(stealth)p.notes.push('Üstün gizlilik · 1Z6 vazgeçildi; gizlilik korundu')}
+ const sk=await prepareSneak(c,s,z,ctx,out,roll);if(!sk)return null;p.damage+=sk.damage;p.sneakDamage=sk.damage;p.sneak=sk.sneak;p.keepHidden=sk.keepHidden;p.turnKey=sk.turnKey;p.ownTurn=sk.ownTurn;p.notes.push(...sk.notes);
  for(const f of rows(c)){const t=node(z,f.kind),k=f.kind;if(t.turn)continue;
  if(k==='assassin'&&z.firstTurn&&ctx.approved&&ctx.eligible){if(!await add(f.title,6))return null;p.used.push(k)}
  if(k==='duel'&&ctx.duel&&ctx.melee&&ctx.eligible){if(!await add(f.title,4))return null;p.used.push(k)}
@@ -126,7 +135,7 @@ const buildRemaining=function buildRemaining(M,B,S){
  }
  if(ranger&&ctx.weapon!==false&&['Ranger:mark','Hunter’s Mark'].includes(s.conc)&&s.target.effects.some(e=>['ranger-mark','Hunter’s Mark'].includes(e.spell))){const before=p.damage;if(!await add('Av işareti',6))return null;p.markDamage=p.damage-before}
  return p}
- function commitAttack(c,s,z,p){if(!p.keepHidden)z.hidden=false;for(const k of ['mist','step'])if(node(z,k))node(z,k).ready=false;if(p.sneak)z.sneak=true;for(const k of p.used){node(z,k).turn=true;if(k==='gloom')node(z,k).used=1}for(const k of p.spend)B.spend(c,s,k);if(p.guard&&node(z,'blade')){node(z,'blade').guard=p.guard;node(z,'blade').turns=2}for(const [k,l,dc] of p.effects)effect(s,k,l,dc,'Bir hedef turu; konum ZE kontrolünde.')}
+ function commitAttack(c,s,z,p){commitSneak(z,p);for(const k of p.used){node(z,k).turn=true;if(k==='gloom')node(z,k).used=1}for(const k of p.spend)B.spend(c,s,k);if(p.guard&&node(z,'blade')){node(z,'blade').guard=p.guard;node(z,'blade').turns=2}for(const [k,l,dc] of p.effects)effect(s,k,l,dc,'Bir hedef turu; konum ZE kontrolünde.')}
  function kill(c,s,z,before){const f=find(c,'fiend');if(f&&before>0&&s.target.hp===0)s.temp=Math.max(s.temp,Math.max(1,f.level+mod(c.scores[5])))}
  function afterSpell(c,s,z,d,out,ctx){const dragon=find(c,'dragon'),p=node(z,'dragon');if(!ctx.integratedAffinity&&dragon?.level>=6&&ctx.classId==='Sorcerer'&&p.element&&d.damage===p.element&&out.damage>0)out.damage+=Math.max(0,mod(c.scores[5]));
  if(node(z,'hex')?.turns&&s.target.effects.some(e=>e.spell==='path-hex')&&!ctx.self&&out.hits>0)out.damage+=M.proficiency(c)*out.hits;
@@ -141,10 +150,10 @@ const buildRemaining=function buildRemaining(M,B,S){
  async function incoming(c,s,z,n,ctx,roll){let val=n;const lore=find(c,'lore');if(lore&&ctx.lore&&s.reaction!==false&&B.left(c,s,'Bard:inspiration')>0&&n>0&&ctx.visible!==false&&(ctx.distance===undefined||ctx.distance<=60)){const a=await take(roll,inspiration(lore.level),1,'Keskin sözler · Hasar azalt');if(!a)return null;if(B.spend(c,s,'Bard:inspiration')){B.useReaction(s);z.reaction=false;val=Math.max(0,val-a[0]);ctx.onCut?.(a[0])}}
  if(ctx.attack)for(const k of ['drunk','blade','wild','fey']){const p=node(z,k);if(p?.guard&&val>0){val=Math.max(0,val-p.guard);p.guard=0}}
  return resistance(c,z,val,ctx.type)}
- function next(c,z){z.sneak=false;z.firstTurn=false;z.reaction=true;z.rogueBonus=0;for(const p of Object.values(z.paths)){p.turn=false;if(p.turns>0)p.turns--;if(!p.turns){p.guard=0;p.temp=0}}if(node(z,'storm'))node(z,'storm').ready=false}
- function rest(c,z,long){const fresh=state(c,null);for(const [k,p] of Object.entries(z.paths)){const el=p.element;Object.assign(p,fresh.paths[k]);if(k==='dragon')p.element=el}z.sneak=false;z.firstTurn=true;z.reaction=true;z.hidden=false;z.mark=false;z.distance=0;z.rogueBonus=0;if(long)z.supportTemp=0}
+ function next(c,z){z.sneak=false;z.sneakTurn='';z.firstTurn=false;z.reaction=true;z.rogueBonus=0;for(const p of Object.values(z.paths)){p.turn=false;if(p.turns>0)p.turns--;if(!p.turns){p.guard=0;p.temp=0}}if(node(z,'storm'))node(z,'storm').ready=false}
+ function rest(c,z,long){const fresh=state(c,null);for(const [k,p] of Object.entries(z.paths)){const el=p.element;Object.assign(p,fresh.paths[k]);if(k==='dragon')p.element=el}z.sneak=false;z.sneakTurn='';z.firstTurn=true;z.reaction=true;z.hidden=false;z.mark=false;z.distance=0;z.rogueBonus=0;if(long)z.supportTemp=0}
  function resetTarget(z){z.mark=false;for(const k of ['hex'])if(node(z,k))node(z,k).turns=0}
- function encounter(z){z.firstTurn=true;z.sneak=false;z.hidden=false;z.reaction=true;for(const p of Object.values(z.paths))p.turn=false;if(node(z,'gloom'))node(z,'gloom').used=0}
+ function encounter(z){z.firstTurn=true;z.sneak=false;z.sneakTurn='';z.hidden=false;z.reaction=true;for(const p of Object.values(z.paths))p.turn=false;if(node(z,'gloom'))node(z,'gloom').used=0}
  function hide(c,s,z,approved){if(M.classLevel(c,'Rogue')<2||!s.bonus||!approved||s.hp<=0)return false;useBonus(s);z.hidden=true;return true}
  function mark(c,s,z){if(s.conc==='Ranger:mark'||M.classLevel(c,'Ranger')<1||!s.bonus||s.hp<=0||(s.target.hp<=0||s.target.effects.some(e=>e.label==='Sürgünde'))||!B.spend(c,s,'Ranger:mark'))return false;B.drop(s);s.conc='Ranger:mark';z.mark=true;useBonus(s);s.target.effects=S.add(s.target.effects,{label:'İşaretli',spell:'ranger-mark',note:'Konsantrasyon; isabet başına Z6.',source:'self',conc:true,turns:0,dc:13});return true}
  async function formAttack(c,s,z,ctx,roll){const moon=node(z,'moon'),stars=node(z,'stars');const k=moon?.turns?'moon':stars?.turns&&stars.mode==='archer'?'stars':'';if(k==='stars'&&(ctx.distance>60||ctx.visible===false))return null;if(!k||s.hp<=0||(s.target.hp<=0||s.target.effects.some(e=>e.label==='Sürgünde'))||k==='moon'&&!s.action&&!s.extra||k==='stars'&&!s.bonus)return null;const a=await take(roll,20,1,'Biçim · İsabet');if(!a)return null;const hit=a[0]===20||a[0]!==1&&a[0]+M.proficiency(c)+mod(c.scores[4])>=ctx.ac;let dmg=0;if(hit){const v=await take(roll,8,a[0]===20?2:1,'Biçim · Hasar');if(!v)return null;dmg=Math.max(0,v.reduce((a,b)=>a+b,0)+mod(c.scores[4]))}
@@ -152,7 +161,7 @@ const buildRemaining=function buildRemaining(M,B,S){
  function cunning(c,s,approved){const l=M.classLevel(c,'Warlock'),cap=M.casting(c).pact.count;if(l<2||!approved||s.hp<=0||!s.pact||!B.spend(c,s,'Warlock:cunning'))return 0;const n=Math.min(s.pact,Math.ceil(cap/2));s.pact-=n;return n}
  async function luckAfter(c,s,z,base,roll){const f=find(c,'fiend');if(!f||f.level<6||!B.left(c,s,'Warlock:luck')||!Number.isInteger(base))return null;const r=await take(roll,10,1,'Karanlık Talih · Z10');if(!r||!B.spend(c,s,'Warlock:luck'))return null;return {total:base+r[0],used:true}}
  async function luck(c,s,z,ctx,roll){const f=find(c,'fiend');if(!f||f.level<6||!B.left(c,s,'Warlock:luck')||!Number.isInteger(ctx.bonus)||!Number.isInteger(ctx.dc))return null;const a=await take(roll,20,1,'Karanlık talih · Kontrol');if(!a)return null;const base=a[0]+ctx.bonus;if(base>=ctx.dc)return {total:base,used:false};const d=await take(roll,10,1,'Karanlık talih · Z10');if(!d||!B.spend(c,s,'Warlock:luck'))return null;return {total:base+d[0],used:true}}
- return {luckAfter,chalice,canCut,cutting,defs,rows,find,state,can,invoke,passive,short,elements,weaponContext,advantage,prepareAttack,commitAttack,kill,afterSpell,concentration,resistance,incoming,next,rest,resetTarget,encounter,hide,mark,formAttack,cunning,luck};
+ return {luckAfter,chalice,canCut,cutting,defs,rows,find,state,can,invoke,passive,short,elements,weaponContext,advantage,prepareSneak,commitSneak,prepareAttack,commitAttack,kill,afterSpell,concentration,resistance,incoming,next,rest,resetTarget,encounter,hide,mark,formAttack,cunning,luck};
 };
 const RemainingRules=typeof Multiclass!=='undefined'?buildRemaining(Multiclass,MixedCombat,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildRemaining;

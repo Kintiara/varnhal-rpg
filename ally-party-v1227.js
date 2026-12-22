@@ -32,7 +32,7 @@ const AllyParty=(()=>{
  const character=x=>({class:x.class,level:x.level,scores:x.scores,progression:x.linked?{classLevels:x.classLevels}:{}});
  const casting=x=>M.casting(character(x));
  const prof=x=>M.proficiency(x);
- const saving=(x,i)=>mod(x.scores[i])+(saves[x.class].includes(i)||level(x,'Monk')>=14?prof(x):0);
+ const saving=(x,i)=>mod(x.scores[i])+(saves[x.class].includes(i)||M.extraSaveProficiency(character(x),i)?prof(x):0);
  const level=(x,cl)=>x?.linked?x.classLevels?.[cl]?.level||0:x?.class===cl?x.level:0;
  const school=(x,cl)=>{const v=(x.linked?x.classLevels[cl]:cl===x.class?{level:x.level,subclass:''}:null);return v&&v.level>=3&&(cl==='Fighter'&&v.subclass==='Eldritch Knight'||cl==='Rogue'&&v.subclass==='Arcane Trickster')?'Wizard':cl};
  const abilityIndex=(x,cl)=>school(x,cl)==='Wizard'&&['Fighter','Rogue'].includes(cl)?3:castAbility[cl];

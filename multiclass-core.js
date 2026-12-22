@@ -81,6 +81,8 @@ const Multiclass=(function buildMulticlass(){
   }
   function attacks(c){return Math.max(1,...Object.entries(read(c)).map(([k,v])=>k==='Fighter'?(v.level>=20?4:v.level>=11?3:v.level>=5?2:1):['Barbarian','Monk','Paladin','Ranger'].includes(k)&&v.level>=5?2:1))}
   function hitDice(c){const counts={};for(const [k,v] of Object.entries(read(c))){const d=rules[k].die;counts[d]=(counts[d]||0)+v.level}return counts}
-  return {rules,read,choices,preview,advance,classChoices,choiceRows,baseHP,classLevel,casting,attacks,hitDice,proficiency:c=>2+Math.floor((c.level-1)/4)};
+  const extraSaveProficiency=(c,i)=>classLevel(c,'Monk')>=14||classLevel(c,'Rogue')>=15&&[4,5].includes(i);
+  const elusive=(c,incapacitated)=>classLevel(c,'Rogue')>=18&&!incapacitated;
+  return {rules,read,choices,preview,advance,classChoices,choiceRows,baseHP,classLevel,casting,attacks,hitDice,extraSaveProficiency,elusive,proficiency:c=>2+Math.floor((c.level-1)/4)};
 })();
 if(typeof module!=='undefined')module.exports=Multiclass;
