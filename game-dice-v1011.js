@@ -66,10 +66,10 @@ const GameDice=(()=>{
  const lastMode=()=>mode;
  async function attack(c,a,ac,opt={},title='Silah saldırısı'){
  if(opt.adv&&a.disadv){opt={...opt,adv:false};a={...a,disadv:false}}const n=opt.adv||a.disadv?2:1,v=await (opt.roll||batch)(20,n,title+' · İsabet');if(!v)return null;
- const d=opt.adv&&!a.disadv?Math.max(...v):a.disadv&&!opt.adv?Math.min(...v):v[0],critical=d>=(opt.crit||20),hit=critical||d!==1&&d+a.bonus>=ac,groups=[];
+ const raw=opt.adv&&!a.disadv?Math.max(...v):a.disadv&&!opt.adv?Math.min(...v):v[0],initialHit=raw>=(opt.crit||20)||raw!==1&&raw+a.bonus>=ac,strokeUsed=opt.stroke===true&&typeof Multiclass!=='undefined'&&Multiclass.classLevel(c,'Rogue')>=20&&!initialHit&&raw<20,d=strokeUsed?20:raw,critical=d>=(opt.crit||20),hit=critical||d!==1&&d+a.bonus>=ac,groups=[];
  if(hit){const mult=critical?2:1;if(a.count)groups.push({f:a.die,n:a.count*mult});if(opt.sneak)groups.push({f:6,n:ClassActions.sneak(c)*mult});if(opt.frenzy&&opt.rage&&opt.strength)groups.push({f:6,n:ClassActions.rageBonus(c)*mult});}
  const damage=groups.length?(opt.roll?await (async()=>{const out=[];for(const g of groups){const r=await opt.roll(g.f,g.n,title+' · Hasar');if(!r)return null;out.push(...r)}return out})():await request(groups,title+' · Hasar')):[];if(damage===null)return null;
- const queue=[...v,...damage];const outcome=ClassActions.attack(c,a,ac,opt,()=>queue.shift());if(queue.length)throw Error('Zar planı uyuşmadı');return {...outcome,attackRolls:v,damageRolls:damage};
+ const queue=[...(strokeUsed?[20]:v),...damage];const outcome=ClassActions.attack(c,strokeUsed?{...a,disadv:false}:a,ac,strokeUsed?{...opt,adv:false}:opt,()=>queue.shift());if(queue.length)throw Error('Zar planı uyuşmadı');return {...outcome,attackRolls:v,damageRolls:damage,...(strokeUsed?{strokeUsed:true,strokeRaw:raw}:{})};
  }
  return {request,batch,valid,unpack,lastMode,attack,setPreferences,preferences:()=>({...pref})};
 })();

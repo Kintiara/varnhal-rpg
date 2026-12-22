@@ -60,20 +60,21 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   const gain=Math.max(0,4-(level-spent));if(gain)ledger.spent['Monk:focus']=spent-gain;return gain;
  }
  // A save reroll is staged until the entire triggering event has resolved.
- function saveRetryBatch(ledger,level,enabled){
-  const key='Monk:focus',initial=ledger?.spent?.[key];let pending=0,closed=false;
+ function saveRetryBatch(ledger,level,enabled,strokeEnabled=false){
+  const key='Monk:focus',initial=ledger?.spent?.[key],strokeKey='Rogue:stroke',strokeInitial=ledger?.spent?.[strokeKey];let pending=0,strokePending=false,closed=false;
   const ready=()=>enabled===true&&level>=14&&Number.isInteger(initial)&&initial>=0&&initial<=level;
   const rawFor=(dice,adv,dis)=>adv&&!dis?Math.max(...dice):dis&&!adv?Math.min(...dice):dice[0];
   const retry=async({dice,adv=false,dis=false,bonus=0,dc,floor,label=''},roll)=>{
    if(!Array.isArray(dice)||dice.length!==(adv!==dis?2:1)||dice.some(x=>!Number.isInteger(x)||x<1||x>20)||!Number.isFinite(bonus)||!Number.isFinite(dc))return null;
    const totalFor=raw=>Math.max(raw+bonus,Number.isFinite(floor)?floor:-Infinity),raw=rawFor(dice,adv,dis),total=totalFor(raw);
+   if(!closed&&strokeEnabled===true&&strokeInitial===0&&!strokePending&&total<dc&&raw<20){strokePending=true;return {used:true,stroke:true,raw:20,total:totalFor(20),old:raw,rolled:20}}
    if(closed||!ready()||pending>=level-initial||total>=dc)return {used:false,raw,total};
    const z=await roll(20,1,'Disiplinli Hayatta Kalma · kurtulma'+(label?' · '+label:''));
    if(!Array.isArray(z)||z.length!==1||!Number.isInteger(z[0])||z[0]<1||z[0]>20)return null;
    const next=[...dice],i=next.indexOf(Math.min(...next)),old=next[i];next[i]=z[0];const nextRaw=rawFor(next,adv,dis);pending++;
    return {used:true,raw:nextRaw,total:totalFor(nextRaw),old,rolled:z[0]};
   };
-  const commit=()=>{if(closed)return false;if(pending&&(!ready()||!Number.isInteger(ledger.spent[key])||ledger.spent[key]<0||ledger.spent[key]+pending>level))return false;if(pending)ledger.spent[key]+=pending;closed=true;return true};
+  const commit=()=>{if(closed)return false;if(pending&&(!ready()||!Number.isInteger(ledger.spent[key])||ledger.spent[key]<0||ledger.spent[key]+pending>level))return false;if(strokePending&&ledger?.spent?.[strokeKey]!==0)return false;if(pending)ledger.spent[key]+=pending;if(strokePending)ledger.spent[strokeKey]=1;closed=true;return true};
   return {retry,commit};
  }
  const monkAble=s=>s.hp>0&&!s.relentlessPending&&!s.death?.dead&&![...s.manual||[],...(s.effects||[]).map(e=>e.label)].some(l=>['Bilinçsiz','Sersemlemiş','Felçli','Taşlaşmış','Etkisiz','Sürgünde'].includes(l));
@@ -154,12 +155,12 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   const initial=Math.max(...a),trained=level>=14?proficiency:0;
   let bless=0;const hasBless=actor.effects?.some(e=>e.spell==='Bless'),blessRoll=async()=>{const z=await roll(4,1,'Kutsama · '+label);return Array.isArray(z)&&z.length===1&&Number.isInteger(z[0])&&z[0]>=1&&z[0]<=4?z[0]:null};
   if(initial!==1&&initial<(champ?18:20)&&hasBless){bless=await blessRoll();if(bless===null)return null}
-  const batch=saveRetryBatch(ledger,level,opts.retry),p=await batch.retry({dice:a,adv:champ,bonus:trained+bless,dc:10,label:'Ölüm kurtulması'},roll);if(!p)return null;
+  const batch=saveRetryBatch(ledger,level,opts.retry,opts.stroke),p=await batch.retry({dice:a,adv:champ,bonus:trained+bless,dc:10,label:'Ölüm kurtulması'},roll);if(!p)return null;
   const d=p.raw;if(p.used&&initial===1&&d!==1&&d!==20&&hasBless){bless=await blessRoll();if(bless===null)return null}
   if(!batch.commit())return null;
-  const total=d+trained+bless;return {d,total,trained,bless,revived:d>=(champ?18:20),pass:d!==1&&total>=10,...(p.used?{retry:true,old:initial}:{})};
+  const total=d+trained+bless;return {d,total,trained,bless,revived:d>=(champ?18:20),pass:d!==1&&total>=10,...(p.used?{retry:true,old:initial,stroke:!!p.stroke}:{})};
  }
- async function deathSave(c,s,roll,opts={}){if(s.relentlessPending||s.hp!==0||!s.death||s.death.dead||s.death.stable||s.deathRolled)return null;const champ=M.read(c).Fighter?.subclass==='Champion'&&M.classLevel(c,'Fighter')>=18,p=await planDeath(s,s,M.classLevel(c,'Monk'),M.proficiency(c),roll,{...opts,champion:champ});if(!p)return null;s.deathRolled=true;if(p.revived){s.hp=1;s.death={success:0,fail:0,stable:false,dead:false};return p}if(p.pass)s.death.success=Math.min(3,s.death.success+1);else s.death.fail=Math.min(3,s.death.fail+(p.d===1?2:1));s.death.stable=s.death.success>=3;s.death.dead=s.death.fail>=3;if(s.death.stable){s.death.success=0;s.death.fail=0}return {...p,...s.death}}
+ async function deathSave(c,s,roll,opts={}){if(s.relentlessPending||s.hp!==0||!s.death||s.death.dead||s.death.stable||s.deathRolled)return null;const champ=M.read(c).Fighter?.subclass==='Champion'&&M.classLevel(c,'Fighter')>=18,p=await planDeath(s,s,M.classLevel(c,'Monk'),M.proficiency(c),roll,{...opts,stroke:opts.stroke===true&&M.classLevel(c,'Rogue')>=20,champion:champ});if(!p)return null;s.deathRolled=true;if(p.revived){s.hp=1;s.death={success:0,fail:0,stable:false,dead:false};return p}if(p.pass)s.death.success=Math.min(3,s.death.success+1);else s.death.fail=Math.min(3,s.death.fail+(p.d===1?2:1));s.death.stable=s.death.success>=3;s.death.dead=s.death.fail>=3;if(s.death.stable){s.death.success=0;s.death.fail=0}return {...p,...s.death}}
  function drop(s){s.conc='';s.pending=0;s.effects=S.clearConc(s.effects);for(const t of s.targets||[s.target])t.effects=S.clearConc(t.effects);for(const k of Object.keys(s.completion?.tokens||{}).filter(k=>/^ally[1-4]$/.test(k)))if(s.completion?.tokens?.[k])s.completion.tokens[k].effects=S.clearConc(s.completion.tokens[k].effects||[])}
  function rest(c,s,max,long){if(s.hp===0||s.relentlessPending)return false;s.relentlessUses=0;if(long){s.rageRecoveryUsed=false;s.metabolismUsed=false;}for(const r of resources(c))s.spent[r.key]=long||r.short==='all'?0:Math.max(0,s.spent[r.key]-r.short);s.pact=0;if(long){s.regular.fill(0);Object.keys(s.hit).forEach(d=>s.hit[d]=0);s.hp=max;s.temp=0;drop(s);s.effects=[];for(const t of s.targets||[s.target])t.effects=[];s.ward=0;s.warMark=0}s.action=true;s.bonus=true;s.reaction=true;s.styleOpen=true;s.extra=0;s.attackLeft=0;s.flurryLeft=0;s.stunTurn='';s.surged=false;s.restOpen=!long;s.ward=0;s.warMark=0;return true}
  function useAction(s){if(s.relentlessPending)return false;s.restOpen=false;s.styleOpen=false;if(s.action){s.action=false;return true}if(s.extra){s.extra=0;return true}return false}

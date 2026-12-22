@@ -12,6 +12,7 @@ case 'Druid':a('shape','Vahşi şekil',l>=2?(l>=17?4:l>=6?3:2):0,1);if(sub(c,'Ci
 case 'Fighter':a('wind','İkinci nefes',l>=10?4:l>=4?3:2,1);a('surge','Eylem patlaması',l>=2?(l>=17?2:1):0,'all');a('indomitable','Yenilmez irade',l>=9?(l>=17?3:l>=13?2:1):0);break;
 case 'Monk':a('focus','Odak puanı',l>=2?l:0,'all');a('metabolism','Olağanüstü metabolizma',l>=2?1:0);if(sub(c,'Warrior of the Open Hand',6))a('wholeness','Beden bütünlüğü',wis);break;
 case 'Paladin':a('hands','El koyma havuzu',5*l);a('channel','İlahi kanal',l>=3?(l>=11?3:2):0,1);break;
+case 'Rogue':a('stroke','Şans Vuruşu',l>=20?1:0,'all');break;
 case 'Ranger':a('mark','Gözde düşman (ücretsiz işaret)',at(l,[[1,2],[5,3],[9,4],[13,5],[17,6]]));break;
 case 'Sorcerer':a('innate','Doğuştan büyü',2);a('sorcery','Büyücülük puanı',l>=2?l:0);a('restoration','Büyü restorasyonu',l>=5?1:0);break;
 case 'Warlock':a('cunning','Büyülü kurnazlık',l>=2?1:0);if(sub(c,'Fiend Patron',6))a('luck','Karanlık talih',cha);break;
