@@ -105,8 +105,9 @@ function phase(s,t,key,edge){const ended=[];for(const [target,o] of actors(s,t))
 const aimReady=o=>!!o?.effects?.some(e=>e.spell==='rogue-aim-ready');
 const aimLocked=o=>!!o?.effects?.some(e=>e.spell==='rogue-aim-lock');
 function consumeAim(o){if(!aimReady(o))return false;o.effects=o.effects.filter(e=>e.spell!=='rogue-aim-ready');return true}
-function hiddenDC(s,t,key){if(key!=='self'&&!/^ally[1-4]$/.test(key))return null;const o=key==='self'?s:t?.tokens?.[key],e=o?.effects?.find(x=>x.spell==='rogue-hidden');const dc=e?.value??e?.dc;return Number.isInteger(dc)&&dc>=15&&dc<=100?dc:null}
-function endHide(s,t,key){const who=key==='self'?s:t?.tokens?.[key];if(!who)return false;const was=!!who.effects?.some(e=>e.spell==='rogue-hidden')||key==='self'&&!!s.remaining?.hidden;who.effects=(who.effects||[]).filter(e=>e.spell!=='rogue-hidden');if(key==='self'&&s.remaining)s.remaining.hidden=false;return was}
+const hideActor=(s,t,key)=>key==='self'?s:/^enemy[0-5]$/.test(key)?s.targets?.[Number(key.slice(5))]:/^ally[1-4]$/.test(key)?t?.tokens?.[key]:null;
+function hiddenDC(s,t,key){const o=hideActor(s,t,key),e=o?.effects?.find(x=>x.spell==='rogue-hidden');const dc=e?.value??e?.dc;return Number.isInteger(dc)&&dc>=15&&dc<=100?dc:null}
+function endHide(s,t,key){const who=hideActor(s,t,key);if(!who)return false;const was=!!who.effects?.some(e=>e.spell==='rogue-hidden')||key==='self'&&!!s.remaining?.hidden;who.effects=(who.effects||[]).filter(e=>e.spell!=='rogue-hidden');if(key==='self'&&s.remaining)s.remaining.hidden=false;return was}
 function reveal(s,t,key,keepHide=false){const who=actors(s,t).find(x=>x[0]===key)?.[1];if(!who)return false;const hidden=keepHide?false:endHide(s,t,key),n=who.effects?.length||0;who.effects=(who.effects||[]).filter(e=>e.spell!=='Invisibility');return hidden||n!==who.effects.length}
 function clearShort(s,t){for(const [,o] of actors(s,t))if(o?.effects)o.effects=o.effects.filter(e=>!e.clock)}
 return {hiddenDC,aimReady,aimLocked,consumeAim,endHide,dazed,sleepEffect,wakeOnDamage,staggered,consumeStagger,sunderBonus,consumeSunder,phase,reveal,clearShort,casterKey,slowPenalty,effectiveSpeed,icon,rules,effects,target,add,clearConc,hostile,resolve,endTurn};
