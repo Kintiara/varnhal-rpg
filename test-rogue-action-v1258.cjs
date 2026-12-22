@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8'),scripts=[...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)].map(m=>m[1]?fs.readFileSync(path.join(__dirname,m[1].split('?')[0]),'utf8'):m[2].replace(/installMulticlassUI\(\);\s*if\(location.hash[\s\S]*$/,''));
+const {B,S,C,E,AP,M,Q,EQ,MS,db}=new Function('document','localStorage','window',scripts.join('\n')+'\nreturn {B:MixedCombat,S:SpellCombat,C:Completion,E:Encounter,AP:AllyParty,M:Multiclass,Q:RemainingRules,EQ:Equipment,MS:Mastery,db:spellData};')({querySelector(){return {addEventListener(){}}},querySelectorAll(){return []},addEventListener(){}},{getItem(){return null},setItem(){}},{addEventListener(){}});
+const make=(level=15,cls='Rogue')=>({name:cls,class:cls,level,scores:[10,18,14,14,12,14],species:'İnsan',background:'Asker',progression:{subclass:cls==='Rogue'?'Thief':''},equipment:{items:{Dagger:1},weapon:'Dagger',armor:'',shield:'',grip:'one'}});
+let num=0;const check=async(name,fn)=>{try{await fn();num++}catch(e){throw Error(name+': '+e.message,{cause:e})}};
+const hit={hit:true,critical:false},crit={...hit,critical:true},ctx={ally:true,eligible:true,weapon:true,melee:true,turnKey:'1:self',ownTurn:true},trace=[],roll=async(d,n,title)=>{trace.push({d,n,title});return Array(n).fill(d===20?15:4)};
+
+(async()=>{
+ const setup=l=>{const c=make(l),s=B.state(c,50),z=Q.state(c,null);s.remaining=z;const t=C.state(c,{},db,3,2);return {c,s,z,t}};
+ await check('Rogue 2 dash changes movement budget, action remains available',async()=>{const {c,s,z,t}=setup(2);const r=await Q.rogueAction(c,s,z,'dash',{allowed:true,turnOK:true},roll);assert(r.pass);assert(s.action&&!s.bonus);assert.equal(C.movementCap(c,s,t,'self',{}),60);S.phase(s,t,'self','end');assert.equal(C.movementCap(c,s,t,'self',{}),30)});
+ await check('turn, class level and bonus gates; no mutation',async()=>{for(const [l,ctx] of [[1,{allowed:true,turnOK:true}],[2,{allowed:true,turnOK:false}],[2,{allowed:false,turnOK:true}]]){const {c,s,z}=setup(l);assert.equal(await Q.rogueAction(c,s,z,'dash',ctx,roll),null);assert(s.bonus)}});
+ await check('canceled hide or missing cover does not spend bonus',async()=>{const {c,s,z}=setup(7);assert.equal(await Q.rogueAction(c,s,z,'hide',{approved:false,allowed:true,turnOK:true,bonus:5},roll),null);assert.equal(await Q.rogueAction(c,s,z,'hide',{approved:true,allowed:true,turnOK:true,bonus:5},async()=>null),null);assert(s.bonus&&!z.hidden)});
+ await check('proficient hide uses floor, reveals and preserves only explicit stealth',async()=>{const {c,s,z,t}=setup(7);const r=await Q.rogueAction(c,s,z,'hide',{approved:true,allowed:true,turnOK:true,bonus:5,trained:true},async()=>[1]);assert(r.pass&&r.total===15);assert(z.hidden&&s.effects[0].spell==='rogue-hidden');S.reveal(s,t,'self',true);assert(z.hidden&&s.effects[0].spell==='rogue-hidden');S.reveal(s,t,'self');assert(!z.hidden&&!s.effects.some(e=>e.spell==='rogue-hidden'))});
+ await check('failed hide spends bonus, does not create visibility effect',async()=>{const {c,s,z}=setup(7);const r=await Q.rogueAction(c,s,z,'hide',{approved:true,allowed:true,turnOK:true,bonus:4,trained:false},async()=>[1]);assert(!r.pass&&!z.hidden&&!s.bonus)});
+ console.log(num+' Cunning Action checks passed');
+})().catch(e=>{console.error(e);process.exitCode=1});

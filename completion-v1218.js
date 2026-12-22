@@ -92,8 +92,8 @@ const buildCompletion=(M,B,S)=>{
    if(movementBlocked(labels)||k==='self'&&(ctx.speedZero||ctx.overburdened))return 0;
    const raw=speed(c,t,k,{...ctx,bonusMove:0})[mode]||0,base=S.effectiveSpeed(raw,effects);
    if(base<=0)return 0;
-   const dash=k==='self'?ctx.windDash===true:k.startsWith('ally')&&effects.some(e=>e.spell==='ally-class-dash');
-   return base*(dash?2:1)+(k==='self'&&mode==='ground'?ctx.bonusMove||0:0);
+   const dash=ctx.ignoreDash?0:Number(k==='self'&&ctx.windDash===true)+Number(effects.some(e=>e.spell==='ally-class-dash'));
+   return base*(1+dash)+(k==='self'&&mode==='ground'?ctx.bonusMove||0:0);
  }
  const acrobatLevel=(c,s,k)=>k==='self'?M.classLevel(c,'Monk'):k.startsWith('ally')&&s.encounter?.allies?.[k]?.profile==='custom'&&typeof AllyParty!=='undefined'?AllyParty.level(s.encounter.allies[k].sheet,'Monk'):0;
  function acrobat(c,s,k){if(acrobatLevel(c,s,k)<9)return false;const gear=k==='self'?c.equipment:s.encounter.allies[k].sheet.gear;return !gear?.armor&&!gear?.shield}
@@ -217,7 +217,7 @@ const buildCompletion=(M,B,S)=>{
    const paired=passenger?pairedPosition(t,k,passenger,p):null;if(passenger&&(!paired||!lineOfSight(t,t.tokens[passenger].pos,paired)))return false;o.pos=coord(p);o.moved+=n;if(passenger)t.tokens[passenger].pos=paired;return true;
  }
  function jump(c,s,t,p,ctx){if(ctx.windFocus)return windJump(c,s,t,p,ctx);if(!has(c,'Rogue','Thief',3)||!t.map||ctx.incapacitated||ctx.speedZero||s.hp<=0||p[2]!==0||!placeable(t,p,['self']))return false;const o=t.tokens.self,n=dist(o.pos,p),limit=Math.max(c.scores[0],c.scores[1]);if(n<=0||n>limit||n+o.moved>movementCap(c,s,t,'self',ctx))return false;o.pos=coord(p);o.moved+=n;return true}
- function stand(c,s,t,ctx){if(!s.effects.some(e=>e.spell==='falling')||t.fallPending)return false;const base=movementCap(c,s,t,'self',{...ctx,windDash:false,bonusMove:0}),cap=movementCap(c,s,t,'self',ctx),cost=Math.ceil(base/10)*5,o=t.tokens.self;if(!base||o.moved+cost>cap)return false;o.moved+=cost;s.effects=s.effects.filter(e=>e.spell!=='falling');return true}
+ function stand(c,s,t,ctx){if(!s.effects.some(e=>e.spell==='falling')||t.fallPending)return false;const base=movementCap(c,s,t,'self',{...ctx,ignoreDash:true,windDash:false,bonusMove:0}),cap=movementCap(c,s,t,'self',ctx),cost=Math.ceil(base/10)*5,o=t.tokens.self;if(!base||o.moved+cost>cap)return false;o.moved+=cost;s.effects=s.effects.filter(e=>e.spell!=='falling');return true}
 
  function nimbus(c,s,t){if(!has(c,'Paladin','Oath of Devotion',20)||t.nimbusUsed||!bonus(s))return false;t.nimbus=100;t.nimbusUsed=true;return true}
  function restoreNimbus(c,s,t,kind){if(!has(c,'Paladin','Oath of Devotion',20)||!t.nimbusUsed||!B.spendSlot(c,s,kind,5,5))return false;t.nimbusUsed=false;return true}
