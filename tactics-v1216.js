@@ -39,7 +39,7 @@ const buildTactics=(M,B,S)=>{
  function reactionAttackAllowed(c,s,t,k,ctx){
    if(!canReact(s,ctx)||!ctx.melee||!ctx.visible||(s.target.hp<=0||s.target.effects.some(e=>e.label==='Sürgünde')))return false;
    return k==='retaliate'?has(c,'Barbarian','Berserker',10)&&t.retaliate===s.targetIndex&&ctx.distance<=5:
-     k==='opportunity'&&!s.effects?.some(e=>e.label==='Fırsat saldırısı yok')&&ctx.voluntary===true&&ctx.disengage!==true&&!s.target.effects.some(e=>e.spell==='ally-class-disengage')&&ctx.distance<=ctx.reach;
+     k==='opportunity'&&!s.target.effects.some(e=>e.spell==='rogue-hidden')&&!s.effects?.some(e=>e.label==='Fırsat saldırısı yok')&&ctx.voluntary===true&&ctx.disengage!==true&&!s.target.effects.some(e=>e.spell==='ally-class-disengage')&&ctx.distance<=ctx.reach;
  }
  async function reactionAttack(c,s,t,k,ctx,attack){
    if(!reactionAttackAllowed(c,s,t,k,ctx))return null;
