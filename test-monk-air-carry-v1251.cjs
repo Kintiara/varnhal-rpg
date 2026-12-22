@@ -1,0 +1,22 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8'),scripts=[...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)].map(m=>m[1]?fs.readFileSync(path.join(__dirname,m[1].split('?')[0]),'utf8'):m[2].replace(/installMulticlassUI\(\);\s*if\(location.hash[\s\S]*$/,''));
+const {K,U,B,C,E,AP,M,Q,MS,S,P,CAT,U2,db}=new Function('document','localStorage','window',scripts.join('\n')+'\nreturn {K:Campaign,U:CampaignUI,B:MixedCombat,C:Completion,E:Encounter,AP:AllyParty,M:Multiclass,Q:Equipment,MS:Mastery,S:SpellCombat,P:Progression,CAT:VarnhalSubclassCatalog,U2:AdvancedTriggers,db:spellData};')({querySelector(){return {addEventListener(){}}},querySelectorAll(){return []},addEventListener(){}},{getItem(){return null},setItem(){}},{addEventListener(){}});
+let n=0;const test=async(label,f)=>{try{await f();n++}catch(e){throw Error(label+': '+e.message,{cause:e})}};
+const mk=(l,id='monk')=>({id,name:id,class:'Monk',level:l,scores:[18,16,14,12,14,10],species:'İnsan',background:'Asker',progression:{subclass:'Warrior of the Open Hand'},spellChoices:{can:[],prepared:[],book:[]},equipment:{items:{Quarterstaff:1},weapon:'Quarterstaff',armor:'',shield:'',grip:'one'}});
+const roll=async(d,n)=>Array(n).fill(Math.min(4,d));
+const plan=(s,l,max=100,r=roll)=>B.planMetabolism(s,s,l,max,r);
+const commit=(s,l,p,max=100)=>B.commitMetabolism(s,s,l,max,p,n=>B.heal(s,max,n));
+const board=(l=5,a=11)=>{const c=mk(l,'Main'),s=B.state(c,100),t=C.state(c,{},db,3,2),en=E.state({},3,2),ch=mk(a,'Ally');s.completion=t;s.encounter=en;t.map=true;assert(E.assignAlly(t,en,'ally1','custom',ch.name));assert(AP.configure(s,t,en,'ally1',AP.fromCharacter(ch,db,50,Q.stats(ch,ch.equipment).ac,30),db));return {c,s,t,en,a:en.allies.ally1,v:t.tokens.ally1}};
+(async()=>{
+ const init=()=>{const b=board(10,10);b.t.tokens.self.pos=[10,10,0];b.v.pos=[9,10,0];b.s.triggers=U2.state(b.c,{},3);assert(U2.step(b.c,b.s,b.s.triggers,true));assert(C.setWindCarry(b.c,b.s,b.t,'self','ally1',true));return b};
+ const move=(b,p,extra={})=>C.move(b.c,b.s,b.t,'self',p,{baseSpeed:30,windDash:true,windFocus:true,climb:true,...extra});
+ await test('carry climbs adjacent wall and passenger need not have wall support',()=>{const b=init();C.terrain(b.t,[11,10,0],'wall');assert.equal(move(b,[10,10,4]).cost,20);assert.deepEqual(b.v.pos,[9,10,4]);assert.equal(b.v.moved,0);C.syncWindCarry(b.s,b.t);assert.equal(C.windPassenger(b.s,b.t,'self'),'ally1');assert.equal(move(b,[13,10,4]),null)});
+ await test('blocked passenger position has no partial vertical move',()=>{const b=init();C.terrain(b.t,[11,10,0],'wall');C.terrain(b.t,[11,11,0],'wall');C.terrain(b.t,[9,11,0],'wall');assert.equal(move(b,[10,11,4]),null);assert.deepEqual(b.t.tokens.self.pos,[10,10,0]);assert.deepEqual(b.v.pos,[9,10,0])});
+ await test('carrier and passenger descend safely together, no pending fall',()=>{const b=init();C.terrain(b.t,[11,10,0],'wall');assert(move(b,[10,10,3]));assert(move(b,[10,10,0]));C.finishAcrobat(b.c,b.s,b.t,'self');assert(!b.t.fallPending&&!b.en.falls.ally1.pending&&!C.windPassenger(b.s,b.t,'self'))});
+ await test('end aloft marks separate falling for carrier and passenger',()=>{const b=init();C.terrain(b.t,[11,10,0],'wall');assert(move(b,[10,10,4]));assert(C.finishAcrobat(b.c,b.s,b.t,'self'));assert.equal(b.t.fallPending,20);assert(b.en.falls.ally1.pending);assert(!C.windPassenger(b.s,b.t,'self'))});
+ await test('actual flight carries passenger, voluntary release only passenger falls',()=>{const b=init();assert(move(b,[10,10,4],{flight:true}));assert.deepEqual(b.v.pos,[9,10,4]);C.clearWindCarry(b.s,b.t,'self');assert(b.en.falls.ally1.pending&&!b.t.fallPending);assert(!C.windPassenger(b.s,b.t,'self'))});
+ await test('independent Fly on passenger prevents its fall',()=>{const b=init();b.v.effects.push({spell:'Fly',label:'Uçuş'});assert(move(b,[10,10,4],{flight:true}));C.finishAcrobat(b.c,b.s,b.t,'self',{flight:true});assert(!b.en.falls.ally1.pending&&!b.t.fallPending)});
+ await test('loss of consent/control airborne breaks link and stages fall',()=>{const b=init();assert(move(b,[10,10,4],{flight:true}));b.v.effects.push({spell:'Hold Person',label:'Felçli'});C.syncWindCarry(b.s,b.t);assert(b.en.falls.ally1.pending&&!C.windPassenger(b.s,b.t,'self'))});
+ console.log(n+' airborne Wind carry checks passed');
+})().catch(e=>{console.error(e);process.exitCode=1});
