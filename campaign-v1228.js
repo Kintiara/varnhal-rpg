@@ -81,7 +81,7 @@ const Campaign=(()=>{
    if(old.fighter)FighterRules.rest(cv,old.fighter,long);
    if(old.barbarian&&long)old.barbarian.frightUsed=false;
    if(old.tactics){const t=Tactics.state(cv,old.tactics);Tactics.rest(t,long);old.tactics=t}
-   if(old.remaining){const q=RemainingRules.state(cv,old.remaining);RemainingRules.rest(cv,q,long);old.remaining=q}
+   if(old.remaining){const q=RemainingRules.state(cv,old.remaining);RemainingRules.rest(cv,q,long);old.remaining=q;old.effects=(old.effects||[]).filter(e=>e.spell!=='rogue-hidden')}
    if(old.advanced){const l=LevelFeatures.state(cv,old.advanced);LevelFeatures.rest(cv,l,long);old.advanced=l}
    if(long&&old.triggers)old.triggers.fiendUsed=false;
    if(long&&old.completion){for(const k of ['smiteFree','nimbusUsed','wingUsed','stealUsed'])old.completion[k]=false;if(old.completion.dragon)old.completion.dragon.freeUsed=false}
