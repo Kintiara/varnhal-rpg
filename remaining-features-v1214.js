@@ -107,26 +107,30 @@ const buildRemaining=function buildRemaining(M,B,S){
  }
  function weaponContext(a,props){return {weapon:!!a,eligible:!!a&&(/[fr]/.test(props||'')),melee:!!a&&!String(props||'').includes('r')}}
  function advantage(c,z){return !!(z.hidden||node(z,'mist')?.ready||node(z,'step')?.ready)}
- const cunningOptions=level=>level>=5?[['','Kullanma'],['trip','Yere Ser (1Z6)'],['poison','Zehirli Darbe (1Z6)'],['withdraw','Güvenli Geri Çekil (1Z6)']]:[['','Kullanma']];
+ const cunningDefs={trip:{min:5,cost:1,ability:1,label:'Yere Ser'},poison:{min:5,cost:1,ability:2,label:'Zehirli Darbe'},withdraw:{min:5,cost:1,label:'Güvenli Geri Çekil'},daze:{min:14,cost:2,ability:2,label:'Şaşırt'},knockout:{min:14,cost:6,ability:2,label:'Bayılt'},obscure:{min:14,cost:3,ability:1,label:'Görüşü Kapat'}};
+ const cunningOptions=level=>[['','Kullanma'],...Object.entries(cunningDefs).filter(([,v])=>level>=v.min).map(([k,v])=>[k,v.label+' ('+v.cost+'Z6)'])];
  // Cunning Strike choices are declared before damage dice, validated once and staged until the hit commits.
  function cunningSelection(c,ctx={},stealth=false){
   const lvl=M.classLevel(c,'Rogue'),o=ctx.cunning||{},picks=(o.picks||[]).filter(Boolean);
   if(!picks.length)return {picks:[],cost:0,withdraw:null};
-  if(lvl<5||new Set(picks).size!==picks.length||picks.length+Number(stealth)>(lvl>=11?2:1)||picks.some(k=>!['trip','poison','withdraw'].includes(k))||picks.includes('poison')&&!o.kit||picks.includes('trip')&&!o.tripOK||picks.includes('withdraw')&&!o.withdrawPlan&&!o.manualWithdraw||picks.length+Number(stealth)>Math.ceil(lvl/2))return null;
-  return {picks,cost:picks.length,withdraw:picks.includes('withdraw')?(o.withdrawPlan||{manual:true}):null};
+  const cost=picks.reduce((n,k)=>n+(cunningDefs[k]?.cost??100),0);
+  if(lvl<5||new Set(picks).size!==picks.length||picks.length+Number(stealth)>(lvl>=11?2:1)||picks.some(k=>!cunningDefs[k]||lvl<cunningDefs[k].min)||picks.includes('poison')&&!o.kit||picks.includes('trip')&&!o.tripOK||picks.includes('withdraw')&&!o.withdrawPlan&&!o.manualWithdraw||cost+Number(stealth)>Math.ceil(lvl/2))return null;
+  return {picks,cost,withdraw:picks.includes('withdraw')?(o.withdrawPlan||{manual:true}):null,initiative:!!ctx.turnKey,targetOwnTurn:!!ctx.turnKey&&!!ctx.targetKey&&ctx.turnKey.endsWith(':'+ctx.targetKey)};
  }
  async function rollCunning(c,target,selection,bonus,roll,skipStagger=false){
   const p={selection,checks:[],staggerUsed:false,notes:[]};if(!selection)return null;
   const dc=8+M.proficiency(c)+mod(c.scores[1]);for(const k of selection.picks){
    if(k==='withdraw'){p.notes.push('Kurnaz Darbe · Güvenli Geri Çekil');continue}
-   const sv=await AllyParty.enemySave(target,k==='trip'?1:2,dc,bonus,roll,'Kurnaz Darbe · '+(k==='trip'?'Yere Ser / Çeviklik':'Zehirli Darbe / Dayanıklılık'),skipStagger||p.staggerUsed);
-   if(!sv)return null;p.staggerUsed||=sv.staggerUsed;p.checks.push({kind:k,...sv});p.notes.push('Kurnaz Darbe · '+(k==='trip'?'Yere Ser':'Zehirli Darbe')+' · '+(sv.automatic?'Otomatik başarısız':sv.total+'/'+sv.dc)+(sv.failed?' · Etki uygulandı':' · Kurtuldu'));
+   const def=cunningDefs[k],sv=await AllyParty.enemySave(target,def.ability,dc,bonus,roll,'Kurnaz Darbe · '+def.label+' / '+(def.ability===1?'Çeviklik':'Dayanıklılık'),skipStagger||p.staggerUsed);
+   if(!sv)return null;p.staggerUsed||=sv.staggerUsed;p.checks.push({kind:k,...sv});p.notes.push('Kurnaz Darbe · '+def.label+' · '+(sv.automatic?'Otomatik başarısız':sv.total+'/'+sv.dc)+(sv.failed?' · Etki uygulandı':' · Kurtuldu'));
   }return p;
  }
  function commitCunning(target,p,source='self',onWithdraw){
   if(!p)return;if(p.staggerUsed)S.consumeStagger(target);
   if(target.hp>0)for(const e of p.checks)if(e.failed){
-   const k=e.kind,poison=k==='poison';target.effects=S.add(target.effects,{spell:'rogue-cunning-'+k,label:poison?'Zehirlenmiş':'Yere düşmüş',source:source==='self'?'self':'ally',...(source==='self'?{}:{casterKey:source}),note:poison?'Her hedef turu sonunda Dayanıklılık kurtulması, en çok 1 dakika.':'Ayağa kalkmak için hareket harca.',turns:poison?10:0,repeat:poison,repeatSave:poison?2:null,dc:e.dc});
+   const k=e.kind,repeat=['poison','knockout'].includes(k),pending=k==='daze'&&p.selection.initiative,clock=k==='obscure'?{clock:'endTarget',ticks:p.selection.targetOwnTurn?2:1}:k==='daze'?(pending?{clock:'startTarget',ticks:1}:{clock:'endTarget',ticks:1}):{};
+   const labels={poison:'Zehirlenmiş',trip:'Yere düşmüş',daze:'Şaşkın',knockout:'Bilinçsiz',obscure:'Kör'},notes={poison:'Her hedef turu sonunda Dayanıklılık kurtulması, en çok 1 dakika.',trip:'Ayağa kalkmak için hareket harca.',daze:pending?'Bir sonraki turunda yalnızca hareket veya eylem veya bonus eylem.':'Bu tur yalnızca hareket veya eylem veya bonus eylem.',knockout:'Her tur sonunda Dayanıklılık kurtulması; hasar alırsa veya 1 dakika sonunda uyanır.',obscure:'Hedefin sonraki turunun sonuna kadar kör.'};
+   target.effects=S.add(target.effects,{spell:'rogue-cunning-'+k+(pending?'-wait':''),label:labels[k],source:source==='self'?'self':'ally',...(source==='self'?{}:{casterKey:source}),note:notes[k],turns:repeat?10:0,repeat,repeatSave:repeat?2:null,dc:e.dc,...clock});
   }
   if(p.selection.withdraw&&!p.selection.withdraw.manual)onWithdraw?.(p.selection.withdraw);
  }
