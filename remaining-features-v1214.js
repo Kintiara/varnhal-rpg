@@ -107,19 +107,42 @@ const buildRemaining=function buildRemaining(M,B,S){
  }
  function weaponContext(a,props){return {weapon:!!a,eligible:!!a&&(/[fr]/.test(props||'')),melee:!!a&&!String(props||'').includes('r')}}
  function advantage(c,z){return !!(z.hidden||node(z,'mist')?.ready||node(z,'step')?.ready)}
+ const cunningOptions=level=>level>=5?[['','Kullanma'],['trip','Yere Ser (1Z6)'],['poison','Zehirli Darbe (1Z6)'],['withdraw','Güvenli Geri Çekil (1Z6)']]:[['','Kullanma']];
+ // Cunning Strike choices are declared before damage dice, validated once and staged until the hit commits.
+ function cunningSelection(c,ctx={},stealth=false){
+  const lvl=M.classLevel(c,'Rogue'),o=ctx.cunning||{},picks=(o.picks||[]).filter(Boolean);
+  if(!picks.length)return {picks:[],cost:0,withdraw:null};
+  if(lvl<5||new Set(picks).size!==picks.length||picks.length+Number(stealth)>(lvl>=11?2:1)||picks.some(k=>!['trip','poison','withdraw'].includes(k))||picks.includes('poison')&&!o.kit||picks.includes('trip')&&!o.tripOK||picks.includes('withdraw')&&!o.withdrawPlan&&!o.manualWithdraw||picks.length+Number(stealth)>Math.ceil(lvl/2))return null;
+  return {picks,cost:picks.length,withdraw:picks.includes('withdraw')?(o.withdrawPlan||{manual:true}):null};
+ }
+ async function rollCunning(c,target,selection,bonus,roll,skipStagger=false){
+  const p={selection,checks:[],staggerUsed:false,notes:[]};if(!selection)return null;
+  const dc=8+M.proficiency(c)+mod(c.scores[1]);for(const k of selection.picks){
+   if(k==='withdraw'){p.notes.push('Kurnaz Darbe · Güvenli Geri Çekil');continue}
+   const sv=await AllyParty.enemySave(target,k==='trip'?1:2,dc,bonus,roll,'Kurnaz Darbe · '+(k==='trip'?'Yere Ser / Çeviklik':'Zehirli Darbe / Dayanıklılık'),skipStagger||p.staggerUsed);
+   if(!sv)return null;p.staggerUsed||=sv.staggerUsed;p.checks.push({kind:k,...sv});p.notes.push('Kurnaz Darbe · '+(k==='trip'?'Yere Ser':'Zehirli Darbe')+' · '+(sv.automatic?'Otomatik başarısız':sv.total+'/'+sv.dc)+(sv.failed?' · Etki uygulandı':' · Kurtuldu'));
+  }return p;
+ }
+ function commitCunning(target,p,source='self',onWithdraw){
+  if(!p)return;if(p.staggerUsed)S.consumeStagger(target);
+  if(target.hp>0)for(const e of p.checks)if(e.failed){
+   const k=e.kind,poison=k==='poison';target.effects=S.add(target.effects,{spell:'rogue-cunning-'+k,label:poison?'Zehirlenmiş':'Yere düşmüş',source:source==='self'?'self':'ally',...(source==='self'?{}:{casterKey:source}),note:poison?'Her hedef turu sonunda Dayanıklılık kurtulması, en çok 1 dakika.':'Ayağa kalkmak için hareket harca.',turns:poison?10:0,repeat:poison,repeatSave:poison?2:null,dc:e.dc});
+  }
+  if(p.selection.withdraw&&!p.selection.withdraw.manual)onWithdraw?.(p.selection.withdraw);
+ }
  // Each initiative turn has a separate Sneak Attack allowance; manual mode conservatively shares one allowance.
  async function prepareSneak(c,s,z,ctx,out,roll){
   const p={damage:0,sneak:false,notes:[],keepHidden:false,turnKey:ctx.turnKey||'',ownTurn:ctx.ownTurn!==false};
   const level=M.classLevel(c,'Rogue'),adv=!!ctx.adv&&!ctx.dis,dis=!!ctx.dis&&!ctx.adv;
   if(!out.hit||!level||!ctx.eligible||dis||!(adv||ctx.ally||ctx.duel&&find(c,'duel')&&ctx.melee)||p.turnKey&&z.sneakTurn===p.turnKey||(!p.turnKey||p.ownTurn)&&z.sneak)return p;
-  const stealth=M.read(c).Rogue?.subclass==='Thief'&&level>=9&&z.hidden&&ctx.stealthCover,n=(Math.ceil(level/2)-(stealth?1:0))*(out.critical?2:1),a=n?await take(roll,6,n,'Sinsi saldırı'):[];
-  if(!a)return null;p.damage=a.reduce((sum,v)=>sum+v,0);p.sneak=true;p.keepHidden=!!stealth;p.notes.push('Sinsi saldırı '+p.damage);if(stealth)p.notes.push('Üstün gizlilik · 1Z6 vazgeçildi; gizlilik korundu');return p;
+  const stealth=!!(M.read(c).Rogue?.subclass==='Thief'&&level>=9&&z.hidden&&ctx.stealthCover),choice=cunningSelection(c,ctx,stealth);if(!choice)return null;const n=(Math.ceil(level/2)-Number(stealth)-choice.cost)*(out.critical?2:1),a=n?await take(roll,6,n,'Sinsi saldırı'):[];
+  if(!a)return null;p.damage=a.reduce((sum,v)=>sum+v,0);p.sneak=true;p.keepHidden=stealth;p.notes.push('Sinsi saldırı '+p.damage);if(choice.cost){p.cunning=await rollCunning(c,s.target,choice,ctx.saveBonus||0,roll);if(!p.cunning)return null;p.notes.push(...p.cunning.notes);}if(stealth)p.notes.push('Üstün gizlilik · 1Z6 vazgeçildi; gizlilik korundu');return p;
  }
  function commitSneak(z,p){if(!p.keepHidden)z.hidden=false;for(const k of ['mist','step'])if(node(z,k))node(z,k).ready=false;if(p.sneak){if(p.ownTurn!==false||!p.turnKey)z.sneak=true;if(p.turnKey)z.sneakTurn=p.turnKey}}
  async function prepareAttack(c,s,z,ctx,out,roll){const p={damage:0,used:[],spend:[],effects:[],guard:0,notes:[],sneak:false};if(!out.hit)return p;
  const rogue=M.classLevel(c,'Rogue'),ranger=M.classLevel(c,'Ranger'),critical=out.critical?2:1;
  const add=async(k,d,n=1)=>{const a=await take(roll,d,n*critical,k);if(!a)return false;p.damage+=a.reduce((a,b)=>a+b,0);p.notes.push(k);return true};
- const sk=await prepareSneak(c,s,z,ctx,out,roll);if(!sk)return null;p.damage+=sk.damage;p.sneakDamage=sk.damage;p.sneak=sk.sneak;p.keepHidden=sk.keepHidden;p.turnKey=sk.turnKey;p.ownTurn=sk.ownTurn;p.notes.push(...sk.notes);
+ const sk=await prepareSneak(c,s,z,ctx,out,roll);if(!sk)return null;p.damage+=sk.damage;p.sneakDamage=sk.damage;p.cunning=sk.cunning;p.sneak=sk.sneak;p.keepHidden=sk.keepHidden;p.turnKey=sk.turnKey;p.ownTurn=sk.ownTurn;p.notes.push(...sk.notes);
  for(const f of rows(c)){const t=node(z,f.kind),k=f.kind;if(t.turn)continue;
  if(k==='assassin'&&z.firstTurn&&ctx.approved&&ctx.eligible){if(!await add(f.title,6))return null;p.used.push(k)}
  if(k==='duel'&&ctx.duel&&ctx.melee&&ctx.eligible){if(!await add(f.title,4))return null;p.used.push(k)}
@@ -161,7 +184,7 @@ const buildRemaining=function buildRemaining(M,B,S){
  function cunning(c,s,approved){const l=M.classLevel(c,'Warlock'),cap=M.casting(c).pact.count;if(l<2||!approved||s.hp<=0||!s.pact||!B.spend(c,s,'Warlock:cunning'))return 0;const n=Math.min(s.pact,Math.ceil(cap/2));s.pact-=n;return n}
  async function luckAfter(c,s,z,base,roll){const f=find(c,'fiend');if(!f||f.level<6||!B.left(c,s,'Warlock:luck')||!Number.isInteger(base))return null;const r=await take(roll,10,1,'Karanlık Talih · Z10');if(!r||!B.spend(c,s,'Warlock:luck'))return null;return {total:base+r[0],used:true}}
  async function luck(c,s,z,ctx,roll){const f=find(c,'fiend');if(!f||f.level<6||!B.left(c,s,'Warlock:luck')||!Number.isInteger(ctx.bonus)||!Number.isInteger(ctx.dc))return null;const a=await take(roll,20,1,'Karanlık talih · Kontrol');if(!a)return null;const base=a[0]+ctx.bonus;if(base>=ctx.dc)return {total:base,used:false};const d=await take(roll,10,1,'Karanlık talih · Z10');if(!d||!B.spend(c,s,'Warlock:luck'))return null;return {total:base+d[0],used:true}}
- return {luckAfter,chalice,canCut,cutting,defs,rows,find,state,can,invoke,passive,short,elements,weaponContext,advantage,prepareSneak,commitSneak,prepareAttack,commitAttack,kill,afterSpell,concentration,resistance,incoming,next,rest,resetTarget,encounter,hide,mark,formAttack,cunning,luck};
+ return {luckAfter,chalice,canCut,cutting,defs,rows,find,state,can,invoke,passive,short,elements,weaponContext,advantage,cunningOptions,cunningSelection,rollCunning,commitCunning,prepareSneak,commitSneak,prepareAttack,commitAttack,kill,afterSpell,concentration,resistance,incoming,next,rest,resetTarget,encounter,hide,mark,formAttack,cunning,luck};
 };
 const RemainingRules=typeof Multiclass!=='undefined'?buildRemaining(Multiclass,MixedCombat,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildRemaining;
