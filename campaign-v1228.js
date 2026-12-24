@@ -33,7 +33,7 @@ const Campaign=(()=>{
   g.journal.push({id:id(),at:now(),clock:g.clock,session:g.session||'',scene:g.scene||'',type:str(type,30)||'not',who:str(who,80),text});if(g.journal.length>MAX_ROWS)g.journal.shift();touch(g);return true
  }
  function addMember(g,c){if(g.archived||g.encounter||g.party.length>=MAX_PARTY||!characterValid(c)||!safeJson(c)||g.party.some(x=>x.templateId===c.id&&c.id))return null;
-  const m={id:id(),templateId:validId(c.id)?c.id:'',character:copy(c)};delete m.character.mixedCombat;delete m.character.sheetState;delete m.character.actionState;delete m.character.campRest;delete m.character.campEffects;delete m.character.fieldMagic;delete m.character.campRecharge;
+  const m={id:id(),templateId:validId(c.id)?c.id:'',character:copy(c)};delete m.character.campTorchUntil;delete m.character.mixedCombat;delete m.character.sheetState;delete m.character.actionState;delete m.character.campRest;delete m.character.campEffects;delete m.character.fieldMagic;delete m.character.campRecharge;
   const perm=carry(c.mixedCombat||{}),fresh={};if(perm.mastery){const x=pick(perm.mastery,['book','prepared','pactWeapon','pactType']);if(Object.keys(x).length)fresh.mastery=x}if(perm.completion){const x=pick(perm.completion,['lore','loreEdit','style','primaryStyle','blessed','items','itemSeq','archive','rites','pledges','records','companionKnown']);if(Object.keys(x).length)fresh.completion=x}if(Object.keys(fresh).length)m.character.mixedCombat=fresh;g.party.push(m);if(!g.active)g.active=m.id;log(g,'grup',m.character.name+' gruba katıldı.');return m
  }
  function removeMember(g,k){if(g.archived||g.encounter||!getMember(g,k))return false;const m=getMember(g,k);g.party=g.party.filter(x=>x.id!==k);if(g.active===k)g.active=g.party[0]?.id||'';log(g,'grup',m.character.name+' gruptan ayrıldı.');return true}
@@ -115,7 +115,16 @@ const Campaign=(()=>{
   if(result!=='İptal edildi'){
    m.character=copy(e.character);
    const ms=e.character.mixedCombat,portable=typeof CampaignEffects!=='undefined'&&e.configured,elapsed=portable?CampaignEffects.rounds(e)*6:0,at=Math.min(600000000+59,g.clock*60+(g.seconds||0)+elapsed);
-   if(portable){CampaignEffects.capture(m.character,ms?.effects,ms?.supportMagic,'self',at);g.clock=Math.floor(at/60);g.seconds=at%60}
+   if(portable){
+    // The unfinished current round is charged once when combat closes.
+    const saveTorch=(ch,key)=>{
+     const fuel=ms?.encounter?.lights?.find(l=>l.carrier===key)?.fuel;
+     if(Number.isInteger(fuel)&&fuel>1&&fuel<=600)ch.campTorchUntil=at+(fuel-1)*6;
+     else delete ch.campTorchUntil
+    };
+    saveTorch(m.character,'self');
+    for(const a of e.allies){const member=getMember(g,a.id);if(member)saveTorch(member.character,a.key)}
+    CampaignEffects.capture(m.character,ms?.effects,ms?.supportMagic,'self',at);g.clock=Math.floor(at/60);g.seconds=at%60}
    if(ms?.completion?.tokens&&ms?.encounter?.allies)for(const a of e.allies){
     const member=getMember(g,a.id),t=ms.completion.tokens[a.key],p=ms.encounter.allies[a.key];if(!member||!t||p?.profile!=='custom'||!p.sheet)continue;
     const x=member.character,old=x.mixedCombat||{},pool=Multiclass.casting(x),regular=pool.regular.map((cap,i)=>Math.max(0,Math.min(cap,(old.regular?.[i]||0)+(p.regular?.[i]||0)-(a.startRegular?.[i]||0)))),pact=Math.max(0,Math.min(pool.pact.count,(old.pact||0)+(p.pact||0)-(a.startPact||0)));const spent={...(old.spent||{})};if(p.sheet.linked&&p.spent&&typeof MixedCombat!=='undefined')for(const r of MixedCombat.resources(x))if(Number.isInteger(p.spent[r.key]))spent[r.key]=Math.max(0,Math.min(r.max,p.spent[r.key]));

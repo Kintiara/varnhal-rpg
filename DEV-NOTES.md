@@ -394,3 +394,10 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - İki tarafın otomatik görüş kontrolleri hedef karesindeki en güçlü ışığı kullanır. Duvar ve nesneler harita görüş hattına göre ışığı keser. Taşıyıcının konumu canlı izlenir. Profil değişikliği taşıdığı ışığı kaldırır. Karanlık görüşü menzili gözcü başına ZE tarafından girilir. Menzilde karanlık loş, loş ise aydınlık kabul edilir.
 - Işıklar ZE kontrollü sahne araçlarıdır. Envanter, yakıt ve süre otomatik tüketilmez. İşitme ve elle yapılan aramalar değişmedi. Harita kapalıyken ortamın genel aydınlığı kullanılır. Işık maskesi çizilmez.
 - 63 Node paketi, 9 yeni motor testi ve 596 simüle arayüz kontrolü (7 yeni) geçti. Kural referansları https://www.dndbeyond.com/sources/dnd/br-2024/equipment#Torch ve https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary#Darkvision
+
+## Dev.12.69 · Envanterden meşale yakma
+
+- Harita açıkken Grubun Pasif Algısı ve ortam panelinde ana karakter bir meşale harcayabilir. 20 ft aydınlık, 40 ft dış sınır. Örnek karakterde iki meşale var. ZE ışıkları ayrı ve süresiz kalır.
+- 600 tur boyunca yanar. Ek sıralar süreyi kısaltmaz. Elle söndürme iade sağlamaz. Dinlenme ve kampanyada zaman ilerletme süreye dahildir.
+- Tamamlanan karşılaşmada kalan süre oyun saatine göre saklanır. Karakter sonraki savaşta müttefik olsa da yanan meşalesini taşır. İptal edilen savaş stok ve süreyi değiştirmez.
+- Yeni 12 arayüz kontrolü tüketimi, kayıt dönüşünü, inisiyatifi ve kampanya süresini sınar.

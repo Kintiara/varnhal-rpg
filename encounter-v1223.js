@@ -37,15 +37,35 @@ const buildEncounter=(C,RX,S,CR)=>{
    if(!l||!validRadius(l.bright)||!validRadius(l.outer)||l.outer<l.bright||!l.outer)continue;
    const place=keys.has(l.carrier)?{carrier:l.carrier}:!l.carrier&&coord(l.pos)&&[...l.pos].every(Number.isInteger)?{pos:[...l.pos]}:null;
    if(!place||out.some(v=>lightKey(v)===lightKey(place)))continue;
-   out.push({...place,bright:l.bright,outer:l.outer});if(out.length===24)break
+   if(Object.hasOwn(l,'fuel')){
+    if(!place.carrier?.match(/^(self|ally[1-4])$/)||!Number.isInteger(l.fuel)||l.fuel<1||l.fuel>600)continue;
+    out.push({...place,bright:20,outer:40,fuel:l.fuel})
+   }else out.push({...place,bright:l.bright,outer:l.outer});if(out.length===24)break
   }
   return out
+ }
+ function torchCount(c){
+  const count=c?.equipment?.items?.Torch;
+  return Number.isSafeInteger(count)&&count>0?count:0
+ }
+ function ignite(t,e,c){
+  const stock=torchCount(c);
+  if(!stock||!putLight(t,e,{carrier:'self',bright:20,outer:40,fuel:600}))return false;
+  if(stock===1)delete c.equipment.items.Torch;else c.equipment.items.Torch=stock-1;
+  return true
+ }
+ function burn(e,rounds=1){
+  if(!Number.isInteger(rounds)||rounds<1)return 0;
+  const before=e.lights.length;
+  e.lights=e.lights.filter(l=>!l.fuel||(l.fuel-=rounds)>0);
+  return before-e.lights.length
  }
  function putLight(t,e,l){
   if(!t.map)return false;
   const [v]=lightState([l],e.rows.length,Object.keys(e.allies).length);
   if(!v||v.carrier&&!t.tokens[v.carrier]||v.pos&&opaque(t,v.pos))return false;
   const i=e.lights.findIndex(a=>lightKey(a)===lightKey(v));
+  if(i>=0&&(e.lights[i].fuel||v.fuel))return false;
   if(i>=0)e.lights[i]=v;else if(e.lights.length<24)e.lights.push(v);else return false;
   return true
  }
@@ -345,7 +365,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   return {kind:'wait',reason:'Görüş veya menzil yok'};
  }
 
- return {lightState,lightAt,putLight,sensedScene,teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
+ return {torchCount,ignite,burn,lightState,lightAt,putLight,sensedScene,teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
 };
 const Encounter=typeof Completion!=='undefined'?buildEncounter(Completion,Reactions,SpellCombat,CombatRules):null;
 if(typeof module!=='undefined')module.exports=buildEncounter;
