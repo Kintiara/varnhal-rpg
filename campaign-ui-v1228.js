@@ -47,6 +47,18 @@ const CampaignUI=(()=>{
   c.mixedCombat={...c.mixedCombat,...s};battle.configured=true;save();return true
  }
  function launch(g){if(!g.encounter||!configureBattle(g))return;openMixedCombat(g.encounter.character,false,()=>open(g.id,'battle'),{returnLabel:'Kampanya masasına dön',campaign:true,campStart:g.encounter.startStamp,lockedAllies:g.encounter.allies.map(a=>a.key)})}
+ function torchPanel(g){
+  if(!g.party.length)return '';
+  if(g.encounter)return panel('Grup meşaleleri','<p>Karşılaşma sürüyor. Meşaleleri savaş ekranından yönet.</p>');
+  const rows=g.party.map(m=>({...K.torchStatus(g,m.character),m}));
+  return panel('Grup meşaleleri','<p>Bir meşale 1 saat yanar. Söndürünce stoğa dönmez. Savaş dışında grup üyeleri yan yana kabul edilir.</p>'+rows.map(({m,stock,seconds,ready},i)=>{
+   const targets=rows.filter(r=>r.m!==m&&r.ready&&!r.seconds).map(r=>[r.m.id,r.m.character.name]);
+   const off=g.archived||!ready;
+   const status=seconds?'Yanıyor · '+Math.floor(seconds/60)+' dk '+seconds%60+' sn kaldı':'Sönük';
+   return '<div class="camp-entry"><b>'+e(m.character.name)+'</b> · Stok '+stock+'<p>'+status+(ready?'':' · Eşya kullanamıyor')+'</p><div class="actions">'+
+    (seconds?btn('vgTorchOff'+i,'Söndür',off)+(targets.length?select('vgTorchTo'+i,'Meşaleyi alacak kişi',targets,targets[0][0])+btn('vgTorchPass'+i,'Meşaleyi ver',off):''):btn('vgTorchOn'+i,'Meşale yak (1 adet)',off||!stock))+'</div></div>'
+  }).join(''))
+ }
  function open(id,tab='scene',inspect='',levelDraft={}){
   const g=get(id);if(!g){saves();return}const ro=g.archived,combat=!!g.encounter,session=K.getSession(g),scene=K.getScene(g,g.scene),hero=K.getMember(g,inspect||g.active),tabs=[['scene','Sahne'],['party','Grup'],['level','Gelişim'],['magic','Keşif büyüleri'],['rest','Dinlenme'],['prepare','Büyü hazırlığı'],['items','Büyülü eşyalar'],['quests','Görevler'],['npcs','Kişiler'],['battle','Savaş'],['journal','Günlük'],['sessions','Oturumlar'],['settings','Ayarlar']];
   let body='',levelView=null,levelClass='',ld={};
@@ -55,6 +67,7 @@ const CampaignUI=(()=>{
    '<h4>Sahne seç</h4>'+g.scenes.map(s=>'<button class="camp-scene-row '+(g.scene===s.id?'selected':'')+'" data-vg-scene="'+e(s.id)+'" '+(ro||combat||s.id===g.scene?'disabled':'')+'><span>'+e(s.title)+'<small>'+e(s.location)+'</small></span><span>'+ (s.id===g.scene?'Etkin':s.visited?'Ziyaret edildi':'Yeni')+'</span></button>').join('')+
    '<details><summary>Yeni sahne</summary>'+input('vgNewSceneTitle','Başlık')+input('vgNewSceneLoc','Konum')+area('vgNewSceneText','Anlatı')+btn('vgSceneAdd','Sahne ekle',ro||combat)+'</details>','campaign-wide')+
    panel('Oyun zamanı','<div class="campaign-time">'+e(K.clockText(g.clock,g.seconds))+'</div><p>ZE tarafından ilerletilen hikâye saati. Savaş ve büyü sürelerinin ayrı mekanikleri vardır.</p><div class="actions">'+btn('vgTime10','+10 dk',ro||combat)+btn('vgTime60','+1 saat',ro||combat)+btn('vgTime480','+8 saat',ro||combat)+'</div>'+input('vgTimeCustom','Özel süre (dk)','30','number','min="1" max="14400"')+btn('vgTimeAdd','Zamanı ilerlet',ro||combat))+
+   torchPanel(g)+
    panel('Zar tepsisi',hero?'<p>Aktif: <b>'+e(hero.character.name)+'</b></p>'+select('vgDie','Zar',options([4,6,8,10,12,20,100]),20)+select('vgMode','Atış koşulu',[['normal','Normal'],['adv','Avantaj (Z20)'],['dis','Dezavantaj (Z20)']],'normal')+input('vgBonus','Bonus','0','number','min="-20" max="50"')+input('vgDC','ZD (boş bırakılabilir)','','number','min="1" max="50"')+input('vgRollLabel','Kontrol adı','Serbest zar')+btn('vgRoll','Zar at ve kaydet',ro,false)+'<div class="dice" id="vgResult" aria-live="polite">—</div>':'<p>Önce gruba bir karakter ekle.</p>'+btn('vgToParty','Gruba git'))+
    panel('Son günlük kayıtları',g.journal.slice(-4).reverse().map(j=>'<div class="camp-entry"><small>'+e(K.clockText(j.clock))+' · '+e(j.type)+'</small><p>'+e(j.text)+'</p></div>').join('')||'<p>Henüz kayıt yok.</p>');
   }else if(tab==='party'){
@@ -144,6 +157,11 @@ const CampaignUI=(()=>{
   bind('vgSceneAdd',()=>done(()=>K.addScene(g,{title:value('vgNewSceneTitle'),location:value('vgNewSceneLoc'),text:value('vgNewSceneText')})));
   app.querySelectorAll('[data-vg-scene]').forEach(b=>b.onclick=()=>done(()=>K.visit(g,b.dataset.vgScene)));
   for(const n of [10,60,480])bind('vgTime'+n,()=>done(()=>K.time(g,n)));
+  if(tab==='scene')g.party.forEach((m,i)=>{
+   bind('vgTorchOn'+i,()=>done(()=>K.torch(g,m.id,'ignite')));
+   bind('vgTorchOff'+i,()=>done(()=>K.torch(g,m.id,'extinguish')));
+   bind('vgTorchPass'+i,()=>done(()=>K.torch(g,m.id,'pass',value('vgTorchTo'+i))))
+  });
   bind('vgTimeAdd',()=>done(()=>K.time(g,Number(value('vgTimeCustom')))));
   bind('vgToParty',()=>open(id,'party'));bind('vgNewCharacter',()=>library());
   let rolling=false;bind('vgRoll',async()=>{if(rolling||ro||!hero)return;const die=Number(value('vgDie')),mode=value('vgMode'),bonus=Number(value('vgBonus')),dc=value('vgDC')===''?null:Number(value('vgDC')),label=value('vgRollLabel');if(mode!=='normal'&&die!==20||!Number.isInteger(bonus)||bonus< -20||bonus>50||dc!==null&&(!Number.isInteger(dc)||dc<1||dc>50)){error('Avantaj/dezavantaj yalnız Z20. Bonus −20…50; ZD 1…50.');return}rolling=true;try{const r=await GameDice.batch(die,mode==='normal'?1:2,label||'Serbest zar');if(!r)return;const out=K.recordRoll(g,hero.id,die,r,mode,bonus,dc,label);if(out){save();open(id,tab);document.getElementById('vgResult').textContent=String(out.total)+(out.pass===null?'':out.pass?' · Başarılı':' · Başarısız')}}finally{rolling=false}});

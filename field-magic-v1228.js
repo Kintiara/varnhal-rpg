@@ -66,7 +66,7 @@ const FieldMagic=(()=>{
   if(d.level&&kind!=='ritual'&&!MixedCombat.spendSlot(c,s,kind,Number(degree),d.level))return {error:'Büyü hakkı yok.'};
   // All checks complete: only this branch mutates the campaign's isolated hero.
   if(d.conc||duration>0){MixedCombat.drop(s);if(d.conc&&success)s.conc=d.id}
-  const before=g.clock*60+(g.seconds||0);MagicMaterials.consume(c,d.id);g.clock+=duration;if(c.campRest){c.campRest.prepAt=null;c.campRest.lastRestStamp=null;}
+  const before=g.clock*60+(g.seconds||0);MagicMaterials.consume(c,d.id);g.clock+=duration;Campaign.expireTorches(g,before);if(c.campRest){c.campRest.prepAt=null;c.campRest.lastRestStamp=null;}
   const oldField=c.fieldMagic?.rows||[],f=state(c,g.clock);if(!d.conc&&oldField.some(r=>r.conc&&r.id===s.conc&&!f.rows.some(x=>x.id===r.id))){s.conc='';s.pending=0}if(d.conc||duration>0)f.rows=f.rows.filter(r=>!r.conc);if(sp.minutes&&success&&!sp.portable)f.rows=[...f.rows.filter(r=>r.id!==d.id),{id:d.id,name:d.tr,note:str(note),start:g.clock,end:g.clock+sp.minutes,conc:!!d.conc}];
   if(d.id==='Find Familiar'&&success)f.familiar=str(note,100);
   c.fieldMagic=f;c.mixedCombat={...(c.mixedCombat||{}),...s};if(success)for(const m of portable)CampaignEffects.apply(g,m.character,d.id);for(const m of g.party){expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before)}

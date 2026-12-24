@@ -414,3 +414,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Ana karakter veya müttefik 0 SP'ye düştüğünde, öldüğünde ya da Bilinçsiz durumuna girdiğinde elindeki envanter meşalesi yere düşer. Bekleyen Dirençli Öfke kurtarışı önce çözülür. Sürgündeki taşıyıcı dönene kadar haritaya ışık bırakmaz.
 - Meşale kalan süresiyle yanar. Yakındaki uygun bir karakter alabilir. Ayılınca otomatik olarak ele dönmez. Aynı kareye düşen meşalelerin süreleri ayrı saklanır. Yüksekteyken düşen meşale için doğrudan alttaki zemin (Z = 0) kullanılır. ZE ışıkları etkilenmez.
 - 13 yeni arayüz ve motor kontrolü eklendi. Bilinçsiz durumunun kaynağı https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary#UnconsciousCondition
+
+## Dev.12.72 · Keşifte meşale yönetimi
+
+- Sahne sekmesindeki Grup meşaleleri paneli her üyenin stok ve kalan süresini gösterir. Savaş dışında grup birlikte kabul edilir. Meşale yakılabilir, söndürülebilir veya yanan meşalesi olmayan başka bir üyeye verilebilir. Yanan meşaleyi söndürmek stoğa iade sağlamaz.
+- Süre oyun saatine bağlıdır. Hikâye saati, keşif büyüleri ve dinlenme ilerlediğinde biten meşaleler günlüğe yazılır. Karşılaşma açıldığında yönetim savaş ekranına geçer. Dönüşte kalan saniyeler ve taşıyıcı korunur.
+- 15 ek kontrol kampanya kopyası, devir, yedek, savaş, dinlenme, arşiv ve stok davranışlarını kapsar.

@@ -47,7 +47,46 @@ const Campaign=(()=>{
  function editNPC(g,k,o){const n=g.npcs.find(x=>x.id===k);if(g.archived||!n||!str(o.name,100)||!npcStates.includes(o.relation))return false;Object.assign(n,{name:str(o.name,100),location:str(o.location,100),relation:o.relation,notes:str(o.notes)});touch(g);return true}
  function startSession(g,title){if(g.archived||g.session||g.sessions.length>=MAX_ROWS)return null;const s={id:id(),title:str(title,100)||'Oturum '+(g.sessions.length+1),started:now(),ended:'',summary:'',startClock:g.clock,endClock:null};g.sessions.push(s);g.session=s.id;log(g,'oturum',s.title+' başladı.');return s}
  function endSession(g,summary){const s=getSession(g);if(g.archived||!s||g.encounter)return false;s.ended=now();s.summary=str(summary);s.endClock=g.clock;log(g,'oturum',s.title+' bitti.'+(s.summary?' '+s.summary:''));g.session='';return true}
- function time(g,minutes){if(g.archived||g.encounter||!Number.isInteger(minutes)||minutes<1||minutes>14400||g.clock+minutes>10_000_000)return false;const before=g.clock*60+(g.seconds||0);g.clock+=minutes;for(const m of g.party){if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before)}log(g,'zaman','Oyun zamanı +'+minutes+' dk.');return true}
+ function torchStatus(g,c){
+  const now=g.clock*60+(g.seconds||0),left=Number.isSafeInteger(c.campTorchUntil)?c.campTorchUntil-now:0,stock=c.equipment?.items?.Torch;
+  const ms=c.mixedCombat||{},labels=Array.isArray(ms.manual)?ms.manual.slice():[];
+  if(typeof CampaignEffects!=='undefined')labels.push(...CampaignEffects.effects(c,now).map(x=>x.label));
+  const ready=(ms.hp??1)>0&&!ms.death?.dead&&!ms.relentlessPending&&
+   !(typeof CombatRules!=='undefined'?CombatRules.flags(labels).incapacitated:labels.some(x=>['Sürgünde','Etkisiz','Felçli','Taşlaşmış','Sersemlemiş','Bilinçsiz'].includes(x)));
+  return {stock:Number.isSafeInteger(stock)&&stock>0?stock:0,seconds:Number.isSafeInteger(c.campTorchUntil)&&left>0&&left<=3600?left:0,ready}
+ }
+ function torch(g,id,action,to){
+  const c=getMember(g,id)?.character;
+  if(!c||g.archived||g.encounter)return false;
+  const {stock,seconds,ready}=torchStatus(g,c);
+  if(!ready)return false;
+  if(action==='ignite'){
+   if(seconds||!stock)return false;
+   if(stock===1)delete c.equipment.items.Torch;else c.equipment.items.Torch=stock-1;
+   c.campTorchUntil=g.clock*60+(g.seconds||0)+3600;
+   return log(g,'ışık',c.name+' meşale yaktı. Stokta '+(stock-1)+' adet kaldı.',c.name)
+  }
+  if(!seconds)return false;
+  if(action==='pass'){
+   const recipient=getMember(g,to)?.character;
+   if(!recipient||recipient===c)return false;
+   const status=torchStatus(g,recipient);
+   if(!status.ready||status.seconds)return false;
+   recipient.campTorchUntil=c.campTorchUntil;delete c.campTorchUntil;
+   return log(g,'ışık',c.name+' meşaleyi '+recipient.name+' adlı grup üyesine verdi.',c.name)
+  }
+  if(action!=='extinguish')return false;
+  delete c.campTorchUntil;
+  return log(g,'ışık',c.name+' meşaleyi söndürdü.',c.name)
+ }
+ function expireTorches(g,before){
+  for(const {character:c} of g.party){
+   if(!Number.isSafeInteger(c.campTorchUntil)||c.campTorchUntil>g.clock*60+(g.seconds||0))continue;
+   if(c.campTorchUntil>before)log(g,'ışık',c.name+' tarafından taşınan meşalenin süresi doldu.',c.name);
+   delete c.campTorchUntil
+  }
+ }
+ function time(g,minutes){if(g.archived||g.encounter||!Number.isInteger(minutes)||minutes<1||minutes>14400||g.clock+minutes>10_000_000)return false;const before=g.clock*60+(g.seconds||0);g.clock+=minutes;expireTorches(g,before);for(const m of g.party){if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before)}log(g,'zaman','Oyun zamanı +'+minutes+' dk.');return true}
  function clockText(v,seconds=0){v=integer(v,0,10_000_000);const h=Math.floor((v%1440)/60),m=v%60;return 'Gün '+(Math.floor(v/1440)+1)+' · '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+(seconds?':'+String(seconds).padStart(2,'0'):'')}
  function recordRoll(g,m,die,values,mode='normal',bonus=0,dc=null,label='Serbest zar'){
   if(g.archived||!getMember(g,m)||![4,6,8,10,12,20,100].includes(die)||!['normal','adv','dis'].includes(mode)||mode!=='normal'&&die!==20||!Array.isArray(values)||values.length!==(mode==='normal'?1:2)||values.some(v=>!Number.isInteger(v)||v<1||v>die)||!Number.isInteger(bonus)||bonus< -20||bonus>50||dc!==null&&(!Number.isInteger(dc)||dc<1||dc>50))return null;
@@ -88,7 +127,7 @@ const Campaign=(()=>{
    const persistent=carry(old);const field=!long&&typeof FieldMagic!=='undefined'?FieldMagic.state(c,end).rows.find(r=>r.conc):null;
    plans.push({c,next:{...persistent,...pick(s,['hp','temp','spent','hit','regular','pact','death','manual','relentlessUses','rageRecoveryUsed','metabolismUsed']),conc:field?.id||'',restOpen:!long},max})
   }
-  g.clock=end;
+  g.clock=end;expireTorches(g,before);
   for(const {c,next} of plans){c.mixedCombat=next;c.campRest={...c.campRest,restAt:long?null:end,prepAt:long?end*60+(g.seconds||0):null,prepUsed:{},masteryUsed:{},memorizeUsed:false,lastRestStamp:end*60+(g.seconds||0)};if(long)c.campRest.lastLong=end;if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,c,long)}
   for(const m of g.party){if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before,ids.includes(m.id)?long?'long':'short':null)}
   log(g,'dinlenme',(long?'Uzun (8 saat)':'Kısa (1 saat)')+' · '+plans.map(p=>p.c.name).join(', '));return {ok:true}
@@ -155,6 +194,6 @@ const Campaign=(()=>{
   if(data?.format!=='varnhal-campaign'||data.version!==VERSION||!validate(data.campaign))return {error:'Geçerli Varnhal kampanya yedeği değil.'};
   const g=copy(data.campaign);g.id=id();g.name=str(g.name,100);g.setting=str(g.setting,100);g.created=date(g.created);g.updated=now();log(g,'yedek','Kampanya ayrı kopya olarak içe aktarıldı.');return {campaign:g}
  }
- return {log,VERSION,MAX_PARTY,MAX_BYTES,statuses,npcStates,isCustom,create,validate,getMember,getScene,getSession,addMember,removeMember,selectMember,addScene,editScene,visit,addQuest,quest,addNPC,editNPC,startSession,endSession,time,clockText,rest,hitDie,recordRoll,note,rename,archive,startEncounter,endEncounter,serialize,importText};
+ return {expireTorches,torchStatus,torch,log,VERSION,MAX_PARTY,MAX_BYTES,statuses,npcStates,isCustom,create,validate,getMember,getScene,getSession,addMember,removeMember,selectMember,addScene,editScene,visit,addQuest,quest,addNPC,editNPC,startSession,endSession,time,clockText,rest,hitDie,recordRoll,note,rename,archive,startEncounter,endEncounter,serialize,importText};
 })();
 if(typeof module!=='undefined')module.exports=Campaign;
