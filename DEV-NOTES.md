@@ -420,3 +420,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Sahne sekmesindeki Grup meşaleleri paneli her üyenin stok ve kalan süresini gösterir. Savaş dışında grup birlikte kabul edilir. Meşale yakılabilir, söndürülebilir veya yanan meşalesi olmayan başka bir üyeye verilebilir. Yanan meşaleyi söndürmek stoğa iade sağlamaz.
 - Süre oyun saatine bağlıdır. Hikâye saati, keşif büyüleri ve dinlenme ilerlediğinde biten meşaleler günlüğe yazılır. Karşılaşma açıldığında yönetim savaş ekranına geçer. Dönüşte kalan saniyeler ve taşıyıcı korunur.
 - 15 ek kontrol kampanya kopyası, devir, yedek, savaş, dinlenme, arşiv ve stok davranışlarını kapsar.
+
+## Dev.12.73 · Savaşta sayı girdikten sonra ilk tıklama
+
+- Hasar miktarı değiştiğinde tüm ekran yeniden oluşturulmadığı için ilk tıklama aynı düğmeye ulaşır. Müttefik hasarı ve iyileştirmesi de aynı şekilde çalışır.
+- Aynı düzeltme hedef ZS, kurtulma bonusu, düşman saldırı bonusu, talih kontrolü ve ışık ile gözcü sayı alanlarına uygulandı. Alanlar düzeltilmiş sayıyı doğrudan gösterir.
+- 22 yeni kontrol düğmenin korunmasını, değer sınırlarını ve işlem sonucunu sınar.
