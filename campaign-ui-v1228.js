@@ -37,6 +37,13 @@ const CampaignUI=(()=>{
    token.effects=SpellCombat.effects([...(Array.isArray(old.manual)?old.manual:[]).filter(v=>typeof v==='string').map(label=>({label,spell:'Kampanya durumu:'+label,note:'Kampanyadan taşınan durum',source:'enemy',turns:0})),...CampaignEffects.effects(ch,CampaignEffects.stamp(g))]);Completion.syncAllyDeath(token);Object.assign(p,AllyParty.state({...p,regular:old.regular,pact:old.pact,spent:old.spent,relentlessUses:old.relentlessUses,rageRecoveryUsed:old.rageRecoveryUsed,metabolismUsed:old.metabolismUsed,smiteFree:old.completion?.smiteFree}));a.startRegular=p.regular.slice();a.startPact=p.pact;
   }
   for(const k of Completion.allyKeys(t).filter(k=>!battle.allies.some(a=>a.key===k))){const token=t.tokens[k];token.name='Boş yuva (ZE)';token.hp=0;token.death={...Completion.freshDeath(),dead:true,fail:3};Completion.syncAllyDeath(token)}
+  const resumeTorch=(ch,carrier)=>{
+   const until=ch?.campTorchUntil;
+   if(Number.isInteger(until)&&until>battle.startStamp&&until<=battle.startStamp+3600)
+    Encounter.putLight(t,en,{carrier,bright:20,outer:40,fuel:Math.ceil((until-battle.startStamp)/6)})
+  };
+  resumeTorch(c,'self');
+  for(const a of battle.allies)resumeTorch(K.getMember(g,a.id)?.character,a.key);
   c.mixedCombat={...c.mixedCombat,...s};battle.configured=true;save();return true
  }
  function launch(g){if(!g.encounter||!configureBattle(g))return;openMixedCombat(g.encounter.character,false,()=>open(g.id,'battle'),{returnLabel:'Kampanya masasına dön',campaign:true,campStart:g.encounter.startStamp,lockedAllies:g.encounter.allies.map(a=>a.key)})}
