@@ -36,10 +36,12 @@ const buildEncounter=(C,RX,S,CR)=>{
   for(const l of list){
    if(!l||!validRadius(l.bright)||!validRadius(l.outer)||l.outer<l.bright||!l.outer)continue;
    const place=keys.has(l.carrier)?{carrier:l.carrier}:!l.carrier&&coord(l.pos)&&[...l.pos].every(Number.isInteger)?{pos:[...l.pos]}:null;
-   if(!place||out.some(v=>lightKey(v)===lightKey(place)))continue;
+   // A forced drop can land on another light. Keep each timer independent.
+   const fallen=l.fallen===true&&place?.pos?.[2]===0&&Object.hasOwn(l,'fuel');
+   if(!place||!fallen&&out.some(v=>!v.fallen&&lightKey(v)===lightKey(place)))continue;
    if(Object.hasOwn(l,'fuel')){
     if(!(place.carrier?.match(/^(self|ally[1-4])$/)||place.pos?.[2]===0)||!Number.isInteger(l.fuel)||l.fuel<1||l.fuel>600)continue;
-    out.push({...place,bright:20,outer:40,fuel:l.fuel})
+    out.push({...place,bright:20,outer:40,fuel:l.fuel,...(fallen?{fallen:true}:{})})
    }else out.push({...place,bright:l.bright,outer:l.outer});if(out.length===24)break
   }
   return out
@@ -54,13 +56,27 @@ const buildEncounter=(C,RX,S,CR)=>{
   if(stock===1)delete c.equipment.items.Torch;else c.equipment.items.Torch=stock-1;
   return true
  }
- function torchMove(s,t,e,l,to,apply=false){
-  if(!t.map||!e.lights.includes(l)||!l.fuel||to===l.carrier)return false;
-  const ready=k=>{
+ function torchReady(s,t,k){
    if(k!=='self'&&!C.allyKeys(t).includes(k))return false;
    const a=actor(s,t,k),labels=[...(a.effects||[]).map(x=>x.label),...(k==='self'?s.manual||[]:[])];
    return a.hp>0&&!a.death?.dead&&!a.relentlessPending&&!labels.includes('Sürgünde')&&!CR.flags(labels).incapacitated
-  };
+ }
+ function dropTorches(s,t,e){
+  const drops=[];
+  for(const l of e.lights){
+   if(!l.fuel||!l.carrier)continue;
+   const k=l.carrier,a=actor(s,t,k),p=t.tokens[k]?.pos;
+   if(!a||!p||a.relentlessPending)continue;
+   const labels=[...(a.effects||[]).map(x=>x.label),...(k==='self'?s.manual||[]:[])];
+   if(labels.includes('Sürgünde')||!(a.hp<=0||a.death?.dead||labels.includes('Bilinçsiz')))continue;
+   l.pos=[p[0],p[1],0];l.fallen=true;delete l.carrier;
+   drops.push({k,pos:l.pos})
+  }
+  return drops
+ }
+ function torchMove(s,t,e,l,to,apply=false){
+  if(!t.map||!e.lights.includes(l)||!l.fuel||to===l.carrier)return false;
+  const ready=k=>torchReady(s,t,k);
   if(l.carrier&&!ready(l.carrier))return false;
   const from=l.carrier?t.tokens[l.carrier].pos:l.pos;
   if(opaque(t,from))return false;
@@ -75,7 +91,7 @@ const buildEncounter=(C,RX,S,CR)=>{
    dest={carrier:to}
   }
   if(e.lights.some(a=>lightKey(a)===lightKey(dest)))return false;
-  if(apply){delete l.pos;delete l.carrier;Object.assign(l,dest)}
+  if(apply){delete l.fallen;delete l.pos;delete l.carrier;Object.assign(l,dest)}
   return true
  }
  function burn(e,rounds=1){
@@ -389,7 +405,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   return {kind:'wait',reason:'Görüş veya menzil yok'};
  }
 
- return {torchMove,torchCount,ignite,burn,lightState,lightAt,putLight,sensedScene,teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
+ return {dropTorches,torchReady,torchMove,torchCount,ignite,burn,lightState,lightAt,putLight,sensedScene,teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
 };
 const Encounter=typeof Completion!=='undefined'?buildEncounter(Completion,Reactions,SpellCombat,CombatRules):null;
 if(typeof module!=='undefined')module.exports=buildEncounter;
