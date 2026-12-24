@@ -408,3 +408,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Meşale el değiştirirken yeni eşya harcanmaz ve süre yenilenmez. Aynı karşılaşma tekrar açılınca yerdeki ışık korunur. Karşılaşma bittiğinde yalnızca taşınan meşaleler yeni sahiplerine aktarılır.
 - Müttefik profilini değiştirmeden önce taşıdığı meşaleyi devret, bırak veya söndür. ZE ışıkları ayrı kalır.
 - Eklenen 11 arayüz kontrolü mesafe, konum, devir, kayıt, stok ve kampanyada lider değişimini sınar.
+
+## Dev.12.71 · Bilinç kaybında meşale
+
+- Ana karakter veya müttefik 0 SP'ye düştüğünde, öldüğünde ya da Bilinçsiz durumuna girdiğinde elindeki envanter meşalesi yere düşer. Bekleyen Dirençli Öfke kurtarışı önce çözülür. Sürgündeki taşıyıcı dönene kadar haritaya ışık bırakmaz.
+- Meşale kalan süresiyle yanar. Yakındaki uygun bir karakter alabilir. Ayılınca otomatik olarak ele dönmez. Aynı kareye düşen meşalelerin süreleri ayrı saklanır. Yüksekteyken düşen meşale için doğrudan alttaki zemin (Z = 0) kullanılır. ZE ışıkları etkilenmez.
+- 13 yeni arayüz ve motor kontrolü eklendi. Bilinçsiz durumunun kaynağı https://www.dndbeyond.com/sources/dnd/br-2024/rules-glossary#UnconsciousCondition
