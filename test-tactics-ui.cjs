@@ -734,6 +734,29 @@ const test=async(api)=>{
  check('rest burns remaining time',K.rest(game,[a.id],false,()=>40,true).ok&&!a.character.campTorchUntil);
  api.db.campaigns.pop();
  }
+ // Dev.12.73: a blur between pointer down and click must keep the action button attached.
+ {
+ c=mk('Wizard','Evoker',5);api.open(c,true,()=>{});
+ const commit=(field,value,button,expected=value)=>{
+  const target=get(button);change(field,value);
+  check(field+' keeps action attached',get(button)===target&&get(field).value===String(expected))
+ };
+ const hpBefore=c.mixedCombat.hp;
+ commit('mbDamage',7,'mbHurt');await click('mbHurt');check('damage applied exactly once',c.mixedCombat.hp===hpBefore-7);
+ commit('mbDamage',-1,'mbHurt',0);await click('mbHurt');check('zero damage after clamp',c.mixedCombat.hp===hpBefore-7);
+ commit('mbAC',90,'mbHurt',40);commit('mbSave',-20,'mbHurt',-10);
+ check('target defenses persist',c.mixedCombat.targetSettings[0].ac===40&&c.mixedCombat.targetSettings[0].save===-10);
+ commit('mbEnemyBonus',50,'mbEnemyAttack',30);
+ change('cpMap',true);change('cpSetup',true);change('cpAlly','ally1');
+ commit('cpDamage',8,'cpAllyHurt');await click('cpAllyHurt');check('ally damaged once',c.mixedCombat.completion.tokens.ally1.hp===22);
+ commit('cpDamage',2,'cpAllyHeal');await click('cpAllyHeal');check('ally healed once',c.mixedCombat.completion.tokens.ally1.hp===24);
+ commit('mbLampBright',10,'mbLampAdd');commit('mbLampOuter',35,'mbLampAdd');await click('mbLampAdd');
+ check('custom light applied',c.mixedCombat.encounter.lights[0].bright===10&&c.mixedCombat.encounter.lights[0].outer===35);
+ commit('mbTeamRange',75,'mbTeamApply');commit('mbTeamNight',60,'mbTeamApply');await click('mbTeamApply');
+ check('team sight saved',c.mixedCombat.encounter.team.self.range===75&&c.mixedCombat.encounter.team.self.darkvision===60);
+ commit('mbWatchRange',80,'mbWatchApply');commit('mbWatchNight',40,'mbWatchApply');commit('mbWatchBonus',3,'mbWatchApply');await click('mbWatchApply');
+ check('watch settings saved',c.mixedCombat.encounter.rows[0].watch.bonus===3&&c.mixedCombat.encounter.rows[0].watch.range===80);
+ }
  return n;
 };
 new Function('document','localStorage','confirm','window','test',scripts.join('\n')+`\nconst rolls=[],attackCalls=[];let cancelRage=false,cancelInit=0,cancelMetabolism=0,lowSave=false,cancelPatient=false,cancelStun=false,missAttack=false,cancelAttack=false,cancelDeflect=false,cancelFall=false,failSave=false,cancelRetry=false,failDragonAlly=false,cancelSneak=false,cancelCunning=false,lowTalent=false;GameDice.batch=async(d,n,title)=>{rolls.push({d,n,title});if(lowTalent&&d===20){lowTalent=false;return Array(n).fill(1)}if(cancelCunning&&title.includes('Kurnaz Darbe')){cancelCunning=false;return null}if(cancelSneak&&title==='Sinsi saldırı'){cancelSneak=false;return null}if(title.includes('Disiplinli Hayatta Kalma')){if(cancelRetry){cancelRetry=false;return null}return [20]}if(failDragonAlly&&d===20&&/Ejderha.*Monk.*kurtulması/.test(title)){failDragonAlly=false;return Array(n).fill(1)}if(failSave&&d===20&&(/Hedef .*kurtulması|Tekrar kurtulma|Konsantrasyon|Ölüm kurtulması/.test(title))){failSave=false;return Array(n).fill(1)}if(cancelInit&&title.includes('İnisiyatif ·')&&!--cancelInit)return null;if(cancelMetabolism&&title.includes('Olağanüstü Metabolizma')&&!--cancelMetabolism)return null;if(cancelDeflect&&title.includes('Saldırı Saptırma')){cancelDeflect=false;return null}if(cancelFall&&title.includes('Düşme · Hasar')){cancelFall=false;return null}if(cancelStun&&title.includes('Sersemletici Vuruş')){cancelStun=false;return null}if(cancelPatient&&title.includes('Sabırlı Savunma')){cancelPatient=false;return null}if(lowSave&&title.includes('KUV kurtulması')){lowSave=false;return Array(n).fill(1)}if(cancelRage&&title.includes('Dirençli Öfke')){cancelRage=false;return null}return Array(n).fill(d===20?15:Math.min(4,d))};GameDice.attack=async(c,w,ac,opt)=>{attackCalls.push({adv:!!opt?.adv,dis:!!w.disadv});if(cancelAttack){cancelAttack=false;return null}if(missAttack){missAttack=false;if(opt?.stroke)return {hit:true,critical:true,d:20,damage:11,total:20+w.bonus,strokeUsed:true,strokeRaw:1};return {hit:false,critical:false,damage:0,total:2}}return {hit:true,critical:false,damage:7,total:20}};return test({catalog:VarnhalSubclassCatalog,open:openMixedCombat,stats:Equipment.stats,rolls,attackCalls,cancelRage:()=>cancelRage=true,cancelInit:()=>cancelInit=2,cancelMetabolism:n=>cancelMetabolism=n,lowSave:()=>lowSave=true,cancelPatient:()=>cancelPatient=true,cancelStun:()=>cancelStun=true,missAttack:()=>missAttack=true,cancelAttack:()=>cancelAttack=true,cancelDeflect:()=>cancelDeflect=true,cancelFall:()=>cancelFall=true,failDragonAlly:()=>failDragonAlly=true,failSave:()=>failSave=true,cancelRetry:()=>cancelRetry=true,cancelSneak:()=>cancelSneak=true,cancelCunning:()=>cancelCunning=true,lowTalent:()=>lowTalent=true,enc71:Encounter,camp69:Campaign,campaignUI:CampaignUI,db,board:(hero,allies)=>{const state=MixedCombat.state(hero,hp(hero)),t=Completion.state(hero,{},spellData,3,2),en=Encounter.state({},3,2);state.completion=t;state.encounter=en;t.map=true;allies.forEach((ch,i)=>{const k='ally'+(i+1);Encounter.assignAlly(t,en,k,'custom',ch.class);if(!AllyParty.configure(state,t,en,k,AllyParty.fromCharacter(ch,spellData,40,Equipment.stats(ch,ch.equipment).ac,30),spellData))throw Error('ally setup')});t.tokens.self.pos=[10,10,0];t.tokens.ally1.pos=[3,3,0];t.tokens.ally2.pos=[3,4,0];t.tokens.enemy0.pos=[4,3,0];t.tokens.enemy1.pos=[2,3,0];t.tokens.enemy2.pos=[15,15,0];hero.mixedCombat=state;}});`)(document,localStorage,confirm,{addEventListener(){}},test).then(n=>console.log(n+' simulated DOM checks passed')).catch(e=>{console.error(e);process.exitCode=1});
