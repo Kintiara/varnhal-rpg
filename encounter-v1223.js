@@ -27,9 +27,54 @@ const buildEncounter=(C,RX,S,CR)=>{
  const watchKeys=['self','ally1','ally2','ally3','ally4'];
  function watchState(o){return {bonus:n(o?.bonus,-10,30,0),mode:['normal','adv','dis'].includes(o?.mode)?o.mode:'normal',sense:o?.sense==='hearing'?'hearing':'sight',range:n(o?.range,5,120,60),targets:[...new Set(Array.isArray(o?.targets)?o.targets.filter(k=>watchKeys.includes(k)):[])]}}
  function setWatch(e,i,o){if(!e.rows[i]||!o||!Number.isInteger(o.bonus)||o.bonus< -10||o.bonus>30||!Number.isInteger(o.range)||o.range<5||o.range>120||!['normal','adv','dis'].includes(o.mode)||!['sight','hearing'].includes(o.sense)||!Array.isArray(o.targets)||o.targets.some(k=>!watchKeys.includes(k)))return false;e.rows[i].watch=watchState(o);return true}
- const state=(o,enemyCount=3,allyCount=2)=>({allies:Object.fromEntries(Array.from({length:allyCount},(_,i)=>'ally'+(i+1)).map(k=>[k,allyState(o?.allies?.[k])])),falls:Object.fromEntries(Array.from({length:allyCount},(_,i)=>'ally'+(i+1)).map(k=>[k,{pending:o?.falls?.[k]?.pending===true,feather:n(o?.falls?.[k]?.feather,0,10,0)}])),rows:Array.from({length:enemyCount},(_,i)=>{const x=o?.rows?.[i];return {profile:Object.hasOwn(profiles,x?.profile)?x.profile:'manual',acted:x?.acted===true,reactionUsed:x?.reactionUsed===true,turn:n(x?.turn,1,9999,1),watch:watchState(x?.watch)}})});
+
+ // Only approved opponents are watched. Read skill bonuses from current sheets on every check.
+ const sceneState=o=>({light:['bright','dim','dark'].includes(o?.light)?o.light:'bright',sound:['normal','noisy','silent'].includes(o?.sound)?o.sound:'normal'});
+ function teamState(o,count){
+  const targets=Array.isArray(o?.targets)?o.targets.filter(i=>Number.isInteger(i)&&i>=0&&i<count):[];
+  return {...watchState(o),targets:[...new Set(targets)]};
+ }
+ function setTeamWatch(e,k,w){
+  if(!Object.hasOwn(e.team,k)||!w||!validBonus(w.bonus)||!Number.isInteger(w.range)||w.range<5||w.range>120||
+     !['normal','adv','dis'].includes(w.mode)||!['sight','hearing'].includes(w.sense)||!Array.isArray(w.targets)||
+     w.targets.some(i=>!Number.isInteger(i)||i<0||i>=e.rows.length))return false;
+  e.team[k]=teamState(w,e.rows.length);return true
+ }
+ function senseScore(o,w,scene,bonus,manual=[]){
+  if(!o||o.hp<=0||!w||!Number.isFinite(bonus))return null;
+  const labels=[...o.effects.map(x=>x.label),...manual],flags=CR.flags(labels),sight=w.sense==='sight';
+  if(flags.incapacitated||(sight?labels.includes('Kör')||scene.light==='dark':labels.includes('Sağır')||scene.sound==='silent'))return null;
+  const adv=w.mode==='adv',dis=w.mode==='dis'||flags.checkDis||labels.includes('Korkmuş')||(sight?scene.light==='dim':scene.sound==='noisy');
+  return 10+bonus+(adv&&!dis?5:dis&&!adv?-5:0)
+ }
+ function reachable(t,from,to,w){
+  const a=t.tokens[from]?.pos,b=t.tokens[to]?.pos;
+  return !!a&&!!b&&(!t.map||C.dist(a,b)<=w.range&&(w.sense==='hearing'||C.lineOfSight(t,a,b)))
+ }
+ function teamScore(s,t,e,k,heroBonus,w=e.team[k]){
+  if(!w||!finderReady(s,t,e,k))return null;
+  const a=e.allies[k],bonus=k==='self'?heroBonus:a.profile==='custom'?AllyParty.checkInfo(a.sheet,'skill:Algı')?.bonus:w.bonus;
+  return senseScore(actor(s,t,k),w,e.scene,bonus,k==='self'?s.manual||[]:[])
+ }
+ function teamDetect(s,t,e,heroBonus){
+  const found=[];
+  if(s.reactions?.event)return found;
+  for(let i=0;i<e.rows.length;i++){
+   const key='enemy'+i,dc=S.hiddenDC(s,t,key);
+   if(dc===null||!(s.targets[i]?.hp>0)||s.targets[i].effects.some(x=>x.label==='Sürgünde'))continue;
+   let best=null;
+   for(const [k,w] of Object.entries(e.team)){
+    if(!w.targets.includes(i)||!reachable(t,k,key,w))continue;
+    const score=teamScore(s,t,e,k,heroBonus);
+    if(score!==null&&score>=dc&&(!best||score>best.score))best={k,i,dc,score};
+   }
+   if(best&&S.endHide(s,t,key))found.push(best)
+  }
+  return found
+ }
+ const state=(o,enemyCount=3,allyCount=2)=>({scene:sceneState(o?.scene),team:Object.fromEntries(watchKeys.slice(0,allyCount+1).map(k=>[k,teamState(o?.team?.[k],enemyCount)])),allies:Object.fromEntries(Array.from({length:allyCount},(_,i)=>'ally'+(i+1)).map(k=>[k,allyState(o?.allies?.[k])])),falls:Object.fromEntries(Array.from({length:allyCount},(_,i)=>'ally'+(i+1)).map(k=>[k,{pending:o?.falls?.[k]?.pending===true,feather:n(o?.falls?.[k]?.feather,0,10,0)}])),rows:Array.from({length:enemyCount},(_,i)=>{const x=o?.rows?.[i];return {profile:Object.hasOwn(profiles,x?.profile)?x.profile:'manual',acted:x?.acted===true,reactionUsed:x?.reactionUsed===true,turn:n(x?.turn,1,9999,1),watch:watchState(x?.watch)}})});
  const profile=(e,i)=>profiles[e.rows[i]?.profile]||null;
- function assign(e,i,id){if(!e.rows[i]||id!=='manual'&&!Object.hasOwn(profiles,id))return false;e.rows[i]={profile:id,acted:false,reactionUsed:false,turn:1,watch:watchState(null)};return true}
+ function assign(e,i,id){if(!e.rows[i]||id!=='manual'&&!Object.hasOwn(profiles,id))return false;for(const w of Object.values(e.team))w.targets=w.targets.filter(x=>x!==i);e.rows[i]={profile:id,acted:false,reactionUsed:false,turn:1,watch:watchState(null)};return true}
  const remaining=(e,rx,i,degree)=>degree===0?Infinity:Math.max(0,(profile(e,i)?.slots[degree-1]||0)-(rx.castCounts[i]?.[degree]||0));
  const canAct=(s,e,i,turnOK=true,allowDown=false)=>!!s.targets[i]&&s.targets[i].hp>0&&(s.hp>0||allowDown)&&turnOK&&!e.rows[i]?.acted&&(!S.dazed(s.targets[i])||!(s.completion?.tokens?.['enemy'+i]?.moved>0))&&!CR.flags(s.targets[i].effects.map(x=>x.label)).incapacitated&&!s.targets[i].effects.some(x=>x.label==='Büyülenmiş'&&x.source==='self');
  // Preset actors own exactly one regular action; manual ZE and custom sheets retain their own controllers.
@@ -50,8 +95,8 @@ const buildEncounter=(C,RX,S,CR)=>{
  const canReact=(s,e,i)=>!!e.rows[i]&&!e.rows[i].reactionUsed&&s.targets[i]?.hp>0&&!CR.flags(s.targets[i].effects.map(x=>x.label)).incapacitated;
  function commitReaction(e,i){if(!e.rows[i]||e.rows[i].reactionUsed)return false;e.rows[i].reactionUsed=true;return true}
  function commit(e,i,force=false){if(profile(e,i)||force&&e.rows[i])e.rows[i].acted=true}
- function passiveScore(s,e,i){const w=e.rows[i]?.watch,actor=s.targets[i];if(!w||!actor||actor.hp<=0)return null;const labels=(actor.effects||[]).map(x=>x.label),flags=CR.flags(labels);if(flags.incapacitated||w.sense==='sight'&&labels.includes('Kör')||w.sense==='hearing'&&labels.includes('Sağır'))return null;const adv=w.mode==='adv',dis=w.mode==='dis'||flags.checkDis;return 10+w.bonus+(adv&&!dis?5:dis&&!adv?-5:0)}
- function canNotice(s,t,e,i,k){const w=e.rows[i]?.watch;if(!w?.targets.includes(k)||passiveScore(s,e,i)===null||S.hiddenDC(s,t,k)===null||!t.tokens[k]||!t.tokens['enemy'+i])return false;if(!t.map)return true;const from=t.tokens['enemy'+i].pos,to=t.tokens[k].pos;return C.dist(from,to)<=w.range&&(w.sense==='hearing'||C.lineOfSight(t,from,to))}
+ function passiveScore(s,e,i){const w=e.rows[i]?.watch;return senseScore(s.targets[i],w,e.scene,w?.bonus)}
+ function canNotice(s,t,e,i,k){const w=e.rows[i]?.watch;return !!w?.targets.includes(k)&&passiveScore(s,e,i)!==null&&S.hiddenDC(s,t,k)!==null&&reachable(t,'enemy'+i,k,w)}
  function passiveDetect(s,t,e){const found=[];for(const {k,dc} of hiddenActors(s,t)){const choices=e.rows.map((_,i)=>({i,score:passiveScore(s,e,i)})).filter(x=>x.score!==null&&x.score>=dc&&canNotice(s,t,e,x.i,k)).sort((a,b)=>b.score-a.score||a.i-b.i);if(choices.length&&S.endHide(s,t,k))found.push({k,dc,...choices[0]})}return found}
  const hiddenActors=(s,t)=>['self',...C.allyKeys(t)].map(k=>({k,dc:S.hiddenDC(s,t,k)})).filter(v=>v.dc!==null);
  function canSearch(s,t,e,i,k,ctx){return !!e.rows[i]&&canAct(s,e,i,ctx.turnOK===true,true)&&ctx.approved===true&&S.hiddenDC(s,t,k)!==null&&Number.isInteger(ctx.bonus)&&ctx.bonus>=-10&&ctx.bonus<=30}
@@ -91,7 +136,7 @@ const buildEncounter=(C,RX,S,CR)=>{
  }
  function movement(c,s,t,e,i,maxRange,targetKey='self'){const p=profile(e,i),k='enemy'+i,from=t.tokens[k]?.pos,target=t.tokens[targetKey]?.pos;if(!p||!t.map||!from||!target||S.dazed(s.targets[i])&&e.rows[i]?.acted)return null;const labels=s.targets[i].effects.map(x=>x.label),flags=CR.flags(labels);if(flags.speedZero||flags.incapacitated)return null;const budget=Math.max(0,C.movementCap(c,s,t,k,{enemyBaseSpeed:p.speed})-t.tokens[k].moved-(labels.includes('Yere düşmüş')?Math.ceil(C.movementCap(c,s,t,k,{enemyBaseSpeed:p.speed,ignoreDash:true})/10)*5:0));const fear=labels.includes('Korkmuş')&&C.lineOfSight(t,from,t.tokens.self.pos)?t.tokens.self.pos:null;return approach(t,k,target,maxRange,budget,fear);}
  // Independent ally profiles use their own actions, movement budget and dice. No player resources spent.
- function assignAlly(t,e,k,id,name=''){if(!C.allyKeys(t).includes(k)||!e.allies[k]||id!=='manual'&&id!=='custom'&&!Object.hasOwn(allyProfiles,id))return false;const p=id==='custom'&&typeof AllyParty!=='undefined'?AllyParty.profile(AllyParty.sheet()):allyProfiles[id],a=t.tokens[k];if(a.relentlessPending)return false;e.allies[k]=allyState({profile:id,heals:p?.heals});if(p){a.max=p.hp;a.hp=p.hp;a.ac=p.ac;a.speed=p.speed;a.temp=0;a.effects=[];a.death=C.freshDeath();a.moved=0}if(typeof name==='string'&&name.trim())a.name=name.trim().slice(0,60);return true}
+ function assignAlly(t,e,k,id,name=''){if(!C.allyKeys(t).includes(k)||!e.allies[k]||id!=='manual'&&id!=='custom'&&!Object.hasOwn(allyProfiles,id))return false;const p=id==='custom'&&typeof AllyParty!=='undefined'?AllyParty.profile(AllyParty.sheet()):allyProfiles[id],a=t.tokens[k];if(a.relentlessPending)return false;e.team[k]=teamState(null,e.rows.length);for(const row of e.rows)row.watch.targets=row.watch.targets.filter(x=>x!==k);e.allies[k]=allyState({profile:id,heals:p?.heals});if(p){a.max=p.hp;a.hp=p.hp;a.ac=p.ac;a.speed=p.speed;a.temp=0;a.effects=[];a.death=C.freshDeath();a.moved=0}if(typeof name==='string'&&name.trim())a.name=name.trim().slice(0,60);return true}
  const allyProfile=(e,k)=>e.allies[k]?.profile==='custom'&&typeof AllyParty!=='undefined'?AllyParty.profile(e.allies[k].sheet):allyProfiles[e.allies[k]?.profile]||null;
  function nextAlly(t,e,k){const a=e.allies[k];if(!a||!t.tokens[k]||t.tokens[k].relentlessPending)return false;a.acted=false;a.deathRolled=false;if(a.profile==='custom'&&typeof AllyParty!=='undefined')AllyParty.next(a);a.turn=Math.min(9999,a.turn+1);t.tokens[k].moved=0;t.tokens[k].freeMoved=false;return true}
  async function deathRoll(t,e,k,turnOK,roller,opts={}){const st=e.allies[k];if(!st||st.deathRolled||!turnOK||!C.dying(t.tokens[k]))return null;const custom=st.profile==='custom'&&typeof AllyParty!=='undefined',level=custom?AllyParty.level(st.sheet,'Monk'):0,champion=custom&&AllyParty.level(st.sheet,'Fighter')>=18&&Multiclass.read(AllyParty.character(st.sheet)).Fighter?.subclass==='Champion',result=await C.allyDeathSave(t,k,roller,{ledger:st,level,proficiency:custom?Multiclass.proficiency(st.sheet):0,retry:opts.retry,stroke:opts.stroke===true&&custom&&AllyParty.level(st.sheet,'Rogue')>=20,champion});if(result)st.deathRolled=true;return result}
@@ -254,7 +299,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   return {kind:'wait',reason:'Görüş veya menzil yok'};
  }
 
- return {canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
+ return {teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
 };
 const Encounter=typeof Completion!=='undefined'?buildEncounter(Completion,Reactions,SpellCombat,CombatRules):null;
 if(typeof module!=='undefined')module.exports=buildEncounter;
