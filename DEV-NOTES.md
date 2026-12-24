@@ -382,3 +382,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Ana sayfada Varnhal manzarası, karakter, kampanya ve zar kartları yer alıyor. Örnekler açılır bölümde. Yeni macera ve kayıtlı maceralar ayrı düğmelerle açılıyor.
 - Karakter arşivi fotoğraf veya baş harf, seviye ve hızlı işlemler gösteriyor. Ayrıntılar açılır bölümde korunuyor. Kayıt biçimi değişmedi.
 - 61 Node paketi, 581 savaş arayüzü kontrolü ve ana sayfa/arşiv kontrolleri geçti. Üretilen sayfa çıktısı 320, 390, 820, 1024 ve 1440 piksel genişlikte incelendi. Görsel kontroller yerel Qt WebEngine ile statik çıktı üzerinde yapıldı.
+
+## Dev.12.67 — Grup gözcüleri ve ortam
+- Savaş ekranındaki Grubun Pasif Algısı ve ortam bölümünde kahraman ve her müttefik için ayrı duyu, atış modu, harita menzili ve onaylı rakipler seçilir. Eski kayıtlarda bu özellik kapalı başlar. Hazır profillerin Algı bonusunu ZE girer. Kahraman ve özel karakterler güncel beceri değerini kullanır.
+- Savaş durumu kaydedildiğinde uygun gözcülerden en yüksek skora sahip olan tespiti tek seferde kaydeder. Yalnız Gizlenme etkisi sona erer. Bekleyen büyü çözülene kadar kontrol ertelenir. Profil değişiminde ilgili izleme onayları temizlenir.
+- Ortam her iki tarafın otomatik gözcüleri için ortaktır. Loş ışık görüşe dezavantaj verir, karanlık görüşü kapatır. Varnhal sahne seçeneklerinde gürültü işitmeye dezavantaj verir, ses geçmeyen ortam işitmeyi kapatır. Haritada görüş hattı ve mesafe, işitmede mesafe kontrol edilir. Haritasız oyunda ZE onayı geçerlidir. Özel duyular, yerel ışık kaynakları, kısmi siper ve ses yayılımı ayrı hesaplanmaz. Aktif arama ile tek seferlik ZE kontrolleri önceki kurallarını korur.
+- 62 Node paketi, 8 yeni bağımsız kontrol ve 589 simüle DOM kontrolü (8 yeni) geçti. Fiziksel cihazda denenmedi. Kurallara referans https://www.dndbeyond.com/sources/dnd/br-2024/playing-the-game#VisionandLight
