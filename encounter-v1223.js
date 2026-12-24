@@ -38,7 +38,7 @@ const buildEncounter=(C,RX,S,CR)=>{
    const place=keys.has(l.carrier)?{carrier:l.carrier}:!l.carrier&&coord(l.pos)&&[...l.pos].every(Number.isInteger)?{pos:[...l.pos]}:null;
    if(!place||out.some(v=>lightKey(v)===lightKey(place)))continue;
    if(Object.hasOwn(l,'fuel')){
-    if(!place.carrier?.match(/^(self|ally[1-4])$/)||!Number.isInteger(l.fuel)||l.fuel<1||l.fuel>600)continue;
+    if(!(place.carrier?.match(/^(self|ally[1-4])$/)||place.pos?.[2]===0)||!Number.isInteger(l.fuel)||l.fuel<1||l.fuel>600)continue;
     out.push({...place,bright:20,outer:40,fuel:l.fuel})
    }else out.push({...place,bright:l.bright,outer:l.outer});if(out.length===24)break
   }
@@ -52,6 +52,30 @@ const buildEncounter=(C,RX,S,CR)=>{
   const stock=torchCount(c);
   if(!stock||!putLight(t,e,{carrier:'self',bright:20,outer:40,fuel:600}))return false;
   if(stock===1)delete c.equipment.items.Torch;else c.equipment.items.Torch=stock-1;
+  return true
+ }
+ function torchMove(s,t,e,l,to,apply=false){
+  if(!t.map||!e.lights.includes(l)||!l.fuel||to===l.carrier)return false;
+  const ready=k=>{
+   if(k!=='self'&&!C.allyKeys(t).includes(k))return false;
+   const a=actor(s,t,k),labels=[...(a.effects||[]).map(x=>x.label),...(k==='self'?s.manual||[]:[])];
+   return a.hp>0&&!a.death?.dead&&!a.relentlessPending&&!labels.includes('Sürgünde')&&!CR.flags(labels).incapacitated
+  };
+  if(l.carrier&&!ready(l.carrier))return false;
+  const from=l.carrier?t.tokens[l.carrier].pos:l.pos;
+  if(opaque(t,from))return false;
+  let dest;
+  if(to==='ground'){
+   if(!l.carrier||from[2]!==0)return false;
+   dest={pos:[...from]}
+  }else{
+   if(!ready(to))return false;
+   const p=t.tokens[to].pos;
+   if(C.dist(from,p)>5||opaque(t,p)||!C.lineOfSight(t,from,p))return false;
+   dest={carrier:to}
+  }
+  if(e.lights.some(a=>lightKey(a)===lightKey(dest)))return false;
+  if(apply){delete l.pos;delete l.carrier;Object.assign(l,dest)}
   return true
  }
  function burn(e,rounds=1){
@@ -202,7 +226,7 @@ const buildEncounter=(C,RX,S,CR)=>{
  }
  function movement(c,s,t,e,i,maxRange,targetKey='self'){const p=profile(e,i),k='enemy'+i,from=t.tokens[k]?.pos,target=t.tokens[targetKey]?.pos;if(!p||!t.map||!from||!target||S.dazed(s.targets[i])&&e.rows[i]?.acted)return null;const labels=s.targets[i].effects.map(x=>x.label),flags=CR.flags(labels);if(flags.speedZero||flags.incapacitated)return null;const budget=Math.max(0,C.movementCap(c,s,t,k,{enemyBaseSpeed:p.speed})-t.tokens[k].moved-(labels.includes('Yere düşmüş')?Math.ceil(C.movementCap(c,s,t,k,{enemyBaseSpeed:p.speed,ignoreDash:true})/10)*5:0));const fear=labels.includes('Korkmuş')&&C.lineOfSight(t,from,t.tokens.self.pos)?t.tokens.self.pos:null;return approach(t,k,target,maxRange,budget,fear);}
  // Independent ally profiles use their own actions, movement budget and dice. No player resources spent.
- function assignAlly(t,e,k,id,name=''){if(!C.allyKeys(t).includes(k)||!e.allies[k]||id!=='manual'&&id!=='custom'&&!Object.hasOwn(allyProfiles,id))return false;const p=id==='custom'&&typeof AllyParty!=='undefined'?AllyParty.profile(AllyParty.sheet()):allyProfiles[id],a=t.tokens[k];if(a.relentlessPending)return false;e.lights=e.lights.filter(l=>l.carrier!==k);e.team[k]=teamState(null,e.rows.length);for(const row of e.rows)row.watch.targets=row.watch.targets.filter(x=>x!==k);e.allies[k]=allyState({profile:id,heals:p?.heals});if(p){a.max=p.hp;a.hp=p.hp;a.ac=p.ac;a.speed=p.speed;a.temp=0;a.effects=[];a.death=C.freshDeath();a.moved=0}if(typeof name==='string'&&name.trim())a.name=name.trim().slice(0,60);return true}
+ function assignAlly(t,e,k,id,name=''){if(!C.allyKeys(t).includes(k)||!e.allies[k]||id!=='manual'&&id!=='custom'&&!Object.hasOwn(allyProfiles,id))return false;const p=id==='custom'&&typeof AllyParty!=='undefined'?AllyParty.profile(AllyParty.sheet()):allyProfiles[id],a=t.tokens[k];if(a.relentlessPending||e.lights.some(l=>l.carrier===k&&l.fuel))return false;e.lights=e.lights.filter(l=>l.carrier!==k);e.team[k]=teamState(null,e.rows.length);for(const row of e.rows)row.watch.targets=row.watch.targets.filter(x=>x!==k);e.allies[k]=allyState({profile:id,heals:p?.heals});if(p){a.max=p.hp;a.hp=p.hp;a.ac=p.ac;a.speed=p.speed;a.temp=0;a.effects=[];a.death=C.freshDeath();a.moved=0}if(typeof name==='string'&&name.trim())a.name=name.trim().slice(0,60);return true}
  const allyProfile=(e,k)=>e.allies[k]?.profile==='custom'&&typeof AllyParty!=='undefined'?AllyParty.profile(e.allies[k].sheet):allyProfiles[e.allies[k]?.profile]||null;
  function nextAlly(t,e,k){const a=e.allies[k];if(!a||!t.tokens[k]||t.tokens[k].relentlessPending)return false;a.acted=false;a.deathRolled=false;if(a.profile==='custom'&&typeof AllyParty!=='undefined')AllyParty.next(a);a.turn=Math.min(9999,a.turn+1);t.tokens[k].moved=0;t.tokens[k].freeMoved=false;return true}
  async function deathRoll(t,e,k,turnOK,roller,opts={}){const st=e.allies[k];if(!st||st.deathRolled||!turnOK||!C.dying(t.tokens[k]))return null;const custom=st.profile==='custom'&&typeof AllyParty!=='undefined',level=custom?AllyParty.level(st.sheet,'Monk'):0,champion=custom&&AllyParty.level(st.sheet,'Fighter')>=18&&Multiclass.read(AllyParty.character(st.sheet)).Fighter?.subclass==='Champion',result=await C.allyDeathSave(t,k,roller,{ledger:st,level,proficiency:custom?Multiclass.proficiency(st.sheet):0,retry:opts.retry,stroke:opts.stroke===true&&custom&&AllyParty.level(st.sheet,'Rogue')>=20,champion});if(result)st.deathRolled=true;return result}
@@ -365,7 +389,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   return {kind:'wait',reason:'Görüş veya menzil yok'};
  }
 
- return {torchCount,ignite,burn,lightState,lightAt,putLight,sensedScene,teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
+ return {torchMove,torchCount,ignite,burn,lightState,lightAt,putLight,sensedScene,teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
 };
 const Encounter=typeof Completion!=='undefined'?buildEncounter(Completion,Reactions,SpellCombat,CombatRules):null;
 if(typeof module!=='undefined')module.exports=buildEncounter;

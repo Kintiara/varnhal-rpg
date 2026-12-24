@@ -401,3 +401,10 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - 600 tur boyunca yanar. Ek sıralar süreyi kısaltmaz. Elle söndürme iade sağlamaz. Dinlenme ve kampanyada zaman ilerletme süreye dahildir.
 - Tamamlanan karşılaşmada kalan süre oyun saatine göre saklanır. Karakter sonraki savaşta müttefik olsa da yanan meşalesini taşır. İptal edilen savaş stok ve süreyi değiştirmez.
 - Yeni 12 arayüz kontrolü tüketimi, kayıt dönüşünü, inisiyatifi ve kampanya süresini sınar.
+
+## Dev.12.70 · Yanan meşaleyi devretme
+
+- Meşaleyi yanındaki bir müttefike verebilir, ayaklarının dibine bırakabilir veya yerden alabilirsin. Alıcı en fazla 5 ft uzakta olmalı ve başka bir ışık taşımamalı. İşlemler eylem hakkı tüketmez.
+- Meşale el değiştirirken yeni eşya harcanmaz ve süre yenilenmez. Aynı karşılaşma tekrar açılınca yerdeki ışık korunur. Karşılaşma bittiğinde yalnızca taşınan meşaleler yeni sahiplerine aktarılır.
+- Müttefik profilini değiştirmeden önce taşıdığı meşaleyi devret, bırak veya söndür. ZE ışıkları ayrı kalır.
+- Eklenen 11 arayüz kontrolü mesafe, konum, devir, kayıt, stok ve kampanyada lider değişimini sınar.
