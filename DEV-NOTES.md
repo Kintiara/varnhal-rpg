@@ -475,3 +475,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Tek hedefe yönelen ve ayrı ayrı hedeflenen büyü saldırılarında Av İşareti her isabet için bir Z6, her kritik isabet için bir Z6 daha ekler.
 - Savaş atölyesinde yere düşmüş hedefe mesafe, sıyrılma ve ilk saldırıyla sona eren görünmezlik iki atış biçiminde aynı kuralla değerlendirilir.
 - test-spell-rays-v1281.cjs aynı hedefe giden üç ışın için on ayrı durumda zar sayısını, hasarı ve işaret bonusunu karşılaştırır. Iska ve iptal durumlarını da sınar.
+
+## Dev.12.82 · İptal edilen büyülerde Kahramanlık İlhamı
+
+- Büyü sırasında ilhamla yenilenen zar, büyü tamamlanana kadar geçici olarak tutulur. İptalden sonra ilham ve tekrar atış seçimi korunur. Bekleyen tepki ve hareket fırsatları da büyü başarıyla uygulandığında kapanır.
+- Işın başlığındaki hedef numarası artık oyuncunun saldırı zarının düşmana ait sayılmasına yol açmaz.
+- test-tactics-ui.cjs içinde Yakıcı Işın’ın üçüncü hasar atışını iptal eden ve yeniden deneyen altı kontrol eklendi. Tek hedef ve ayrı hedef seçimi sınanır.
