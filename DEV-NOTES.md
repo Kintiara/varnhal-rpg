@@ -434,3 +434,8 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Dükkânda boş, kesirli veya sınır dışı miktar satın alınamaz. Geçersiz bakiye ve eşya adetleri işlem öncesinde reddedilir. Boş sürükleme verisi kuşanılmış eşyayı çıkarmaz.
 - Sayısal zar sonucu alınmışsa sıradaki animasyon karesi yeni bir fiziksel atış başlatmaz.
 - test-audit-v1274.cjs dosyası 1296 karakter birleşimini, 5400 ekipman planını ve 25 özel durumu denetler. test-tactics-ui.cjs içinde dükkân için altı yeni kontrol bulunur.
+
+## Dev.12.75 · Zar atışını iptal etme
+
+- Oyun içi zar penceresi yüklenirken veya zar hareket ederken İptal ve Escape kullanılabilir. İptal edilmiş bir atışın animasyon kareleri, sonucu veya hatası sonraki atışı değiştiremez.
+- test-dice-cancel-v1275.cjs fizik motorunda iptal, bekleyen kareler, yeniden atış ve sayısal sonuç akışlarını sınar.
