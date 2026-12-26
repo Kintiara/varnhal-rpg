@@ -1,4 +1,4 @@
-import './lib/zar3d.js';
+import './lib/zar3d.js?v=1276';
 const $=id=>document.getElementById(id), engine=window.Zar3D;
 engine.init($('tray'));
 $('status').textContent=engine.ok?'Fizik motoru hazır · '+engine.renderer:'Fizik motoru başlatılamadı: '+engine.error;

@@ -439,3 +439,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 
 - Oyun içi zar penceresi yüklenirken veya zar hareket ederken İptal ve Escape kullanılabilir. İptal edilmiş bir atışın animasyon kareleri, sonucu veya hatası sonraki atışı değiştiremez.
 - test-dice-cancel-v1275.cjs fizik motorunda iptal, bekleyen kareler, yeniden atış ve sayısal sonuç akışlarını sınar.
+
+## Dev.12.76 · Düşük kare hızında fiziksel zarlar
+
+- Oyun ve Zar Atölyesi, düşük kare hızında geçen süreyi 1/120 saniyelik fizik adımlarıyla işler. Uzun duraklamalardan sonra tek karede yapılacak iş sınırlıdır.
+- Zar Atölyesi’nde zarlar durunca sürekli çizim sona erer. Boyut değiştiğinde ve zar işaretlendiğinde görünüm yenilenir.
+- test-dice-timing-v1276.cjs aynı başlangıç koşullarında Z20, karma zarlar, 24Z6 ve iptal akışını sınar. Kontrollü 5 kare/sn testinde oyun içi Z20 süresi 9,6 saniyeden 2,8 saniyeye indi.
