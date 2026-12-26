@@ -445,3 +445,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Oyun ve Zar Atölyesi, düşük kare hızında geçen süreyi 1/120 saniyelik fizik adımlarıyla işler. Uzun duraklamalardan sonra tek karede yapılacak iş sınırlıdır.
 - Zar Atölyesi’nde zarlar durunca sürekli çizim sona erer. Boyut değiştiğinde ve zar işaretlendiğinde görünüm yenilenir.
 - test-dice-timing-v1276.cjs aynı başlangıç koşullarında Z20, karma zarlar, 24Z6 ve iptal akışını sınar. Kontrollü 5 kare/sn testinde oyun içi Z20 süresi 9,6 saniyeden 2,8 saniyeye indi.
+
+## Dev.12.77 · Zar Atölyesi’nde iptal ve 4Z6
+
+- İptal düğmesi ve Escape, devam eden atışı geçmişe yazmadan durdurur. Önceki atışın bekleyen karesi yeni atışı etkileyemez.
+- 4Z6 modundan çıkınca önceki zar ve adet geri gelir. En düşük değer eşitse yalnızca bir zar çıkarılır. Toplama işleminde kalan üç zar, geçmişte dört zar gösterilir.
+- test-workshop-v1277.cjs iptali, yeniden atışı, eşit zarları, seçimleri ve hata sonrası kontrollerin açılmasını sınar.
