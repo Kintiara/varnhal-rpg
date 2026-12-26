@@ -60,7 +60,7 @@ const GameDice=(()=>{
   if(dialog.open)dialog.close();p.resolve(value)}
  function lock(v){busy=v;retry.disabled=v;numeric.disabled=v;close.disabled=false}
  function showValues(v,label){result.replaceChildren();for(let i=0;i<v.length;i++){const el=document.createElement('span');el.className='gd-value';el.textContent=String(v[i]);result.appendChild(el)}status.textContent=label+' · '+v.join(' + ')+' = '+v.reduce((a,b)=>a+b,0);retry.textContent='Sonucu uygula';retry.onclick=()=>finish(v);retry.disabled=false;numeric.disabled=true;close.disabled=false;close.textContent='İptal (uygulama)';}
- async function load(){if(!engine){const mod=await import('./lib/physical-dice-v1011.js?v=1275');engine??=mod.createPhysicalDice(host);engine.setImpactListener(impact);ready=engine.ok}if(!ready)throw Error('Fizik motoru başlatılamadı');return engine;}
+ async function load(){if(!engine){const mod=await import('./lib/physical-dice-v1011.js?v=1276');engine??=mod.createPhysicalDice(host);engine.setImpactListener(impact);ready=engine.ok}if(!ready)throw Error('Fizik motoru başlatılamadı');return engine;}
  function physicalSpecs(specs){return specs.flatMap(s=>Array.from({length:s.n},()=>s.f===100?[{f:'t'},{f:'u'}]:[{f:s.f}]).flat())}
  function unpack(specs,values){const out=[];let i=0;for(const s of specs)for(let n=0;n<s.n;n++){if(s.f===100){const a=values[i++],b=values[i++];if(!Number.isInteger(a)||a<0||a>90||a%10||!Number.isInteger(b)||b<0||b>9)throw Error('Z100 yüzü okunamadı');out.push(a+b||100)}else{const v=values[i++];if(!Number.isInteger(v)||v<1||v>s.f)throw Error('Geçersiz zar yüzü');out.push(v)}}if(i!==values.length)throw Error('Zar sayısı uyuşmuyor');return out;}
  async function throwPhysical(){
