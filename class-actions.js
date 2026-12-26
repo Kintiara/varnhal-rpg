@@ -41,8 +41,15 @@ function secondWind(c,s,maxHP,rng){if(c.class!=='Fighter'||s.hp===0||s.hp>=maxHP
 function layHands(c,s,maxHP,n){if(c.class!=='Paladin'||s.hp===0||s.hp>=maxHP||!Number.isInteger(n)||n<1||n>maxHP-s.hp||!spend(c,s,'hands',n))return null;return heal(s,maxHP,n)}
 function preserve(c,s,maxHP){if(!sub(c,'Life Domain')||s.hp>=Math.floor(maxHP/2)||!spend(c,s,'channel'))return null;return heal(s,maxHP,Math.min(5*L(c),Math.floor(maxHP/2)-s.hp))}
 function wholeness(c,s,maxHP,rng){if(!sub(c,'Warrior of the Open Hand',6)||s.hp===0||s.hp>=maxHP||remaining(c,s,'wholeness')<1)return null;const r=rng(arts(c));if(!Number.isInteger(r)||r<1||r>arts(c))return null;spend(c,s,'wholeness');return {roll:r,heal:heal(s,maxHP,Math.max(1,r+M(c.scores[4])))}}
-function attack(c,a,ac,opt,rng){const first=rng(20),second=opt.adv||a.disadv?rng(20):first,d=opt.adv&&!a.disadv?Math.max(first,second):a.disadv&&!opt.adv?Math.min(first,second):first,critical=d>=(opt.crit||20),total=d+a.bonus,hit=critical||d!==1&&total>=ac;
+function attackMode(adv,dis){return Number(!!adv)-Number(!!dis)}
+function sneakAllowed(adv,dis,ally){
+ const mode=attackMode(adv,dis);
+ return mode>0||mode===0&&!!ally
+}
+function attack(c,a,ac,opt,rng){
+ const mode=attackMode(opt.adv,a.disadv),first=rng(20),second=mode?rng(20):first;
+ const d=mode>0?Math.max(first,second):mode<0?Math.min(first,second):first,critical=d>=(opt.crit||20),total=d+a.bonus,hit=critical||d!==1&&total>=ac;
 const sum=(n,s)=>Array.from({length:n},()=>rng(s)).reduce((t,x)=>t+x,0);
 let raw=0,extra=0;if(hit){let ds=Array.from({length:a.count*(critical?2:1)},()=>rng(a.die));if(a.great)ds=ds.map(x=>Math.max(3,x));raw=a.count?ds.reduce((t,x)=>t+x,0):1; if(opt.sneak)extra+=sum(sneak(c)*(critical?2:1),6);if(opt.rage&&opt.strength)extra+=rageBonus(c);if(opt.frenzy&&opt.rage&&opt.strength)extra+=sum(rageBonus(c)*(critical?2:1),6);raw=Math.max(0,raw+a.ability+extra)}return {d,total,hit,critical,damage:raw,extra}}
-return {resources,state,remaining,spend,rest,heal,damage,hitDice,hitDie,secondWind,layHands,preserve,wholeness,attacks,attack,rageBonus,arts,inspiration,sneak,sub};
+return {resources,state,remaining,spend,rest,heal,damage,hitDice,hitDie,secondWind,layHands,preserve,wholeness,attacks,attack,attackMode,sneakAllowed,rageBonus,arts,inspiration,sneak,sub};
 })();

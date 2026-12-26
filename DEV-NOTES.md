@@ -463,3 +463,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Pencere açılırken elle başlatılan fiziksel atış hata verirse bekleyen otomatik atış yeniden zar atmaz. Oyuncu tekrar deneyebilir, sayısal atışı seçebilir veya iptal edebilir.
 - Önceki pencerenin uygulama düğmesi yeni atışı sonuçlandıramaz. Pencere açılamazsa istek iptal edilir ve sonraki istekler kilitlenmez.
 - test-dice-request-v1279.cjs hızlı tıklama, bekleyen kare, eski sonuç, pencere hatası ve eksik zar gruplarını denetler.
+
+## Dev.12.80 · Saldırı ve hasar zarları
+
+- Saldırı hesabı ve zar penceresi aynı avantaj kuralını kullanır. Avantaj ve dezavantaj birlikteyse tek Z20 atılır. Yetenek atölyesinde bu durumda uygun müttefik varsa sinsi saldırı yapılabilir.
+- Özel atış işlevinden eksik, fazla veya geçersiz zar dönerse saldırı iptal edilir. Eksik hasar zarı sayısal olmayan hasara dönüşmez.
+- test-attack-v1280.cjs 1.600 kombinasyonu, doğal 1 ve 20’yi, kritik hasarı, sinsi saldırıyı, öfkeyi, iptali ve hatalı girdileri sınar.
