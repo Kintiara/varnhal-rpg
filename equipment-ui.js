@@ -53,12 +53,20 @@ on('eqBack',()=>example?home():library());
 app.querySelectorAll('[data-eq-select]').forEach(el=>el.onchange=()=>doEquip(el.value,el.dataset.eqSelect));
 app.querySelectorAll('[data-equip]').forEach(el=>el.onclick=()=>doEquip(el.dataset.equip,el.dataset.to));
 app.querySelectorAll('[data-eq-drag]').forEach(el=>el.ondragstart=e=>{e.dataTransfer.setData('text/plain',el.dataset.eqDrag);e.dataTransfer.effectAllowed='move'});
-app.querySelectorAll('[data-slot]').forEach(el=>{el.ondragover=e=>{e.preventDefault();el.classList.add('eq-over')};el.ondragleave=()=>el.classList.remove('eq-over');el.ondrop=e=>{e.preventDefault();doEquip(e.dataTransfer.getData('text/plain'),el.dataset.slot)}});
+app.querySelectorAll('[data-slot]').forEach(el=>{el.ondragover=e=>{e.preventDefault();el.classList.add('eq-over')};el.ondragleave=()=>el.classList.remove('eq-over');el.ondrop=e=>{e.preventDefault();const id=e.dataTransfer.getData('text/plain');if(id)doEquip(id,el.dataset.slot)}});
 const gripEl=document.getElementById('eqGrip');if(gripEl)gripEl.onchange=()=>{if(Equipment.grip(inv,gripEl.value)){status='Tutuş güncellendi.';persist()}render()};
 document.getElementById('eqFilter').onchange=e=>{shopFilter=e.target.value;render()};document.getElementById('eqShop').onchange=e=>{shopId=e.target.value;render()};
-document.getElementById('eqQty').oninput=e=>{qty=Math.max(1,Math.min(100,Math.trunc(Number(e.target.value)||1)));document.getElementById('eqPrice').textContent=money(Equipment.item(shopId).price*qty)};
+const qtyField=document.getElementById('eqQty'),buyButton=document.getElementById('eqBuy');
+function readQty(){
+ const n=Number(qtyField.value),ok=Number.isSafeInteger(n)&&n>=1&&n<=100;
+ buyButton.disabled=!ok;
+ document.getElementById('eqPrice').textContent=ok?money(Equipment.item(shopId).price*n):'1–100 arasında tam sayı gir.';
+ if(ok)qty=n;
+ return ok
+}
+qtyField.oninput=readQty;
 document.getElementById('eqTarget').onchange=e=>{ac=Number(e.target.value)};
-on('eqBuy',()=>{if(Equipment.buy(inv,shopId,qty)){status=(qty*(Equipment.item(shopId).bundle||1))+' × '+name(shopId)+' satın alındı.';persist()}else status='Yetersiz altın veya geçersiz adet.';render()});
+on('eqBuy',()=>{if(!readQty())return;if(Equipment.buy(inv,shopId,qty)){status=(qty*(Equipment.item(shopId).bundle||1))+' × '+name(shopId)+' satın alındı.';persist()}else status='Yetersiz altın veya geçersiz adet.';render()});
 on('eqAttack',async()=>{if(!a)return;const out=await GameDice.attack(c,a,ac,{crit:Subclasses.crit(c)},a.name);if(!out)return;attackLog='Z20 '+out.attackRolls.join(' / ')+' '+signed(a.bonus)+' = '+out.total+' / ZS '+ac+' → '+(out.hit?(out.critical?'Kritik! ':'İsabet · ')+out.damage+' '+a.type+' hasar':'Iska')+(out.damageRolls.length?' · Hasar zarları: '+out.damageRolls.join(', '):'');render()});
 }
 function doEquip(id,slot){if(Equipment.equip(c,inv,id,slot)){status='Kuşanma güncellendi.';persist()}else status='Bu eşya bu yuvaya yerleştirilemez.';render()}

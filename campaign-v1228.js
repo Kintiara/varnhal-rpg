@@ -17,6 +17,8 @@ const Campaign=(()=>{
   return obj(x)&&Object.keys(x).length<=10000&&Object.entries(x).every(([k,v])=>!['__proto__','constructor','prototype'].includes(k)&&safeJson(v,depth+1))
  }
  function characterValid(c){if(!obj(c)||!str(c.name,80)||!Array.isArray(c.scores)||c.scores.length!==6||!c.scores.every(x=>Number.isInteger(x)&&x>=1&&x<=30)||!str(c.class,30)||!str(c.species,80)||!str(c.background,80)||!Number.isInteger(c.level)||c.level<1||c.level>20)return false;
+  const inv=c.equipment;
+  if(inv!=null&&(!obj(inv)||!obj(inv.items)||Object.values(inv.items).some(n=>!Number.isSafeInteger(n)||n<0)||inv.cp!=null&&(!Number.isSafeInteger(inv.cp)||inv.cp<0)))return false;
   try{return !!Multiclass.read(c)[c.class]}catch{return false}
  }
  function create(o={}){
@@ -186,11 +188,22 @@ const Campaign=(()=>{
   if(!isCustom(g)||!safeJson(g)||!validId(g.id)||!str(g.name,100)||!Array.isArray(g.party)||g.party.length>MAX_PARTY||!Array.isArray(g.scenes)||!g.scenes.length||!Array.isArray(g.quests)||!Array.isArray(g.npcs)||!Array.isArray(g.journal)||!Array.isArray(g.sessions)||!Array.isArray(g.encounters)||![g.scenes,g.quests,g.npcs,g.journal,g.sessions,g.encounters].every(a=>a.length<=MAX_ROWS)||!Number.isSafeInteger(g.clock)||g.clock<0||g.clock>10_000_000||g.seconds!==undefined&&(!Number.isInteger(g.seconds)||g.seconds<0||g.seconds>59))return false;
   const unique=(rows,check)=>rows.every(x=>obj(x)&&validId(x.id)&&check(x))&&new Set(rows.map(x=>x.id)).size===rows.length;
   if(!unique(g.party,x=>characterValid(x.character))||g.party.length&&!getMember(g,g.active)||!unique(g.scenes,x=>!!str(x.title,100))||!getScene(g,g.scene)||!unique(g.quests,x=>!!str(x.title,100)&&statuses.includes(x.status))||!unique(g.npcs,x=>!!str(x.name,100)&&npcStates.includes(x.relation))||!unique(g.journal,x=>typeof x.text==='string'&&x.text.length<=4000)||!unique(g.sessions,x=>!!str(x.title,100))||g.session&&!getSession(g)||!unique(g.encounters,x=>!!str(x.title,100)))return false;
+  if(g.encounter){
+   const b=g.encounter,r=b.character?.mixedCombat?.roster;
+   if(!Number.isInteger(r?.allies)||r.allies<2||r.allies>4||!Number.isInteger(r.enemies)||r.enemies<3||r.enemies>6||
+      !Array.isArray(b.allies)||b.allies.length!==g.party.length-1||new Set(b.allies.map(a=>a?.id)).size!==b.allies.length||
+      b.allies.some(a=>Number(a?.key?.[4])>r.allies))return false
+  }
   if(g.encounter&&(!obj(g.encounter)||!validId(g.encounter.id)||!getMember(g,g.encounter.leader)||!characterValid(g.encounter.character)||!Array.isArray(g.encounter.allies)||g.encounter.allies.length>4||!g.encounter.allies.every(x=>getMember(g,x.id)&&x.id!==g.encounter.leader&&/^ally[1-4]$/.test(x.key))||new Set(g.encounter.allies.map(x=>x.key)).size!==g.encounter.allies.length))return false;
   return true
  }
- function serialize(g){if(!validate(g))return null;return JSON.stringify({format:'varnhal-campaign',version:VERSION,campaign:g},null,2)}
- function importText(raw){if(typeof raw!=='string'||raw.length>MAX_BYTES)return {error:'Yedek dosyası çok büyük.'};let data;try{data=JSON.parse(raw)}catch{return {error:'JSON dosyası okunamadı.'}}
+ function backupFits(raw){
+  if(typeof raw!=='string'||raw.length>MAX_BYTES)return false;
+  if(typeof TextEncoder!=='undefined')return new TextEncoder().encode(raw).length<=MAX_BYTES;
+  return encodeURI(raw).replace(/%[0-9a-f]{2}/gi,'x').length<=MAX_BYTES
+ }
+ function serialize(g){if(!validate(g))return null;const data={format:'varnhal-campaign',version:VERSION,campaign:g},pretty=JSON.stringify(data,null,2);if(backupFits(pretty))return pretty;const compact=JSON.stringify(data);return backupFits(compact)?compact:null}
+ function importText(raw){if(!backupFits(raw))return {error:'Yedek dosyası çok büyük.'};let data;try{data=JSON.parse(raw)}catch{return {error:'JSON dosyası okunamadı.'}}
   if(data?.format!=='varnhal-campaign'||data.version!==VERSION||!validate(data.campaign))return {error:'Geçerli Varnhal kampanya yedeği değil.'};
   const g=copy(data.campaign);g.id=id();g.name=str(g.name,100);g.setting=str(g.setting,100);g.created=date(g.created);g.updated=now();log(g,'yedek','Kampanya ayrı kopya olarak içe aktarıldı.');return {campaign:g}
  }
