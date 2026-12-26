@@ -426,3 +426,11 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Hasar miktarı değiştiğinde tüm ekran yeniden oluşturulmadığı için ilk tıklama aynı düğmeye ulaşır. Müttefik hasarı ve iyileştirmesi de aynı şekilde çalışır.
 - Aynı düzeltme hedef ZS, kurtulma bonusu, düşman saldırı bonusu, talih kontrolü ve ışık ile gözcü sayı alanlarına uygulandı. Alanlar düzeltilmiş sayıyı doğrudan gösterir.
 - 22 yeni kontrol düğmenin korunmasını, değer sınırlarını ve işlem sonucunu sınar.
+
+## Dev.12.74 · Kayıt, kampanya, envanter ve zar denetimi
+
+- Kayıt öncesinde tarayıcıdaki son değer karşılaştırılır. Başka bir sekme kaydı değiştirmiş veya silmişse yazma durur. Okunamayan başlangıç verisinin üzerine boş arşiv yazılmaz. Uyarıdaki indirme düğmesi sekmenin belleğindeki verileri JSON olarak saklar. Bu dosya tek kampanya içe aktarma biçiminden farklıdır.
+- Kampanya yedeğinde mükerrer üyeler, geçersiz müttefik yuvaları, eksik savaş kadrosu ve bozuk eşya listeleri denetlenir. Yedek sınırı UTF-8 baytlarına göre uygulanır.
+- Dükkânda boş, kesirli veya sınır dışı miktar satın alınamaz. Geçersiz bakiye ve eşya adetleri işlem öncesinde reddedilir. Boş sürükleme verisi kuşanılmış eşyayı çıkarmaz.
+- Sayısal zar sonucu alınmışsa sıradaki animasyon karesi yeni bir fiziksel atış başlatmaz.
+- test-audit-v1274.cjs dosyası 1296 karakter birleşimini, 5400 ekipman planını ve 25 özel durumu denetler. test-tactics-ui.cjs içinde dükkân için altı yeni kontrol bulunur.
