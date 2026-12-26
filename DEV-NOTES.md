@@ -451,3 +451,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - İptal düğmesi ve Escape, devam eden atışı geçmişe yazmadan durdurur. Önceki atışın bekleyen karesi yeni atışı etkileyemez.
 - 4Z6 modundan çıkınca önceki zar ve adet geri gelir. En düşük değer eşitse yalnızca bir zar çıkarılır. Toplama işleminde kalan üç zar, geçmişte dört zar gösterilir.
 - test-workshop-v1277.cjs iptali, yeniden atışı, eşit zarları, seçimleri ve hata sonrası kontrollerin açılmasını sınar.
+
+## Dev.12.78 · Zar Atölyesi’nde Z100 sonuçları
+
+- Atölye zar sayısını ve her yüzün değerini denetler. Eksik birim zarı artık 100 olarak kaydedilmez. Yalnızca 00 ve 0 birlikte 100 verir.
+- Z100 atışında her çiftin onlar ve birler basamağı sonuçla birlikte gösterilir.
+- test-percentile-v1278.cjs Canvas çiziminde 10 fiziksel atışı, 100 olası çifti, 4Z100 toplamını, 11 geçersiz girdiyi ve hatadan sonraki atışı sınar.
