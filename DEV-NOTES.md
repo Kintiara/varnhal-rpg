@@ -457,3 +457,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Atölye zar sayısını ve her yüzün değerini denetler. Eksik birim zarı artık 100 olarak kaydedilmez. Yalnızca 00 ve 0 birlikte 100 verir.
 - Z100 atışında her çiftin onlar ve birler basamağı sonuçla birlikte gösterilir.
 - test-percentile-v1278.cjs Canvas çiziminde 10 fiziksel atışı, 100 olası çifti, 4Z100 toplamını, 11 geçersiz girdiyi ve hatadan sonraki atışı sınar.
+
+## Dev.12.79 · Oyun içi zar penceresinde yeniden deneme
+
+- Pencere açılırken elle başlatılan fiziksel atış hata verirse bekleyen otomatik atış yeniden zar atmaz. Oyuncu tekrar deneyebilir, sayısal atışı seçebilir veya iptal edebilir.
+- Önceki pencerenin uygulama düğmesi yeni atışı sonuçlandıramaz. Pencere açılamazsa istek iptal edilir ve sonraki istekler kilitlenmez.
+- test-dice-request-v1279.cjs hızlı tıklama, bekleyen kare, eski sonuç, pencere hatası ve eksik zar gruplarını denetler.
