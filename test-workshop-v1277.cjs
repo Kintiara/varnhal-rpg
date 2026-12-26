@@ -1,0 +1,54 @@
+'use strict';
+const assert=require('node:assert/strict');
+const frames=[];
+const context=new Proxy({createRadialGradient:()=>({addColorStop(){}}),measureText:()=>({width:12})},{get:(o,k)=>o[k]??(()=>{})});
+const node=()=>({appendChild(){},replaceWith(){},addEventListener(){},style:{},clientWidth:800,clientHeight:520,replaceChildren(){},getContext:type=>type==="2d"?context:null});
+global.document={createElement:node,body:node()};global.devicePixelRatio=1;
+global.requestAnimationFrame=fn=>frames.push(fn);
+// Replay the same launch in a separate Node process, with a synthetic frame clock.
+let seed,clock;
+Object.defineProperty(global,'crypto',{value:{getRandomValues(a){for(let i=0;i<a.length;i++){seed=(Math.imul(seed,1664525)+1013904223)>>>0;a[i]=seed}return a}}});
+Object.defineProperty(global,'performance',{value:{now:()=>clock}});
+(async()=>{
+ seed=12345;clock=0;
+ const els={}, handlers={};
+ for(const id of ['throw','drop','count','die','skin','cancel','log','tray','status','result'])els[id]=node();
+ els.die.value='20';els.count.value='2';
+ document.getElementById=id=>els[id];
+ document.addEventListener=(k,fn)=>handlers[k]=fn;
+ global.window={dispatchEvent(){}};
+ global.ResizeObserver=class{observe(){}};
+ const warn=console.warn,err=console.error;
+ try{console.warn=console.error=()=>{};await import('./dice-demo.js')}finally{console.warn=warn;console.error=err}
+ const demo=window.Zar3D;
+ assert(demo.ok);
+ const frame=()=>{clock+=1000/60;frames.splice(0).forEach(fn=>fn(clock))};
+ const first=els.throw.onclick();
+ assert(els.throw.disabled&&!els.cancel.hidden);
+ frame();
+ handlers.keydown({key:'Escape'});
+ await first;
+ assert.match(els.status.textContent,/iptal/);
+ assert.equal(els.log.textContent,undefined);
+ const next=els.throw.onclick();
+ frame();
+ assert.equal(frames.length,1,'cancelled frame cannot keep running');
+ while(frames.length&&clock<46000)frame();
+ await next;
+ assert.match(els.log.textContent,/2Z20/);
+ const log=els.log.textContent;
+ els.drop.checked=true;els.drop.onchange();
+ const third=els.throw.onclick();
+ els.cancel.onclick();await third;
+ assert.equal(els.log.textContent,log);
+ assert(els.die.disabled&&els.count.disabled&&!els.throw.disabled);
+ demo.roll=async()=>[2,2,3,5];
+ await els.throw.onclick();
+ assert.equal(els.result.textContent,'2 + 3 + 5  →  10 · Çıkarılan: 2');
+ els.drop.checked=false;els.drop.onchange();
+ assert.deepEqual([els.die.value,els.count.value],['20','2']);
+ demo.setTheme=()=>{throw Error('theme')};
+ try{console.warn=()=>{};await els.throw.onclick()}finally{console.warn=warn}
+ assert(!els.throw.disabled&&!els.die.disabled&&els.cancel.hidden);
+ console.log('Workshop cancellation, retry, selection, ties and recovery passed');
+})().catch(e=>{console.error(e);process.exitCode=1});
