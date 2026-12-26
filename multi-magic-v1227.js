@@ -34,6 +34,18 @@ const MultiMagic=(()=>{
   return {keys:chosen,indices:chosen.map(indices)}
  }
  // Resolve each projectile independently. The caller commits the entire cast only after all dice succeed.
+ function attackFlags({mode,own,target,near,prone,melee,dodge,opening,breaksInvisibility}){
+  return {
+   attackAdv:mode==='adv'||target.attacksAgainstAdv||near&&prone||own.invisible&&!breaksInvisibility,
+   attackDis:mode==='dis'||own.attackDis||target.attacksAgainstDis||dodge||(!near&&prone)||(near&&!melee),
+   firstAttackAdv:opening||own.invisible&&breaksInvisibility
+  }
+ }
+ async function markDamage(out,roll,label){
+  if(!out.hits)return 0;
+  const dice=await C.roll(roll,6,out.hits+(out.crits||0),label);
+  return dice?dice.reduce((total,v)=>total+v,0):null
+ }
  async function resolveProjectiles(d,shots,ctx,roller){
   const rows=[],guideUsed=new Set();let bonus=ctx.damageBonus||0,affinity=ctx.affinityBonus||0;
   for(let j=0;j<shots.length;j++){
@@ -47,5 +59,5 @@ const MultiMagic=(()=>{
   }
   return rows
  }
- return {projectile,linked,count,keys,alive,indices,validateProjectiles,validateLinked,resolveProjectiles};
+ return {projectile,linked,count,keys,alive,indices,validateProjectiles,validateLinked,attackFlags,markDamage,resolveProjectiles};
 })();
