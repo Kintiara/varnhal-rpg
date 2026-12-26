@@ -481,3 +481,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Büyü sırasında ilhamla yenilenen zar, büyü tamamlanana kadar geçici olarak tutulur. İptalden sonra ilham ve tekrar atış seçimi korunur. Bekleyen tepki ve hareket fırsatları da büyü başarıyla uygulandığında kapanır.
 - Işın başlığındaki hedef numarası artık oyuncunun saldırı zarının düşmana ait sayılmasına yol açmaz.
 - test-tactics-ui.cjs içinde Yakıcı Işın’ın üçüncü hasar atışını iptal eden ve yeniden deneyen altı kontrol eklendi. Tek hedef ve ayrı hedef seçimi sınanır.
+
+## Dev.12.83 · İptal edilen saldırılarda ilham ve Mühür
+
+- Normal saldırı, fırsat saldırısı, misilleme, ikinci hafif silah, silahsız bonus vuruş ve seri vuruş sırasında Kahramanlık İlhamı yalnızca saldırı tamamlandığında harcanır. İptal edilen saldırı bekleyen tepki ve hareket fırsatlarını kapatmaz.
+- Mühür zarı iptal edilirse normal saldırı ve tepki saldırısı Kutsama zarı istemeden sonlanır.
+- test-tactics-ui.cjs gerçek saldırı hesabını kontrollü zarlarla çalıştırır. 29 yeni kontrolde iptal ve yeniden deneme sonrasında hedefin canı, eylemler, tepki, odak, ilham ve Mühür sınanır.
