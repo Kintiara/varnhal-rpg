@@ -469,3 +469,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Saldırı hesabı ve zar penceresi aynı avantaj kuralını kullanır. Avantaj ve dezavantaj birlikteyse tek Z20 atılır. Yetenek atölyesinde bu durumda uygun müttefik varsa sinsi saldırı yapılabilir.
 - Özel atış işlevinden eksik, fazla veya geçersiz zar dönerse saldırı iptal edilir. Eksik hasar zarı sayısal olmayan hasara dönüşmez.
 - test-attack-v1280.cjs 1.600 kombinasyonu, doğal 1 ve 20’yi, kritik hasarı, sinsi saldırıyı, öfkeyi, iptali ve hatalı girdileri sınar.
+
+## Dev.12.81 · Büyü ışınları ve Av İşareti
+
+- Tek hedefe yönelen ve ayrı ayrı hedeflenen büyü saldırılarında Av İşareti her isabet için bir Z6, her kritik isabet için bir Z6 daha ekler.
+- Savaş atölyesinde yere düşmüş hedefe mesafe, sıyrılma ve ilk saldırıyla sona eren görünmezlik iki atış biçiminde aynı kuralla değerlendirilir.
+- test-spell-rays-v1281.cjs aynı hedefe giden üç ışın için on ayrı durumda zar sayısını, hasarı ve işaret bonusunu karşılaştırır. Iska ve iptal durumlarını da sınar.
