@@ -50,7 +50,11 @@ const FieldMagic=(()=>{
   })
  }
  function modes(c,s,entry){if(!entry)return [];const d=entry.d;if(!d.level)return entry.prepared?[{key:'cantrip:0',label:'Basit büyü'}]:[];return [...(entry.prepared?MixedCombat.slots(c,s,d.level).map(x=>({key:x.kind+':'+x.degree,label:(x.kind==='pact'?'Antlaşma ':'Ortak ')+x.degree+'. derece · '+x.left})):[]),...(entry.ritual?[{key:'ritual:0',label:'Ritüel · +10 dk'}]:[])]}
- function state(c,clock){const data=c.fieldMagic||{};return {rows:(Array.isArray(data.rows)?data.rows:[]).filter(r=>supported(r.id)&&Number.isSafeInteger(r.end)&&r.end>clock&&typeof r.note==='string').slice(-30).map(r=>({...r})),familiar:str(data.familiar,100)}}
+ function remaining(row,clock,seconds=0){
+  const offset=Number.isInteger(row.endSeconds)&&row.endSeconds>=0&&row.endSeconds<60?row.endSeconds:0;
+  return Math.max(0,(row.end-clock)*60+offset-seconds)
+ }
+ function state(c,clock,seconds=0){const data=c.fieldMagic||{};return {rows:(Array.isArray(data.rows)?data.rows:[]).filter(r=>supported(r.id)&&Number.isSafeInteger(r.end)&&remaining(r,clock,seconds)>0&&typeof r.note==='string').slice(-30).map(r=>({...r})),familiar:str(data.familiar,100)}}
  function cast(g,c,entry,method,note,approved,maxHP,success=true,targetIds=null){
   if(g.archived||g.encounter||!g.party.some(m=>m.character===c)||!approved||!entry||!supported(entry.id)||!str(note))return {error:'ZE onayı, büyü ve sahne açıklaması gerekli.'};
   const d=entry.d,sp=specs[d.id],s=MixedCombat.state(c,maxHP),mode=modes(c,s,entry).find(x=>x.key===method),duration=sp.cast+(method==='ritual:0'?10:0);
@@ -67,13 +71,13 @@ const FieldMagic=(()=>{
   // All checks complete: only this branch mutates the campaign's isolated hero.
   if(d.conc||duration>0){MixedCombat.drop(s);if(d.conc&&success)s.conc=d.id}
   const before=g.clock*60+(g.seconds||0);MagicMaterials.consume(c,d.id);g.clock+=duration;Campaign.expireTorches(g,before);if(c.campRest){c.campRest.prepAt=null;c.campRest.lastRestStamp=null;}
-  const oldField=c.fieldMagic?.rows||[],f=state(c,g.clock);if(!d.conc&&oldField.some(r=>r.conc&&r.id===s.conc&&!f.rows.some(x=>x.id===r.id))){s.conc='';s.pending=0}if(d.conc||duration>0)f.rows=f.rows.filter(r=>!r.conc);if(sp.minutes&&success&&!sp.portable)f.rows=[...f.rows.filter(r=>r.id!==d.id),{id:d.id,name:d.tr,note:str(note),start:g.clock,end:g.clock+sp.minutes,conc:!!d.conc}];
+  const oldField=c.fieldMagic?.rows||[],f=state(c,g.clock,g.seconds);if(!d.conc&&oldField.some(r=>r.conc&&r.id===s.conc&&!f.rows.some(x=>x.id===r.id))){s.conc='';s.pending=0}if(d.conc||duration>0)f.rows=f.rows.filter(r=>!r.conc);if(sp.minutes&&success&&!sp.portable)f.rows=[...f.rows.filter(r=>r.id!==d.id),{id:d.id,name:d.tr,note:str(note),start:g.clock,end:g.clock+sp.minutes,endSeconds:g.seconds||0,conc:!!d.conc}];
   if(d.id==='Find Familiar'&&success)f.familiar=str(note,100);
   c.fieldMagic=f;c.mixedCombat={...(c.mixedCombat||{}),...s};if(success)for(const m of portable)CampaignEffects.apply(g,m.character,d.id);for(const m of g.party){expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before)}
   Campaign.log(g,'büyü',d.tr+' · '+mode.label+(duration?' · '+duration+' dk':'')+(sp.minutes&&success?' · süre '+sp.minutes+' dk':'')+(!success?' · Etki oluşmadı; bedel harcandı':'')+(portable.length?' · Hedefler: '+portable.map(m=>m.character.name).join(', '):'')+' · ZE: '+str(note),c.name);
   return {ok:true,duration,ends:sp.minutes&&success?g.clock+sp.minutes:null}
  }
- function expire(g,c,endConc=false){if(!c.fieldMagic)return;const previous=Array.isArray(c.fieldMagic.rows)?c.fieldMagic.rows:[],f=state(c,g.clock);if(endConc)f.rows=f.rows.filter(r=>!r.conc);const lost=previous.find(r=>r.conc&&!f.rows.some(x=>x.id===r.id));if(lost&&c.mixedCombat?.conc===lost.id){c.mixedCombat.conc='';c.mixedCombat.pending=0}c.fieldMagic=f}
- function drop(g,c){const f=state(c,g.clock);if(!f.rows.some(r=>r.conc))return false;expire(g,c,true);Campaign.log(g,'büyü','Keşif konsantrasyonu sona erdi.',c.name);return true}
- return {specs,supported,entries,modes,state,cast,drop,expire};
+ function expire(g,c,endConc=false){if(!c.fieldMagic)return;const previous=Array.isArray(c.fieldMagic.rows)?c.fieldMagic.rows:[],f=state(c,g.clock,g.seconds);if(endConc)f.rows=f.rows.filter(r=>!r.conc);const lost=previous.find(r=>r.conc&&!f.rows.some(x=>x.id===r.id));if(lost&&c.mixedCombat?.conc===lost.id){c.mixedCombat.conc='';c.mixedCombat.pending=0}c.fieldMagic=f}
+ function drop(g,c){const f=state(c,g.clock,g.seconds);if(!f.rows.some(r=>r.conc))return false;expire(g,c,true);Campaign.log(g,'büyü','Keşif konsantrasyonu sona erdi.',c.name);return true}
+ return {specs,supported,entries,modes,state,remaining,cast,drop,expire};
 })();

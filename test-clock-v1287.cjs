@@ -1,0 +1,54 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const html=fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
+const scripts=[...html.matchAll(/<script(?: src="([^"]+)")?>([\s\S]*?)<\/script>/g)].map(m=>m[1]?fs.readFileSync(path.join(__dirname,m[1].split('?')[0]),'utf8'):m[2].replace(/installMulticlassUI\(\);\s*if\(location.hash[\s\S]*$/,''));
+const api=new Function('document','localStorage','window',scripts.join('\n')+'\nreturn {P:SpellPreparation,F:FieldMagic,M:MagicMaterials,K:Campaign,B:MixedCombat,S:SpellCombat,C:Completion,E:Encounter,SM:SupportMagic,CR:CombatRules,T:Tactics,AP:AllyParty,db:spellData};')({querySelector(){return {addEventListener(){}}},querySelectorAll(){return []},addEventListener(){}},{getItem(){return null},setItem(){}},{addEventListener(){}});
+const {P,F,M,K,B,S,C,E,SM,CR,T,AP,db}=api;
+const mk=(cl,level=9,sub='')=>({id:cl,name:cl,class:cl,level,scores:[10,14,14,18,16,14],species:'İnsan',background:'Bilge',progression:{subclass:sub},spellChoices:{can:[],prepared:[],book:[]}});
+const g=K.create({name:'Saat'}),m=K.addMember(g,mk('Wizard')),c=m.character;
+const rest=()=>K.rest(g,[m.id],true,()=>40,true);
+g.seconds=54;
+assert(rest().ok);
+assert(K.time(g,959));
+const encounter=K.startEncounter(g,'Kısa karşılaşma',m.id);
+encounter.configured=true;
+assert(K.endEncounter(g,'Bir tur'));
+assert.equal(g.clock,1440);
+assert.equal(g.seconds,0);
+const before=JSON.stringify(g);
+assert(rest().error,'Six seconds of combat cannot replace the final minute');
+assert.equal(JSON.stringify(g),before);
+assert.equal(K.longRestWait(g,m.character),54);
+const backup=K.importText(K.serialize(g)).campaign;
+assert.equal(K.longRestWait(backup,backup.party[0].character),54);
+g.seconds=53;assert(rest().error);
+g.seconds=54;assert(rest().ok);
+assert.equal(g.journal.at(-1).seconds,54);
+assert.equal(K.clockText(g.clock,g.seconds),'Gün 2 · 08:00:54');
+const old={campRest:{lastLong:10}};
+assert.equal(K.longRestWait({clock:970},old),0);
+assert.equal(K.longRestWait({clock:969,seconds:59},old),1);
+const mage=m.character;
+const entry={id:'Mage Hand',prepared:true,d:{id:'Mage Hand',level:0,tr:'Büyücü eli'}};
+assert(F.cast(g,mage,entry,'cantrip:0','Test',true,40).ok);
+const last=mage.fieldMagic.rows.at(-1);
+assert.equal(F.remaining(last,g.clock,g.seconds),60);
+g.clock++;g.seconds=0;F.expire(g,mage);
+assert.equal(mage.fieldMagic.rows.length,1);
+assert.equal(F.remaining(last,g.clock,0),54);
+g.seconds=54;F.expire(g,mage);
+assert.equal(mage.fieldMagic.rows.length,0);
+assert.equal(F.remaining({end:10},9,59),1);
+assert.equal(F.remaining({end:10},10,0),0);
+console.log('Combat time, rest threshold, journal, backup, old data and spell expiration passed');
+for(let start=0;start<60;start++){
+ const actor={campRest:{lastLong:5,lastLongSeconds:start}};
+ for(let end=0;end<60;end++){
+  const at={clock:965,seconds:end},left=Math.max(0,start-end);
+  assert.equal(K.longRestWait(at,actor),left);
+  assert.equal(F.remaining({end:965,endSeconds:start},965,end),left);
+  assert.equal(K.longRestWait({...at,clock:964},actor),60+start-end);
+  assert.equal(F.remaining({end:965,endSeconds:start},964,end),60+start-end);
+ }
+}
+console.log('3,600 start/end second pairs passed');
