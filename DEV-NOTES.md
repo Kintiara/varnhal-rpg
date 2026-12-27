@@ -505,3 +505,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Kampanyada Büyücü ve 6. seviyeden itibaren Toprak Çemberi Druidi, kısa dinlenmenin hemen ardından harcanan ortak yuvaları seçebilir. Her sınıf kendi seviyesine göre hesaplanan sınırı kullanır. Antlaşma yuvaları ve 6. derece ve üzeri yuvalar listelenmez.
 - Savaş atölyesine Büyü Geri Kazanımı eklendi. Doğal Yenilenme kullanıldığında Druidin kaynak kaydı da güncellenir.
 - test-recovery-v1286.cjs geçersiz seçimleri, çoklu sınıf sınırlarını, karşılaşma sonrasındaki kayıtları ve dinlenme zamanını sınar. Arayüz testlerine üç kontrol eklendi.
+
+## Dev.12.87 · Kampanya saatinde saniyeler
+
+- Uzun dinlenmeler arasındaki 16 saatlik bekleme ve keşif büyülerinin sona erme anı saniye hassasiyetinde hesaplanır. Dinlenme ve keşif panelleri kalan saniyeleri gösterir.
+- Yeni günlük satırları saniyeyi saklar. Saniye bilgisi bulunmayan eski kayıtlar dakika başlangıcına göre okunur.
+- test-clock-v1287.cjs savaş turuyla dakika değişimini, eski kayıtları, dışa ve içe aktarmayı ve 3.600 başlangıç/bitiş saniyesi çiftini denetler.

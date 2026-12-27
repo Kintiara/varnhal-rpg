@@ -32,7 +32,7 @@ const Campaign=(()=>{
  const touch=g=>g.updated=now();
  function log(g,type,text,who=''){
   text=str(text,4000);if(!text)return false;
-  g.journal.push({id:id(),at:now(),clock:g.clock,session:g.session||'',scene:g.scene||'',type:str(type,30)||'not',who:str(who,80),text});if(g.journal.length>MAX_ROWS)g.journal.shift();touch(g);return true
+  g.journal.push({id:id(),at:now(),clock:g.clock,seconds:g.seconds||0,session:g.session||'',scene:g.scene||'',type:str(type,30)||'not',who:str(who,80),text});if(g.journal.length>MAX_ROWS)g.journal.shift();touch(g);return true
  }
  function addMember(g,c){if(g.archived||g.encounter||g.party.length>=MAX_PARTY||!characterValid(c)||!safeJson(c)||g.party.some(x=>x.templateId===c.id&&c.id))return null;
   const m={id:id(),templateId:validId(c.id)?c.id:'',character:copy(c)};delete m.character.campTorchUntil;delete m.character.mixedCombat;delete m.character.sheetState;delete m.character.actionState;delete m.character.campRest;delete m.character.campEffects;delete m.character.fieldMagic;delete m.character.campRecharge;
@@ -89,7 +89,7 @@ const Campaign=(()=>{
   }
  }
  function time(g,minutes){if(g.archived||g.encounter||!Number.isInteger(minutes)||minutes<1||minutes>14400||g.clock+minutes>10_000_000)return false;const before=g.clock*60+(g.seconds||0);g.clock+=minutes;expireTorches(g,before);for(const m of g.party){if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before)}log(g,'zaman','Oyun zamanı +'+minutes+' dk.');return true}
- function clockText(v,seconds=0){v=integer(v,0,10_000_000);const h=Math.floor((v%1440)/60),m=v%60;return 'Gün '+(Math.floor(v/1440)+1)+' · '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+(seconds?':'+String(seconds).padStart(2,'0'):'')}
+ function clockText(v,seconds=0){seconds=integer(seconds,0,59);v=integer(v,0,10_000_000);const h=Math.floor((v%1440)/60),m=v%60;return 'Gün '+(Math.floor(v/1440)+1)+' · '+String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+(seconds?':'+String(seconds).padStart(2,'0'):'')}
  function recordRoll(g,m,die,values,mode='normal',bonus=0,dc=null,label='Serbest zar'){
   if(g.archived||!getMember(g,m)||![4,6,8,10,12,20,100].includes(die)||!['normal','adv','dis'].includes(mode)||mode!=='normal'&&die!==20||!Array.isArray(values)||values.length!==(mode==='normal'?1:2)||values.some(v=>!Number.isInteger(v)||v<1||v>die)||!Number.isInteger(bonus)||bonus< -20||bonus>50||dc!==null&&(!Number.isInteger(dc)||dc<1||dc>50))return null;
   const raw=mode==='adv'?Math.max(...values):mode==='dis'?Math.min(...values):values[0],total=raw+bonus,who=getMember(g,m).character.name,pass=dc===null?null:total>=dc;
@@ -109,12 +109,18 @@ const Campaign=(()=>{
   if(old.advanced){out.advanced={};for(const [k,v] of Object.entries(old.advanced))out.advanced[k]=pick(v,['used','element'])}
   return out
  }
+ function longRestWait(g,c){
+  const r=c.campRest;
+  if(!Number.isSafeInteger(r?.lastLong))return 0;
+  const seconds=integer(r.lastLongSeconds,0,59);
+  return Math.max(0,(r.lastLong+960-g.clock)*60+seconds-(g.seconds||0))
+ }
  function rest(g,ids,long,maxHP,approved){
   if(g.archived||g.encounter||!approved||typeof long!=='boolean'||!Array.isArray(ids)||!ids.length||new Set(ids).size!==ids.length)return {error:'ZE onayı ve savaş dışında geçerli grup gerekli.'};
   const before=g.clock*60+(g.seconds||0),end=g.clock+(long?480:60);if(end>10_000_000)return {error:'Oyun saati sınırı aşıldı.'};
   const plans=[];for(const id of ids){const m=getMember(g,id);if(!m)return {error:'Karakter bulunamadı.'};const c=m.character,max=maxHP(c),s=MixedCombat.state(c,max);
    if(s.hp<=0||s.death.dead)return {error:c.name+' dinlenmek için en az 1 SP ile hayatta olmalı.'};
-   if(long&&Number.isSafeInteger(c.campRest?.lastLong)&&g.clock-c.campRest.lastLong<960)return {error:c.name+' için önceki uzun dinlenmenin bitişinden sonra 16 saat geçmeli.'};
+   if(long&&longRestWait(g,c)>0)return {error:c.name+' için önceki uzun dinlenmenin bitişinden sonra 16 saat geçmeli.'};
    const old=carry(c.mixedCombat);if(!MixedCombat.rest(c,s,max,long))return {error:'Dinlenme uygulanamadı.'};
    // A campaign rest occurs outside encounter tracking. Keep progression and inventory only.
    const cv={...c,level:c.level};
@@ -126,11 +132,11 @@ const Campaign=(()=>{
    if(old.advanced){const l=LevelFeatures.state(cv,old.advanced);LevelFeatures.rest(cv,l,long);old.advanced=l}
    if(long&&old.triggers)old.triggers.fiendUsed=false;
    if(long&&old.completion){for(const k of ['smiteFree','nimbusUsed','wingUsed','stealUsed'])old.completion[k]=false;if(old.completion.dragon)old.completion.dragon.freeUsed=false}
-   const persistent=carry(old);const field=!long&&typeof FieldMagic!=='undefined'?FieldMagic.state(c,end).rows.find(r=>r.conc):null;
+   const persistent=carry(old);const field=!long&&typeof FieldMagic!=='undefined'?FieldMagic.state(c,end,g.seconds).rows.find(r=>r.conc):null;
    plans.push({c,next:{...persistent,...pick(s,['hp','temp','spent','hit','regular','pact','death','manual','relentlessUses','rageRecoveryUsed','metabolismUsed']),conc:field?.id||'',restOpen:!long},max})
   }
   g.clock=end;expireTorches(g,before);
-  for(const {c,next} of plans){c.mixedCombat=next;c.campRest={...c.campRest,restAt:long?null:end,prepAt:long?end*60+(g.seconds||0):null,prepUsed:{},masteryUsed:{},memorizeUsed:false,lastRestStamp:end*60+(g.seconds||0)};if(long)c.campRest.lastLong=end;if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,c,long)}
+  for(const {c,next} of plans){c.mixedCombat=next;c.campRest={...c.campRest,restAt:long?null:end,prepAt:long?end*60+(g.seconds||0):null,prepUsed:{},masteryUsed:{},memorizeUsed:false,lastRestStamp:end*60+(g.seconds||0)};if(long){c.campRest.lastLong=end;c.campRest.lastLongSeconds=g.seconds||0}if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,c,long)}
   for(const m of g.party){if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before,ids.includes(m.id)?long?'long':'short':null)}
   log(g,'dinlenme',(long?'Uzun (8 saat)':'Kısa (1 saat)')+' · '+plans.map(p=>p.c.name).join(', '));return {ok:true}
  }
@@ -232,6 +238,6 @@ const Campaign=(()=>{
   if(data?.format!=='varnhal-campaign'||data.version!==VERSION||!validate(data.campaign))return {error:'Geçerli Varnhal kampanya yedeği değil.'};
   const g=copy(data.campaign);g.id=id();g.name=str(g.name,100);g.setting=str(g.setting,100);g.created=date(g.created);g.updated=now();log(g,'yedek','Kampanya ayrı kopya olarak içe aktarıldı.');return {campaign:g}
  }
- return {expireTorches,torchStatus,torch,log,VERSION,MAX_PARTY,MAX_BYTES,statuses,npcStates,isCustom,create,validate,getMember,getScene,getSession,addMember,removeMember,selectMember,addScene,editScene,visit,addQuest,quest,addNPC,editNPC,startSession,endSession,time,clockText,rest,restRecovery,hitDie,hitDice,canUseHitDice,recordRoll,note,rename,archive,startEncounter,endEncounter,serialize,importText};
+ return {expireTorches,torchStatus,torch,log,VERSION,MAX_PARTY,MAX_BYTES,statuses,npcStates,isCustom,create,validate,getMember,getScene,getSession,addMember,removeMember,selectMember,addScene,editScene,visit,addQuest,quest,addNPC,editNPC,startSession,endSession,time,clockText,longRestWait,rest,restRecovery,hitDie,hitDice,canUseHitDice,recordRoll,note,rename,archive,startEncounter,endEncounter,serialize,importText};
 })();
 if(typeof module!=='undefined')module.exports=Campaign;
