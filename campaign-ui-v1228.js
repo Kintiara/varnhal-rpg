@@ -132,7 +132,11 @@ const CampaignUI=(()=>{
    }
   }else if(tab==='rest'){
    body=panel('Grup dinlenmesi','<p>Kısa dinlenme 1 saat, uzun dinlenme 8 saat sürer. Uzun dinlenmeye yeniden başlamadan önce 16 saat geçmelidir. ZE dinlenme koşullarını onaylar.</p>'+select('vgRestScope','Kim dinlenecek?',[['all','Tüm grup'],['active','Aktif karakter']],'all')+'<label class="checkline"><input type="checkbox" id="vgRestApprove"> ZE dinlenmeyi onayladı</label><div class="actions">'+btn('vgShortRest','Kısa dinlenme',ro||combat||!g.party.length,true)+btn('vgLongRest','Uzun dinlenme',ro||combat||!g.party.length)+'</div>','campaign-wide')+
-    panel('Can ve can zarları',g.party.map(m=>{const c=m.character,s=MixedCombat.state(c,hp(c)),hd=Multiclass.hitDice(c),eligible=c.campRest?.restAt===g.clock&&s.hp>0&&s.hp<hp(c),wait=Number.isSafeInteger(c.campRest?.lastLong)?Math.max(0,c.campRest.lastLong+960-g.clock):0;return '<div class="camp-entry"><h4>'+e(c.name)+'</h4><p>SP '+s.hp+'/'+hp(c)+(s.death.dead?' · Ölü':'')+' · '+(wait?'Uzun dinlenme için '+wait+' dk kaldı':'Uzun dinlenmeye hazır')+'</p><p>'+Object.entries(hd).map(([d,n])=>'Z'+d+' '+(n-s.hit[d])+'/'+n).join(' · ')+'</p>'+Object.entries(hd).filter(([d,n])=>n>0).map(([d,n])=>btn('vgHeal'+m.id+'-'+d,'Z'+d+' kullan',ro||combat||!eligible||s.hit[d]>=n)).join('')+'</div>'}).join('')||'<p>Henüz grupta karakter yok.</p>','campaign-wide');
+    panel('Can ve can zarları',g.party.map(m=>{const c=m.character,s=MixedCombat.state(c,hp(c)),hd=Multiclass.hitDice(c),wait=Number.isSafeInteger(c.campRest?.lastLong)?Math.max(0,c.campRest.lastLong+960-g.clock):0;return '<div class="camp-entry"><h4>'+e(c.name)+'</h4><p>SP '+s.hp+'/'+hp(c)+(s.death.dead?' · Ölü':'')+' · '+(wait?'Uzun dinlenme için '+wait+' dk kaldı':'Uzun dinlenmeye hazır')+'</p><p>'+Object.entries(hd).map(([d,n])=>'Z'+d+' '+(n-s.hit[d])+'/'+n).join(' · ')+'</p>'+Object.entries(hd).filter(([d,n])=>n>0).map(([d,n])=>{
+     const key='vgHeal'+m.id+'-'+d,enabled=!ro&&!combat&&K.canUseHitDice(g,m.id,Number(d),1,hp);
+     const chooser=enabled?select(key+'Count','Z'+d+' adedi',options(Array.from({length:n-s.hit[d]},(_,i)=>i+1)),1):'';
+     return '<div class="actions">'+chooser+btn(key,'Z'+d+' kullan',!enabled)+'</div>'
+    }).join('')+'</div>'}).join('')||'<p>Henüz grupta karakter yok.</p>','campaign-wide');
   }else if(tab==='quests'){
    body=panel('Görev defteri',g.quests.map(q=>'<article class="camp-entry"><div class="camp-entry-head"><h4>'+e(q.title)+'</h4><select aria-label="'+e(q.title)+' durumu" data-vg-quest="'+e(q.id)+'" '+(ro?'disabled':'')+'>'+selectOptions(options(K.statuses),q.status)+'</select></div><p class="campaign-story">'+e(q.text)+'</p></article>').join('')||'<p>Henüz görev yok.</p>','campaign-wide')+panel('Yeni görev',input('vgQuestTitle','Görev adı')+area('vgQuestText','Amaç ve ipuçları')+btn('vgQuestAdd','Görevi kaydet',ro,true));
   }else if(tab==='npcs'){
@@ -214,7 +218,20 @@ const CampaignUI=(()=>{
   }
   if(tab==='rest'){
    for(const [key,long] of [['vgShortRest',false],['vgLongRest',true]])bind(key,()=>{const ids=value('vgRestScope')==='active'?[g.active]:g.party.map(m=>m.id),r=K.rest(g,ids,long,hp,document.getElementById('vgRestApprove').checked);if(r.ok){save();open(id,tab)}else error(r.error)});
-   for(const m of g.party)for(const d of Object.keys(Multiclass.hitDice(m.character)))bind('vgHeal'+m.id+'-'+d,async()=>{if(rolling||ro||combat||m.character.campRest?.restAt!==g.clock)return;rolling=true;try{const rolls=await GameDice.batch(Number(d),1,'Can zarı · '+m.character.name);if(!rolls)return;const r=K.hitDie(g,m.id,Number(d),rolls[0],hp);if(r){save();open(id,tab)}else error('Can zarı kullanılamadı.')}finally{rolling=false}});
+   for(const m of g.party)for(const d of Object.keys(Multiclass.hitDice(m.character))){
+    const key='vgHeal'+m.id+'-'+d,die=Number(d);
+    bind(key,async()=>{
+     const count=Number(value(key+'Count')||1),stamp=m.character.campRest?.lastRestStamp;
+     if(rolling||ro||combat||!K.canUseHitDice(g,m.id,die,count,hp))return;
+     rolling=true;
+     try{
+      const rolls=await GameDice.batch(die,count,'Can zarı · '+m.character.name);
+      if(!rolls||stamp!==m.character.campRest?.lastRestStamp)return;
+      if(K.hitDice(g,m.id,die,count,rolls,hp)){save();open(id,tab)}
+      else error('Can zarları kullanılamadı.')
+     }finally{rolling=false}
+    })
+   }
   }
   bind('vgMemberAdd',()=>done(()=>K.addMember(g,db.characters.find(c=>c.id===value('vgMember')))));
   app.querySelectorAll('[data-vg-active]').forEach(b=>b.onclick=()=>done(()=>K.selectMember(g,b.dataset.vgActive)));

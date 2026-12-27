@@ -134,11 +134,24 @@ const Campaign=(()=>{
   for(const m of g.party){if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before,ids.includes(m.id)?long?'long':'short':null)}
   log(g,'dinlenme',(long?'Uzun (8 saat)':'Kısa (1 saat)')+' · '+plans.map(p=>p.c.name).join(', '));return {ok:true}
  }
- function hitDie(g,id,die,raw,maxHP){
-  const m=getMember(g,id);if(g.archived||g.encounter||!m||m.character.campRest?.restAt!==g.clock||m.character.campRest?.lastRestStamp!==g.clock*60+(g.seconds||0))return null;
-  const c=m.character,max=maxHP(c),s=MixedCombat.state(c,max);s.restOpen=true;const n=MixedCombat.dieHeal(c,s,max,die,raw);if(n===null)return null;
-  c.mixedCombat={...c.mixedCombat,hp:s.hp,hit:s.hit,death:s.death};log(g,'dinlenme','Z'+die+' ['+raw+'] · +'+n+' SP',c.name);return {gain:n}
+ function canUseHitDice(g,id,die,count,maxHP){
+  const m=getMember(g,id),stamp=g.clock*60+(g.seconds||0);
+  if(g.archived||g.encounter||!m||m.character.campRest?.restAt!==g.clock||m.character.campRest?.lastRestStamp!==stamp)return false;
+  const c=m.character,max=maxHP(c),s=MixedCombat.state(c,max);
+  s.restOpen=true;
+  return MixedCombat.canRollHitDice(c,s,max,die,count)
  }
+ function hitDice(g,id,die,count,rolls,maxHP){
+  if(!canUseHitDice(g,id,die,count,maxHP))return null;
+  const c=getMember(g,id).character,max=maxHP(c),s=MixedCombat.state(c,max);
+  s.restOpen=true;
+  const gain=MixedCombat.healHitDice(c,s,max,die,count,rolls);
+  if(gain===null)return null;
+  c.mixedCombat={...c.mixedCombat,hp:s.hp,hit:s.hit,death:s.death};
+  log(g,'dinlenme',count+'Z'+die+' ['+rolls.join(', ')+'] · +'+gain+' SP',c.name);
+  return {gain}
+ }
+ function hitDie(g,id,die,raw,maxHP){return hitDice(g,id,die,1,[raw],maxHP)}
  // One battle per campaign; its full state is stored on an isolated combat copy.
  // A party of up to five uses one full hero and up to four independent ally sheets.
  function startEncounter(g,title,leader){
@@ -207,6 +220,6 @@ const Campaign=(()=>{
   if(data?.format!=='varnhal-campaign'||data.version!==VERSION||!validate(data.campaign))return {error:'Geçerli Varnhal kampanya yedeği değil.'};
   const g=copy(data.campaign);g.id=id();g.name=str(g.name,100);g.setting=str(g.setting,100);g.created=date(g.created);g.updated=now();log(g,'yedek','Kampanya ayrı kopya olarak içe aktarıldı.');return {campaign:g}
  }
- return {expireTorches,torchStatus,torch,log,VERSION,MAX_PARTY,MAX_BYTES,statuses,npcStates,isCustom,create,validate,getMember,getScene,getSession,addMember,removeMember,selectMember,addScene,editScene,visit,addQuest,quest,addNPC,editNPC,startSession,endSession,time,clockText,rest,hitDie,recordRoll,note,rename,archive,startEncounter,endEncounter,serialize,importText};
+ return {expireTorches,torchStatus,torch,log,VERSION,MAX_PARTY,MAX_BYTES,statuses,npcStates,isCustom,create,validate,getMember,getScene,getSession,addMember,removeMember,selectMember,addScene,editScene,visit,addQuest,quest,addNPC,editNPC,startSession,endSession,time,clockText,rest,hitDie,hitDice,canUseHitDice,recordRoll,note,rename,archive,startEncounter,endEncounter,serialize,importText};
 })();
 if(typeof module!=='undefined')module.exports=Campaign;

@@ -20,8 +20,31 @@ function installMulticlassUI(){
   app.innerHTML='<div class="eyebrow">Dev.12.23 · Varnhal uzmanlıkları</div><h2>58 alt sınıf</h2><p>12 SRD yolu · 46 özgün tasarım. 245 seviye aşaması · '+LevelFeatures.data.filter(f=>!['linked','configured','manual'].includes(f.rule[0])).length+' motor bağlantısı · '+LevelFeatures.data.filter(f=>f.rule[0]==='configured').length+' kurulum · '+LevelFeatures.data.filter(f=>f.rule[0]==='linked').length+' kısmi.</p><div class="actions"><button id="mcHome">Ana menü</button></div><section class="panel"><label>Sınıf<select id="mcFilter">'+selectOptions([['all','Tümü'],...Object.keys(M.rules).map(k=>[k,label(k)])],filter)+'</select></label><label>Ara<input id="mcQuery" value="'+esc(q)+'"></label><button id="mcSearch">Ara</button><p>'+found.length+' sonuç</p><div class="sub-card-grid">'+found.map(x=>'<article class="sub-catalog-card"><b>'+esc(x.name)+'</b><small>'+esc(label(x.cl))+' · '+esc(x.source)+'</small><p>'+esc(x.concept)+'</p><small>Seviyeler: '+x.levels.join(', ')+' · '+(x.locked?'ZE onayı · Paladin 3+':stageSummary(x.id))+'</small><details><summary>Seviye yetenekleri ('+x.levels.length+')</summary>'+LevelFeatures.data.filter(f=>f.sub===x.id).map(f=>'<div class="sub-feature"><b>'+f.level+' · '+esc(f.name)+'</b><p>'+esc(f.note)+'</p><small>'+({linked:'Mevcut mekanik / kısmi',new:'Yeni otomasyon',tactics:'Savaş motoruna bağlı',configured:'Yol / kurulum tamamlandı',manual:'ZE / otomasyon bekliyor'}[LevelFeatures.status(f)])+'</small></div>').join('')+'</details></article>').join('')+'</div></section>';
   on('mcHome',home);document.getElementById('mcFilter').onchange=e=>{filter=e.target.value;render()};on('mcSearch',()=>{q=document.getElementById('mcQuery').value;render()});
  }render()}
- function dashboard(c,example=false){const v=levels(c),magic=M.casting(normal(c));
-  app.innerHTML='<div class="eyebrow">Dev.12.23 · Çoklu sınıf karakter kâğıdı</div><h2>'+esc(c.name)+'</h2><p>'+esc(path(c))+'</p><div class="actions"><button id="mcDashBack">'+(example?'Ana menü':'Karakterlerim')+'</button><button id="mcDashLevel">Karakter gelişimi</button><button id="mcDashCombat" class="primary">Savaş ve büyü atölyesi</button></div><section class="panel"><div class="stats"><div class="stat"><small>Toplam seviye</small><strong>'+P.level(c)+'</strong></div><div class="stat"><small>Azami SP</small><strong>'+hp(c)+'</strong></div><div class="stat"><small>Yeterlilik</small><strong>+'+P.prof(c)+'</strong></div><div class="stat"><small>Temel saldırı adedi</small><strong>'+M.attacks(normal(c))+'</strong></div></div><p>Can zarları: '+Object.entries(M.hitDice(normal(c))).map(([d,n])=>n+'Z'+d).join(' + ')+'</p><div class="stats">'+c.scores.map((s,i)=>'<div class="stat"><small>'+abilities[i]+'</small><strong>'+s+'</strong>'+signed(mod(s))+'</div>').join('')+'</div><h3>Kurtulma atışları</h3><p>'+abilities.map((a,i)=>a+' '+signed(mod(c.scores[i])+(classes[c.class].saves.includes(i)?P.prof(c):0))).join(' · ')+'</p></section><section class="panel"><h3>Sınıf yolları ve kaynak kapasiteleri</h3>'+Object.entries(v).map(([k,r])=>{const cv={...c,class:k,level:r.level,progression:{subclass:r.subclass}};return '<div class="sub-feature"><b>'+esc(label(k)+' '+r.level+' · '+title(r.subclass))+'</b><p>'+ClassActions.resources(cv).map(x=>esc(x.name)+' '+x.max).join(' · ')+'</p><small>Öğrenilebilir en yüksek büyü derecesi: '+(magic.knownMax[k]||0)+'</small></div>'}).join('')+'</section><section class="panel"><h3>Ortak büyü hakkı kapasitesi</h3><p>'+magic.regular.map((n,i)=>n?(i+1)+'. derece: '+n:'').filter(Boolean).join(' · ')+'</p><p>Antlaşma: '+magic.pact.count+' hak · '+magic.pact.level+'. derece</p><p class="muted">Bunlar kapasitelerdir. Kalan hakları ve fiziksel zarlarla savaş denemelerini savaş atölyesinde görebilirsin. Ek sınıf ekipman ve beceri eğitimleri, tam alt sınıf tetikleyicileri ve gelişmiş reaksiyon büyüleri bekliyor.</p></section>';
+ function dashboard(c,example=false){
+  const hero=normal(c),v=levels(c),magic=M.casting(hero),max=hp(c);
+  const state=MixedCombat.state(hero,max),resources=MixedCombat.resources(hero);
+  const stat=(name,value)=>'<div class="stat"><small>'+esc(name)+'</small><strong>'+value+'</strong></div>';
+  const dice=Object.entries(M.hitDice(hero)).map(([d,n])=>'Z'+d+' · '+(n-state.hit[d])+'/'+n);
+  const saves=abilities.map((a,i)=>{
+   const proficient=classes[c.class].saves.includes(i)||M.extraSaveProficiency(hero,i);
+   return a+' '+signed(mod(c.scores[i])+(proficient?P.prof(c):0))
+  });
+  const pools=magic.regular.map((n,i)=>n?(i+1)+'. derece · '+(n-state.regular[i])+'/'+n:'').filter(Boolean);
+  if(magic.pact.count)pools.push('Antlaşma ('+magic.pact.level+'. derece) · '+(magic.pact.count-state.pact)+'/'+magic.pact.count);
+  const paths=Object.entries(v).map(([k,r])=>{
+   const list=resources.filter(x=>x.class===k).map(x=>esc(x.name)+' '+MixedCombat.left(hero,state,x.key)+'/'+x.max);
+   const degree=magic.knownMax[k];
+   return '<div class="sub-feature"><b>'+esc(label(k)+' '+r.level+' · '+title(r.subclass))+'</b>'+
+    (list.length?'<p>'+list.join(' · ')+'</p>':'')+
+    (degree?'<small>Öğrenilebilir en yüksek büyü derecesi '+degree+'</small>':'')+'</div>'
+  });
+  app.innerHTML='<div class="eyebrow">Dev.12.85 · Çoklu sınıf karakter kâğıdı</div><h2>'+esc(c.name)+'</h2><p>'+esc(path(c))+'</p>'+
+   '<div class="actions"><button id="mcDashBack">'+(example?'Ana menü':'Karakterlerim')+'</button><button id="mcDashLevel">Karakter gelişimi</button><button id="mcDashCombat" class="primary">Savaş ve büyü atölyesi</button></div>'+
+   '<section class="panel"><div class="stats">'+stat('Toplam seviye',hero.level)+stat('Can (SP)',state.hp+'/'+max)+stat('Geçici SP',state.temp)+stat('Yeterlilik','+'+P.prof(c))+stat('Temel saldırı adedi',M.attacks(hero))+'</div>'+
+   '<h3>Can zarları</h3><p>'+dice.join(' · ')+'</p><div class="stats">'+c.scores.map((s,i)=>stat(abilities[i],s+' '+signed(mod(s)))).join('')+'</div>'+
+   '<h3>Kurtulma atışları</h3><p>'+saves.join(' · ')+'</p></section>'+
+   '<section class="panel"><h3>Sınıf yolları ve kaynaklar</h3><p class="muted">Haklar kalan / toplam olarak gösterilir.</p>'+paths.join('')+'</section>'+
+   (pools.length?'<section class="panel"><h3>Büyü yuvaları</h3><p>'+pools.join(' · ')+'</p></section>':'');
   on('mcDashBack',()=>example?home():library());on('mcDashLevel',()=>open(c,example));on('mcDashCombat',()=>openMixedCombat(c,example,open));
  }
  function open(c,example=false,after=null){if(!c)return;let k=c.class,strict=c.progression?.strictMulticlass===true,approved=false,hpMode='fixed',sub='',asi=[-1,-1],msg='',busy=false,primal='';
@@ -69,6 +92,5 @@ function installMulticlassUI(){
  // The old library summary calls single-class helpers; use an explicit mixed summary instead.
  const oldSheet=sheet;sheet=c=>advanced(c)?'<h3>'+esc(c.name)+'</h3>'+progressionUI.summary(c)+'<p>Azami SP '+hp(c)+' · Çoklu sınıf kâğıdını açarak sınıf dağılımını incele.</p>':oldSheet(c);
  // The existing narrative campaign continues to use the shared ability scores and total proficiency.
- // Secondary training and skill grants are not yet applied; the mixed dashboard states that limitation.
  return {open,dashboard,catalogue};
 }
