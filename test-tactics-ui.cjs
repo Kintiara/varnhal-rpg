@@ -239,7 +239,20 @@ const test=async(api)=>{
  const orig=ca.actionState.hp;change('mbDamage',5);await click('mbHurt');const hpAfter=g.encounter.character.mixedCombat.hp;check('campaign combat damage not archive template',ca.actionState.hp===orig);
  await click('mbBack');check('campaign battle resumes dashboard',markup.includes('Kule Muhafızı')&&markup.includes('Savaş masasına dön'));await click('vgLaunch');check('campaign battle state persists',g.encounter.character.mixedCombat.hp===hpAfter);await click('mbBack');
  get('vgBattleResult').value='Tamamlandı';get('vgBattleSummary').value='Kule güvenli';await click('vgBattleEnd');check('campaign combat commits and closes',!g.encounter&&g.party[0].character.mixedCombat.hp===hpAfter&&g.encounters.length===1&&ca.actionState.hp===orig);check('linked spent and spell slots committed to campaign',g.party[1].character.mixedCombat.spent['Fighter:surge']===1&&g.party[1].character.mixedCombat.regular[0]===1&&!cb.mixedCombat);
- tab('rest');get('vgRestScope').value='all';get('vgRestApprove').checked=true;await click('vgShortRest');check('campaign rest increments time together',g.clock===70&&g.party.every(m=>m.character.campRest.restAt===70));check('linked Fighter short rest restores surge but not spell slot',g.party[1].character.mixedCombat.spent['Fighter:surge']===0&&g.party[1].character.mixedCombat.regular[0]===1);const dieButton='vgHeal'+g.party[0].id+'-6';await click(dieButton);check('campaign hit die heals',g.party[0].character.mixedCombat.hp>hpAfter&&g.party[0].character.mixedCombat.hit[6]===1);get('vgRestScope').value='all';get('vgRestApprove').checked=true;await click('vgLongRest');check('campaign long rest restores slots and dice',g.clock===550&&g.party[0].character.mixedCombat.hit[6]===0&&g.party[0].character.campRest.lastLong===550);get('vgRestScope').value='all';get('vgRestApprove').checked=true;await click('vgLongRest');check('campaign long rest lock',g.clock===550&&get('vgError').textContent.includes('16 saat'));
+ tab('rest');get('vgRestScope').value='all';get('vgRestApprove').checked=true;await click('vgShortRest');check('campaign rest increments time together',g.clock===70&&g.party.every(m=>m.character.campRest.restAt===70));check('linked Fighter short rest restores surge but not spell slot',g.party[1].character.mixedCombat.spent['Fighter:surge']===0&&g.party[1].character.mixedCombat.regular[0]===1);const dieButton='vgHeal'+g.party[0].id+'-6';
+ const normalRoll=api.dice.batch;
+ get(dieButton+'Count').value='2';
+ api.dice.batch=async()=>null;
+ await click(dieButton);
+ check('campaign cancellation preserves dice',g.party[0].character.mixedCombat.hp===hpAfter&&!g.party[0].character.mixedCombat.hit[6]);
+ api.dice.batch=async()=>[3];
+ await click(dieButton);
+ check('campaign incomplete batch preserves dice',g.party[0].character.mixedCombat.hp===hpAfter&&!g.party[0].character.mixedCombat.hit[6]);
+ api.dice.batch=normalRoll;
+ const startRolls=api.rolls.length;
+ await click(dieButton);
+ check('campaign two dice in one roll',api.rolls.length===startRolls+1&&api.rolls.at(-1).n===2);
+ check('campaign hit dice heal',g.party[0].character.mixedCombat.hp>hpAfter&&g.party[0].character.mixedCombat.hit[6]===2);get('vgRestScope').value='all';get('vgRestApprove').checked=true;await click('vgLongRest');check('campaign long rest restores slots and dice',g.clock===550&&g.party[0].character.mixedCombat.hit[6]===0&&g.party[0].character.campRest.lastLong===550);get('vgRestScope').value='all';get('vgRestApprove').checked=true;await click('vgLongRest');check('campaign long rest lock',g.clock===550&&get('vgError').textContent.includes('16 saat'));
 
  tab('prepare');check('long rest opens wizard preparation UI',markup.includes('HAZIRLIK PENCERESİ')&&!get('vgPrepareWizard').disabled);
  const picks=cl=>app.querySelectorAll('[data-vg-prep]').filter(e=>e.dataset.vgPrep===cl);

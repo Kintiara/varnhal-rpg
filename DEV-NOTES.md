@@ -493,3 +493,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Çoklu sınıf savaş atölyesinde her zar türü için adet seçilebilir. Aynı türde seçilen zarlar tek atışta çözülür ve Dayanıklılık değiştiricisi her zara ayrı uygulanır.
 - İyileşme engeli, iptal, eksik veya geçersiz sonuç durumunda zar hakkı harcanmaz. Can kazanımı üst sınırda durur.
 - test-tactics-ui.cjs içinde Savaşçı 4 / Büyücü 3 karakteriyle yedi kontrol eklendi. Z10 ve Z6 havuzları, iptal, geçersiz sonuçlar, iyileşme engeli ve uzun dinlenme sınanır.
+
+## Dev.12.85 · Karakter kâğıdında kalan haklar ve kampanya can zarları
+
+- Çoklu sınıf kâğıdı savaş atölyesinin kaydından güncel canı, geçici canı, türe göre kalan can zarlarını, sınıf haklarını, ortak ve antlaşma yuvalarını gösterir. Kurtulma bonusları Keşiş ve Düzenbaz yeterliliklerini içerir.
+- Kampanyada kısa dinlenme sırasında aynı türden birden fazla can zarı seçilebilir. Atıştan önce ve sonra dinlenme zamanı ve kalan haklar doğrulanır. Eksik veya iptal edilen atışlar kayda uygulanmaz.
+- test-dashboard-v1285.cjs kâğıdın kayıtları değiştirmediğini, dinlenme sonrası kaynakları ve ek yeterlilikleri sınar. test-tactics-ui.cjs kampanya için üç yeni kontrol içerir.
