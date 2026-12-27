@@ -511,3 +511,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Uzun dinlenmeler arasındaki 16 saatlik bekleme ve keşif büyülerinin sona erme anı saniye hassasiyetinde hesaplanır. Dinlenme ve keşif panelleri kalan saniyeleri gösterir.
 - Yeni günlük satırları saniyeyi saklar. Saniye bilgisi bulunmayan eski kayıtlar dakika başlangıcına göre okunur.
 - test-clock-v1287.cjs savaş turuyla dakika değişimini, eski kayıtları, dışa ve içe aktarmayı ve 3.600 başlangıç/bitiş saniyesi çiftini denetler.
+
+## Dev.12.88 · Kampanya etkilerinin raund süreleri
+
+- Keşiften gelen Büyü Zırhı ve Uzun Adım etkileri, aynı raundaki ek oyuncu sıralarında erken sona ermez. Kahraman ve bağlı müttefikler için kalan süre kampanyadaki bitiş anından hesaplanır.
+- Açık bir kampanya karşılaşmasında eğitim ekranının raund sıfırlama düğmesi gösterilmez. Yeni karşılaşma kampanya masasından başlatılır.
+- test-campaign-duration-v1288.cjs aynı raundaki iki sırayı, bağlı müttefiki, elle ilerletilen raundu ve normal süreli etkileri sınar.
