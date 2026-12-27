@@ -32,7 +32,25 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
  function slots(c,s,degree){const m=M.casting(c);return [...m.regular.flatMap((n,i)=>i+1>=degree&&n>s.regular[i]?[{kind:'regular',degree:i+1,left:n-s.regular[i]}]:[]),...(m.pact.level>=degree&&m.pact.count>s.pact?[{kind:'pact',degree:m.pact.level,left:m.pact.count-s.pact}]:[])]}
  function spendSlot(c,s,kind,degree,base){if(!Number.isInteger(base)||base<1||!slots(c,s,base).some(x=>x.kind===kind&&x.degree===degree))return false;if(kind==='pact')s.pact++;else s.regular[degree-1]++;return true}
  function heal(s,max,n){if(s.relentlessPending||s.death?.dead||s.effects?.some(e=>e.label==='İyileşme engeli')||!Number.isInteger(n)||n<0)return 0;const gain=Math.min(n,max-s.hp);s.hp+=gain;if(s.hp>0&&s.death)s.death={success:0,fail:0,stable:false,dead:false};return gain}
- function dieHeal(c,s,max,die,raw){const n=M.hitDice(c)[die]||0;if(!s.restOpen||n<1||![6,8,10,12].includes(die)||!Number.isInteger(raw)||raw<1||raw>die||s.hp<=0||s.hp>=max||s.hit[die]>=n)return null;s.hit[die]++;return heal(s,max,Math.max(1,raw+Math.floor((c.scores[2]-10)/2)))}
+ function canRollHitDice(c,s,max,die,count){
+  if(!s.restOpen||s.relentlessPending||s.death?.dead||s.effects?.some(e=>e.label==='İyileşme engeli'))return false;
+  const spent=s.hit?.[die],limit=M.hitDice(c)[die]||0;
+  return s.hp>0&&s.hp<max&&[6,8,10,12].includes(die)&&Number.isInteger(spent)&&spent>=0&&Number.isInteger(count)&&count>0&&spent+count<=limit
+ }
+ function healHitDice(c,s,max,die,count,values){
+  if(!canRollHitDice(c,s,max,die,count)||!Array.isArray(values)||values.length!==count)return null;
+  const mod=Math.floor((c.scores[2]-10)/2);
+  if(!Number.isInteger(mod))return null;
+  let total=0;
+  for(const v of values){
+   if(!Number.isInteger(v)||v<1||v>die)return null;
+   total+=Math.max(1,v+mod)
+  }
+  s.hit[die]+=count;
+  return heal(s,max,total)
+ }
+ function dieHeal(c,s,max,die,raw){return healHitDice(c,s,max,die,1,[raw])}
+
  // A successful initiative batch is the only caller that commits this voluntary benefit.
  const canRecoverRage=(ledger,level)=>level>=15&&ledger?.rageRecoveryUsed!==true&&Number.isInteger(ledger?.spent?.['Barbarian:rage'])&&ledger.spent['Barbarian:rage']>0;
  function recoverRage(ledger,level){if(!canRecoverRage(ledger,level))return 0;const n=ledger.spent['Barbarian:rage'];ledger.spent['Barbarian:rage']=0;ledger.rageRecoveryUsed=true;return n}
@@ -232,7 +250,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   if(failed){s.target.hp=Math.max(0,s.target.hp-damage);s.target.effects=S.add(s.target.effects,{label:f.effect,spell:f.id,note:f.note,conc:false,repeat:false,repeatSave:null,dc:f.dc,source:'self',turns:1})}
   return {failed,damage,roll:check[0],dc:f.dc,name:f.name};
  }
- return {planDeath,superiorActive,superiorResist,superiorStart,syncSuperior,saveRetryBatch,canDeflect,planDeflect,commitDeflect,monkWeapon,martial,unarmed,flurrySize,canMonkStrike,commitMonkStrike,focusDC,canStun,planStun,commitStun,planOpen,commitOpen,perfectFocus,canPatient,patient,monkRestoreOptions,monkRestore,canWholeness,wholeness,martialDie,canMetabolism,planMetabolism,commitMetabolism,canRecoverRage,recoverRage,strengthFloor,stageRelentless,resolveRelentless,relentlessDC,deathSave,selectTarget,useReaction,views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
+ return {planDeath,superiorActive,superiorResist,superiorStart,syncSuperior,saveRetryBatch,canDeflect,planDeflect,commitDeflect,monkWeapon,martial,unarmed,flurrySize,canMonkStrike,commitMonkStrike,focusDC,canStun,planStun,commitStun,planOpen,commitOpen,perfectFocus,canPatient,patient,monkRestoreOptions,monkRestore,canWholeness,wholeness,martialDie,canMetabolism,planMetabolism,commitMetabolism,canRecoverRage,recoverRage,strengthFloor,stageRelentless,resolveRelentless,relentlessDC,deathSave,selectTarget,useReaction,views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,canRollHitDice,healHitDice,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
 };
 const MixedCombat=typeof Multiclass!=='undefined'?buildMixedCombat(Multiclass,ClassActions,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildMixedCombat;
