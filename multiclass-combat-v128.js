@@ -214,7 +214,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
  function wind(c,s,max,raw){if(s.hp===0||s.hp>=max||!s.bonus||!Number.isInteger(raw)||raw<1||raw>10||!spend(c,s,'Fighter:wind'))return null;s.bonus=false;return heal(s,max,raw+M.classLevel(c,'Fighter'))}
  function hands(c,s,max,n){if(s.hp===0||!s.bonus||!Number.isInteger(n)||n<1||n>max-s.hp||!spend(c,s,'Paladin:hands',n))return null;s.bonus=false;return heal(s,max,n)}
  function next(s){if(s.relentlessPending)return false;s.deathRolled=false;s.round=Math.min(9999,s.round+1);s.action=true;s.bonus=true;s.reaction=true;s.extra=0;s.attackLeft=0;s.flurryLeft=0;s.stunTurn='';s.surged=false;s.restOpen=false;s.styleOpen=false;s.ward=Math.max(0,s.ward-1);s.warMark=Math.max(0,s.warMark-1)}
- function expire(list){return list.flatMap(e=>e.turns===1?[]:[e.turns>1?{...e,turns:e.turns-1}:e])}
+ function expire(list,campaignClock=false){return list.flatMap(e=>campaignClock&&CampaignEffects.timed(e)?[e]:e.turns===1?[]:[e.turns>1?{...e,turns:e.turns-1}:e])}
  const features=[
  {id:'dawn-flare',sub:'v-dawn',cl:'Cleric',level:2,name:'Şafak Parıltısı',resource:'Cleric:channel',save:4,die:6,type:'Işınım',effect:'Aydınlatılmış',note:'Bir sonraki hedef turuna kadar saldırılara avantaj.'},
  {id:'thunder-echo',sub:'v-thunder',cl:'Cleric',level:2,name:'Çan Yankısı',resource:'Cleric:channel',save:2,die:8,type:'Gök gürültüsü',effect:'İtildi',note:'Başarısız kurtulma: 10 ft itme; haritada engellere kadar otomatik.'},

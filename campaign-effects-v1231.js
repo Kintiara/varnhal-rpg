@@ -21,6 +21,18 @@ const CampaignEffects=(()=>{
   c.campEffects=out;return out
  }
  function rounds(b){if(!b?.configured)return 0;const s=b.character.mixedCombat||{},r=s.mastery?.initiativeEnabled?s.mastery.initiativeRound:s.round;return Math.min(9999,Math.max(1,Number.isInteger(r)?r:1))}
- function tick(s,t,start){if(!Number.isSafeInteger(start))return;const round=s.mastery?.initiativeEnabled?s.mastery.initiativeRound:s.round,at=start+Math.max(0,(round||1)-1)*6;for(const a of [s,...Object.entries(t.tokens).filter(([key])=>/^ally[1-4]$/.test(key)).map(x=>x[1])])a.effects=(a.effects||[]).filter(e=>!Object.hasOwn(specs,e.spell)||!Number.isSafeInteger(e.campEnd)||e.campEnd>at)}
- return {specs,stamp,rows,expire,mageBase,validTarget,apply,effects,capture,rounds,tick}
+ function timed(e){return Object.hasOwn(specs,e.spell)&&Number.isSafeInteger(e.campEnd)}
+ function tick(s,t,start){
+  if(!Number.isSafeInteger(start))return;
+  const round=s.mastery?.initiativeEnabled?s.mastery.initiativeRound:s.round;
+  const at=start+Math.max(0,(round||1)-1)*6;
+  for(const actor of [s,...Object.entries(t.tokens).filter(([key])=>/^ally[1-4]$/.test(key)).map(x=>x[1])]){
+   actor.effects=(actor.effects||[]).flatMap(e=>{
+    if(!timed(e))return [e];
+    if(e.campEnd<=at)return [];
+    return [{...e,turns:Math.ceil((e.campEnd-at)/6)}]
+   })
+  }
+ }
+ return {specs,stamp,rows,expire,mageBase,validTarget,apply,effects,capture,rounds,timed,tick}
 })();

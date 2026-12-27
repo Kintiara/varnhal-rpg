@@ -84,6 +84,7 @@ async function resolve(s,ctx,roll){
 async function endTurn(list,ctx,roll){
  const next=[],logs=[];let stagger=staggered({effects:list}),staggerUsed=false;
  for(const e of list){
+  if(ctx.campaignClock&&CampaignEffects.timed(e)){next.push(e);continue}
   if(e.turns===1){logs.push(e.label+' sona erdi');continue}
   if(e.repeat&&Number.isInteger(e.repeatSave)){
    const i=e.repeatSave,automatic=ctx.autoStrDexFail&&[0,1].includes(i),dis=stagger||!!ctx.dexSaveDis&&i===1,adv=!!ctx.saveAdv||!!ctx.saveAdvFor?.(i),count=adv!==dis?2:1;let raw=0,a=[];if(stagger){stagger=false;staggerUsed=true;logs.push('Sarsılmış kurtulma · dezavantaj') }
