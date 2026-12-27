@@ -487,3 +487,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Normal saldırı, fırsat saldırısı, misilleme, ikinci hafif silah, silahsız bonus vuruş ve seri vuruş sırasında Kahramanlık İlhamı yalnızca saldırı tamamlandığında harcanır. İptal edilen saldırı bekleyen tepki ve hareket fırsatlarını kapatmaz.
 - Mühür zarı iptal edilirse normal saldırı ve tepki saldırısı Kutsama zarı istemeden sonlanır.
 - test-tactics-ui.cjs gerçek saldırı hesabını kontrollü zarlarla çalıştırır. 29 yeni kontrolde iptal ve yeniden deneme sonrasında hedefin canı, eylemler, tepki, odak, ilham ve Mühür sınanır.
+
+## Dev.12.84 · Kısa dinlenmede toplu can zarı
+
+- Çoklu sınıf savaş atölyesinde her zar türü için adet seçilebilir. Aynı türde seçilen zarlar tek atışta çözülür ve Dayanıklılık değiştiricisi her zara ayrı uygulanır.
+- İyileşme engeli, iptal, eksik veya geçersiz sonuç durumunda zar hakkı harcanmaz. Can kazanımı üst sınırda durur.
+- test-tactics-ui.cjs içinde Savaşçı 4 / Büyücü 3 karakteriyle yedi kontrol eklendi. Z10 ve Z6 havuzları, iptal, geçersiz sonuçlar, iyileşme engeli ve uzun dinlenme sınanır.
