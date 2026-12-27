@@ -134,6 +134,18 @@ const Campaign=(()=>{
   for(const m of g.party){if(typeof FieldMagic!=='undefined')FieldMagic.expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before,ids.includes(m.id)?long?'long':'short':null)}
   log(g,'dinlenme',(long?'Uzun (8 saat)':'Kısa (1 saat)')+' · '+plans.map(p=>p.c.name).join(', '));return {ok:true}
  }
+ function restRecovery(g,id,cl,maxHP,key){
+  const c=getMember(g,id)?.character;
+  if(!c||g.archived||g.encounter||c.campRest?.restAt!==g.clock||c.campRest?.lastRestStamp!==g.clock*60+(g.seconds||0))return null;
+  const s=MixedCombat.state(c,maxHP(c));
+  s.restOpen=true;s.tactics={...c.mixedCombat?.tactics};
+  if(key===undefined)return MixedCombat.recoveryOptions(c,s,cl);
+  const result=MixedCombat.recoverSlots(c,s,cl,key);
+  if(!result)return null;
+  Object.assign(c.mixedCombat,{regular:s.regular,spent:s.spent,tactics:s.tactics});
+  log(g,'dinlenme',result,c.name);
+  return result
+ }
  function canUseHitDice(g,id,die,count,maxHP){
   const m=getMember(g,id),stamp=g.clock*60+(g.seconds||0);
   if(g.archived||g.encounter||!m||m.character.campRest?.restAt!==g.clock||m.character.campRest?.lastRestStamp!==stamp)return false;
@@ -220,6 +232,6 @@ const Campaign=(()=>{
   if(data?.format!=='varnhal-campaign'||data.version!==VERSION||!validate(data.campaign))return {error:'Geçerli Varnhal kampanya yedeği değil.'};
   const g=copy(data.campaign);g.id=id();g.name=str(g.name,100);g.setting=str(g.setting,100);g.created=date(g.created);g.updated=now();log(g,'yedek','Kampanya ayrı kopya olarak içe aktarıldı.');return {campaign:g}
  }
- return {expireTorches,torchStatus,torch,log,VERSION,MAX_PARTY,MAX_BYTES,statuses,npcStates,isCustom,create,validate,getMember,getScene,getSession,addMember,removeMember,selectMember,addScene,editScene,visit,addQuest,quest,addNPC,editNPC,startSession,endSession,time,clockText,rest,hitDie,hitDice,canUseHitDice,recordRoll,note,rename,archive,startEncounter,endEncounter,serialize,importText};
+ return {expireTorches,torchStatus,torch,log,VERSION,MAX_PARTY,MAX_BYTES,statuses,npcStates,isCustom,create,validate,getMember,getScene,getSession,addMember,removeMember,selectMember,addScene,editScene,visit,addQuest,quest,addNPC,editNPC,startSession,endSession,time,clockText,rest,restRecovery,hitDie,hitDice,canUseHitDice,recordRoll,note,rename,archive,startEncounter,endEncounter,serialize,importText};
 })();
 if(typeof module!=='undefined')module.exports=Campaign;

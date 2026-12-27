@@ -29,7 +29,7 @@ const buildTactics=(M,B,S)=>{
  const landResistance=(c,t,type)=>isLand(c,10)&&!!type&&landTypes[t.landType]===type;
  const canFreeLand=(c,t,spell,domain)=>isLand(c,6)&&!t.landFreeUsed&&spell.level>0&&domain.includes(spell.id);
  const recoveryBudget=(c,t)=>Math.max(0,Math.ceil(M.classLevel(c,'Druid')/2)-t.landRecoverySpent);
- function recoverLand(c,s,t,degree){if(!isLand(c,6)||!s.restOpen||!t.landRecoveryOpen||!Number.isInteger(degree)||degree<1||degree>5||degree>recoveryBudget(c,t)||s.regular[degree-1]<1)return false;s.regular[degree-1]--;t.landRecoverySpent+=degree;t.landRecoveryUsed=true;return true}
+ function recoverLand(c,s,t,degree){if(!isLand(c,6)||!s.restOpen||!t.landRecoveryOpen||!Number.isInteger(degree)||degree<1||degree>5||degree>recoveryBudget(c,t)||!(s.regular[degree-1]>0))return false;if(!t.landRecoveryUsed&&!B.spend(c,s,"Druid:recovery"))return false;s.regular[degree-1]--;t.landRecoverySpent+=degree;t.landRecoveryUsed=true;return true}
  function selectStyle(c,s,t,style){if(!has(c,'Ranger','Hunter',7)||(!s.restOpen&&!s.styleOpen)||!['escape','multi'].includes(style))return false;t.hunterStyle=style;return true}
  function enemyDis(c,t,i,opportunity){return has(c,'Ranger','Hunter',7)&&(t.hunterStyle==='escape'?!!opportunity:t.hitBy[i])}
  function incomingHit(c,s,t,{damage,distance,attack,sourceIndex=s.targetIndex}){if(attack)t.hitBy[sourceIndex]=true;t.retaliate=has(c,'Barbarian','Berserker',10)&&damage>0&&distance<=5&&s.hp>0?sourceIndex:-1}

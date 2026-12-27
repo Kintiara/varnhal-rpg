@@ -32,6 +32,33 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
  function slots(c,s,degree){const m=M.casting(c);return [...m.regular.flatMap((n,i)=>i+1>=degree&&n>s.regular[i]?[{kind:'regular',degree:i+1,left:n-s.regular[i]}]:[]),...(m.pact.level>=degree&&m.pact.count>s.pact?[{kind:'pact',degree:m.pact.level,left:m.pact.count-s.pact}]:[])]}
  function spendSlot(c,s,kind,degree,base){if(!Number.isInteger(base)||base<1||!slots(c,s,base).some(x=>x.kind===kind&&x.degree===degree))return false;if(kind==='pact')s.pact++;else s.regular[degree-1]++;return true}
  function heal(s,max,n){if(s.relentlessPending||s.death?.dead||s.effects?.some(e=>e.label==='İyileşme engeli')||!Number.isInteger(n)||n<0)return 0;const gain=Math.min(n,max-s.hp);s.hp+=gain;if(s.hp>0&&s.death)s.death={success:0,fail:0,stable:false,dead:false};return gain}
+ function recoveryOptions(c,s,cl){
+  if(!s.restOpen||s.hp<=0||s.death?.dead||!['Wizard','Druid'].includes(cl)||!left(c,s,cl+':recovery'))return null;
+  if(cl==='Druid'&&s.tactics?.landRecoveryUsed)return null;
+  const budget=Math.ceil(M.classLevel(c,cl)/2),plans=[];
+  // Each plan is a sorted list of slot levels, with repetitions for distinct slots.
+  function add(prefix,min,remaining){
+   for(let d=min;d<=Math.min(5,remaining);d++){
+    if(!(s.regular[d-1]>prefix.filter(v=>v===d).length))continue;
+    const levels=[...prefix,d];
+    plans.push([levels.join(','),levels.map(x=>x+'. derece').join(' + ')]);
+    add(levels,d,remaining-d)
+   }
+  }
+  add([],1,budget);
+  return plans.length?{budget,plans,name:cl==='Wizard'?'Büyü geri kazanımı':'Doğal yenilenme'}:null
+ }
+ function recoverSlots(c,s,cl,key){
+  const choice=recoveryOptions(c,s,cl),row=choice?.plans.find(([id])=>id===key);
+  if(!row||!spend(c,s,cl+':recovery'))return null;
+  const levels=key.split(',').map(Number);
+  for(const d of levels)s.regular[d-1]--;
+  if(cl==='Druid'){
+   s.tactics??={};s.tactics.landRecoveryOpen=false;s.tactics.landRecoveryUsed=true;
+   s.tactics.landRecoverySpent=levels.reduce((a,b)=>a+b,0)
+  }
+  return choice.name+' · '+row[1]+' geri kazanıldı.'
+ }
  function canRollHitDice(c,s,max,die,count){
   if(!s.restOpen||s.relentlessPending||s.death?.dead||s.effects?.some(e=>e.label==='İyileşme engeli'))return false;
   const spent=s.hit?.[die],limit=M.hitDice(c)[die]||0;
@@ -250,7 +277,7 @@ const buildMixedCombat=function buildMixedCombat(M,A,S){
   if(failed){s.target.hp=Math.max(0,s.target.hp-damage);s.target.effects=S.add(s.target.effects,{label:f.effect,spell:f.id,note:f.note,conc:false,repeat:false,repeatSave:null,dc:f.dc,source:'self',turns:1})}
   return {failed,damage,roll:check[0],dc:f.dc,name:f.name};
  }
- return {planDeath,superiorActive,superiorResist,superiorStart,syncSuperior,saveRetryBatch,canDeflect,planDeflect,commitDeflect,monkWeapon,martial,unarmed,flurrySize,canMonkStrike,commitMonkStrike,focusDC,canStun,planStun,commitStun,planOpen,commitOpen,perfectFocus,canPatient,patient,monkRestoreOptions,monkRestore,canWholeness,wholeness,martialDie,canMetabolism,planMetabolism,commitMetabolism,canRecoverRage,recoverRage,strengthFloor,stageRelentless,resolveRelentless,relentlessDC,deathSave,selectTarget,useReaction,views,view,resources,state,left,spend,slots,spendSlot,heal,dieHeal,canRollHitDice,healHitDice,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
+ return {planDeath,superiorActive,superiorResist,superiorStart,syncSuperior,saveRetryBatch,canDeflect,planDeflect,commitDeflect,monkWeapon,martial,unarmed,flurrySize,canMonkStrike,commitMonkStrike,focusDC,canStun,planStun,commitStun,planOpen,commitOpen,perfectFocus,canPatient,patient,monkRestoreOptions,monkRestore,canWholeness,wholeness,martialDie,canMetabolism,planMetabolism,commitMetabolism,canRecoverRage,recoverRage,strengthFloor,stageRelentless,resolveRelentless,relentlessDC,deathSave,selectTarget,useReaction,views,view,resources,state,left,spend,slots,spendSlot,recoveryOptions,recoverSlots,heal,dieHeal,canRollHitDice,healHitDice,damage,drop,rest,useAction,strike,surge,wind,hands,next,expire,availableFeatures,canUse,invoke,resetTarget,markRoll,afterStrike,blessedHeal};
 };
 const MixedCombat=typeof Multiclass!=='undefined'?buildMixedCombat(Multiclass,ClassActions,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildMixedCombat;
