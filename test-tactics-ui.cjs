@@ -240,6 +240,11 @@ const test=async(api)=>{
  await click('mbBack');check('campaign battle resumes dashboard',markup.includes('Kule Muhafızı')&&markup.includes('Savaş masasına dön'));await click('vgLaunch');check('campaign battle state persists',g.encounter.character.mixedCombat.hp===hpAfter);await click('mbBack');
  get('vgBattleResult').value='Tamamlandı';get('vgBattleSummary').value='Kule güvenli';await click('vgBattleEnd');check('campaign combat commits and closes',!g.encounter&&g.party[0].character.mixedCombat.hp===hpAfter&&g.encounters.length===1&&ca.actionState.hp===orig);check('linked spent and spell slots committed to campaign',g.party[1].character.mixedCombat.spent['Fighter:surge']===1&&g.party[1].character.mixedCombat.regular[0]===1&&!cb.mixedCombat);
  tab('rest');get('vgRestScope').value='all';get('vgRestApprove').checked=true;await click('vgShortRest');check('campaign rest increments time together',g.clock===70&&g.party.every(m=>m.character.campRest.restAt===70));check('linked Fighter short rest restores surge but not spell slot',g.party[1].character.mixedCombat.spent['Fighter:surge']===0&&g.party[1].character.mixedCombat.regular[0]===1);const dieButton='vgHeal'+g.party[0].id+'-6';
+ const pool=g.party[0].character.mixedCombat;
+ pool.regular[0]=1;pool.regular[1]=1;tab('scene');tab('rest');
+ const key86='vgRecover'+g.party[0].id+'-Wizard';
+ get(key86).value='1,2';await click(key86+'Use');
+ check('campaign recovery records selected slots',pool.regular[0]===0&&pool.regular[1]===0&&pool.spent['Wizard:recovery']===1&&!document.getElementById(key86));
  const normalRoll=api.dice.batch;
  get(dieButton+'Count').value='2';
  api.dice.batch=async()=>null;
@@ -882,6 +887,17 @@ const test=async(api)=>{
  await click('mbLong');
  check('long rest resets both pools',!state.hit[6]&&!state.hit[10]&&hit(6).disabled);
  api.dice.batch=original;
+ }
+ // Spell slot recovery
+ {
+ const mage=mk('Wizard','Evoker',5);
+ mage.mixedCombat={hp:13,regular:[1,1,1]};
+ api.open(mage,true,()=>{});
+ await click('mbShort');
+ get('mbRecoverySlots').value='1,2';await click('mbRecoverSlots');
+ check('recover selected levels',mage.mixedCombat.regular.slice(0,3).join()==='0,0,1'&&mage.mixedCombat.spent['Wizard:recovery']===1);
+ await click('mbShort');
+ check('no second recovery before long rest',!document.getElementById('mbRecoverSlots'));
  }
  return n;
 };

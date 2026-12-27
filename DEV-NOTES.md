@@ -499,3 +499,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Çoklu sınıf kâğıdı savaş atölyesinin kaydından güncel canı, geçici canı, türe göre kalan can zarlarını, sınıf haklarını, ortak ve antlaşma yuvalarını gösterir. Kurtulma bonusları Keşiş ve Düzenbaz yeterliliklerini içerir.
 - Kampanyada kısa dinlenme sırasında aynı türden birden fazla can zarı seçilebilir. Atıştan önce ve sonra dinlenme zamanı ve kalan haklar doğrulanır. Eksik veya iptal edilen atışlar kayda uygulanmaz.
 - test-dashboard-v1285.cjs kâğıdın kayıtları değiştirmediğini, dinlenme sonrası kaynakları ve ek yeterlilikleri sınar. test-tactics-ui.cjs kampanya için üç yeni kontrol içerir.
+
+## Dev.12.86 · Kısa dinlenmede büyü yuvası geri kazanımı
+
+- Kampanyada Büyücü ve 6. seviyeden itibaren Toprak Çemberi Druidi, kısa dinlenmenin hemen ardından harcanan ortak yuvaları seçebilir. Her sınıf kendi seviyesine göre hesaplanan sınırı kullanır. Antlaşma yuvaları ve 6. derece ve üzeri yuvalar listelenmez.
+- Savaş atölyesine Büyü Geri Kazanımı eklendi. Doğal Yenilenme kullanıldığında Druidin kaynak kaydı da güncellenir.
+- test-recovery-v1286.cjs geçersiz seçimleri, çoklu sınıf sınırlarını, karşılaşma sonrasındaki kayıtları ve dinlenme zamanını sınar. Arayüz testlerine üç kontrol eklendi.
