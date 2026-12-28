@@ -67,13 +67,22 @@ const FieldMagic=(()=>{
   if(end>at)f.rows.push({id:'Produce Flame',name:'Alev oluştur',note:'Savaşta yakıldı.',start:Math.floor((end-600)/60),end:Math.floor(end/60),endSeconds:end%60,conc:false});
   c.fieldMagic=f
  }
- function cast(g,c,entry,method,note,approved,maxHP,success=true,targetIds=null){
+ function moveLight(g,c,carrier){
+  if(g.archived||g.encounter||!g.party.some(m=>m.character===c)||carrier!==''&&!Campaign.getMember(g,carrier))return false;
+  const f=state(c,g.clock,g.seconds),row=f.rows.find(r=>r.id==='Light');
+  if(!row)return false;
+  row.carrier=carrier;c.fieldMagic=f;
+  Campaign.log(g,'büyü','Işık · '+(Campaign.getMember(g,carrier)?.character.name||'Eşya grupta taşınmıyor'),c.name);
+  return true
+ }
+ function cast(g,c,entry,method,note,approved,maxHP,success=true,targetIds=null,carrier=''){
   if(g.archived||g.encounter||!g.party.some(m=>m.character===c)||!approved||!entry||!supported(entry.id)||!str(note))return {error:'ZE onayı, büyü ve sahne açıklaması gerekli.'};
   const d=entry.d,sp=specs[d.id],s=MixedCombat.state(c,maxHP),mode=modes(c,s,entry).find(x=>x.key===method),duration=sp.cast+(method==='ritual:0'?10:0);
   if(!mode||c.equipment&&typeof Equipment!=='undefined'&&Equipment.stats(c,c.equipment).untrained||s.hp<=0||s.death?.dead||CombatRules.flags([...s.manual,...s.effects.map(e=>e.label)]).incapacitated)return {error:'Hazırlanmış büyü, uygun hak ve bilinci açık büyücü gerekli.'};
   if(!MagicMaterials.ready(c,d.id))return {error:'Gerekli değerli malzeme yok: '+MagicMaterials.items[MagicMaterials.bySpell[d.id]].name};
   if(g.clock+duration>10_000_000)return {error:'Oyun saati sınırı aşıldı.'};
   const [kind,degree]=method.split(':');
+  if(d.id==='Light'&&carrier!==''&&!Campaign.getMember(g,carrier))return {error:'Geçerli bir taşıyıcı seç.'};
   let portable=[];
   if(sp.portable){const own=g.party.find(m=>m.character===c),keys=Array.isArray(targetIds)?targetIds:own?[own.id]:[],limit=d.id==='Longstrider'?Number(degree):1;
    if(!keys.length||keys.length>limit||keys.length!==new Set(keys).size||keys.some(id=>!CampaignEffects.validTarget(g,id,d.id)))return {error:'Geçerli, istekli hedefler gerekli. Büyü zırhı zırh giyene uygulanamaz.'};
@@ -84,6 +93,7 @@ const FieldMagic=(()=>{
   if(d.conc||duration>0){MixedCombat.drop(s);if(d.conc&&success)s.conc=d.id}
   const before=g.clock*60+(g.seconds||0);MagicMaterials.consume(c,d.id);g.clock+=duration;Campaign.expireTorches(g,before);if(c.campRest){c.campRest.prepAt=null;c.campRest.lastRestStamp=null;}
   const oldField=c.fieldMagic?.rows||[],f=state(c,g.clock,g.seconds);if(!d.conc&&oldField.some(r=>r.conc&&r.id===s.conc&&!f.rows.some(x=>x.id===r.id))){s.conc='';s.pending=0}if(d.conc||duration>0)f.rows=f.rows.filter(r=>!r.conc);if(sp.minutes&&success&&!sp.portable)f.rows=[...f.rows.filter(r=>r.id!==d.id),{id:d.id,name:d.tr,note:str(note),start:g.clock,end:g.clock+sp.minutes,endSeconds:g.seconds||0,conc:!!d.conc}];
+  if(d.id==='Light'&&success)f.rows.at(-1).carrier=carrier;
   if(d.id==='Find Familiar'&&success)f.familiar=str(note,100);
   c.fieldMagic=f;c.mixedCombat={...(c.mixedCombat||{}),...s};if(success)for(const m of portable)CampaignEffects.apply(g,m.character,d.id);for(const m of g.party){expire(g,m.character);if(typeof CampaignEffects!=='undefined')CampaignEffects.expire(g,m.character);if(typeof CampaignRecharge!=='undefined')CampaignRecharge.advance(g,m.character,before)}
   Campaign.log(g,'büyü',d.tr+' · '+mode.label+(duration?' · '+duration+' dk':'')+(sp.minutes&&success?' · süre '+sp.minutes+' dk':'')+(!success?' · Etki oluşmadı; bedel harcandı':'')+(portable.length?' · Hedefler: '+portable.map(m=>m.character.name).join(', '):'')+' · ZE: '+str(note),c.name);
@@ -91,5 +101,5 @@ const FieldMagic=(()=>{
  }
  function expire(g,c,endConc=false){if(!c.fieldMagic)return;const previous=Array.isArray(c.fieldMagic.rows)?c.fieldMagic.rows:[],f=state(c,g.clock,g.seconds);if(endConc)f.rows=f.rows.filter(r=>!r.conc);const lost=previous.find(r=>r.conc&&!f.rows.some(x=>x.id===r.id));if(lost&&c.mixedCombat?.conc===lost.id){c.mixedCombat.conc='';c.mixedCombat.pending=0}c.fieldMagic=f}
  function drop(g,c){const f=state(c,g.clock,g.seconds);if(!f.rows.some(r=>r.conc))return false;expire(g,c,true);Campaign.log(g,'büyü','Keşif konsantrasyonu sona erdi.',c.name);return true}
- return {flameRounds,captureFlame,specs,supported,entries,modes,state,remaining,cast,drop,expire};
+ return {moveLight,flameRounds,captureFlame,specs,supported,entries,modes,state,remaining,cast,drop,expire};
 })();
