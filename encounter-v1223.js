@@ -100,6 +100,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   for(const key of Object.keys(e.flameAllies||{})){
    if((e.flameAllies[key]-=rounds)<=0)delete e.flameAllies[key]
   }
+  if(e.objectLights?.length)e.objectLights=e.objectLights.filter(l=>(l.rounds-=rounds)>0);
   const before=e.lights.length;
   e.lights=e.lights.filter(l=>!l.fuel||(l.fuel-=rounds)>0);
   return before-e.lights.length
@@ -119,6 +120,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   if(!t?.map||!p||level===2)return e.scene.light;
   const flames=Object.keys(e.flameAllies||{});
   if(e.flameRounds>0)flames.push('self');
+  for(const l of e.objectLights||[])if(!flames.includes(l.carrier))flames.push(l.carrier);
   const sources=flames.length?[...e.lights,...flames.map(carrier=>({carrier,bright:20,outer:40}))]:e.lights;
   for(const l of sources){
    const origin=l.carrier?t.tokens[l.carrier]?.pos:l.pos;
@@ -186,6 +188,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   return found
  }
  const state=(o,enemyCount=3,allyCount=2)=>({
+  objectLights:(Array.isArray(o?.objectLights)?o.objectLights:[]).filter(l=>watchKeys.slice(0,allyCount+1).includes(l?.carrier)&&Number.isInteger(l.rounds)&&l.rounds>0&&l.rounds<=600).slice(0,5).map(({carrier,rounds})=>({carrier,rounds})),
   flameRecast:o?.flameRecast===true,
   flameAllies:Object.fromEntries(watchKeys.slice(1,allyCount+1).flatMap(key=>{
    const n=o?.flameAllies?.[key];return Number.isInteger(n)&&n>0&&n<=100?[[key,n]]:[]

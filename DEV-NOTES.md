@@ -530,3 +530,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Keşifte yakılan alev 10 dakika sürer. Savaş haritasında ışık, lider değişse bile büyüyü yapan karakterle hareket eder. Meşalenin yakıtı ayrı tutulur.
 - Savaşta yakılan veya yenilenen alev, karşılaşma tamamlandığında ya da grup geri çekildiğinde kalan süresiyle keşfe döner. İptal edilen karşılaşma kampanya saatini ve önceki alevi değiştirmez.
 - test-campaign-flame-v1290.cjs lider değişimini, yedekten dönüşü, yenilemeyi, iptali, meşaleyle birlikte kullanımı ve son saniyede başlayan savaşı sınar.
+
+## Dev.12.91 · Taşınan Işık büyüsü
+
+- Keşif büyüleri ekranında Işık uygulanan eşyanın taşıyıcısı seçilebilir. Etkin büyünün taşıyıcısını değiştirmek bir saatlik süreyi yenilemez. Eski kayıtlar taşıyıcı seçilene kadar haritada ışık vermez.
+- Karşılaşmada eşya taşıyıcıyla hareket eder. 20 ft parlak, 40 ft’ye kadar loş ışık verir. Meşale, Alev oluştur ve farklı büyücülerin ışıkları ayrı sürelerle çalışır.
+- test-campaign-light-v1291.cjs hareket, duvar, aktarım, yedek, süre sonu, iptal ve eski kayıtları sınar.
