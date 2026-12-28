@@ -536,3 +536,10 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Keşif büyüleri ekranında Işık uygulanan eşyanın taşıyıcısı seçilebilir. Etkin büyünün taşıyıcısını değiştirmek bir saatlik süreyi yenilemez. Eski kayıtlar taşıyıcı seçilene kadar haritada ışık vermez.
 - Karşılaşmada eşya taşıyıcıyla hareket eder. 20 ft parlak, 40 ft’ye kadar loş ışık verir. Meşale, Alev oluştur ve farklı büyücülerin ışıkları ayrı sürelerle çalışır.
 - test-campaign-light-v1291.cjs hareket, duvar, aktarım, yedek, süre sonu, iptal ve eski kayıtları sınar.
+
+## Dev.12.92 · Savaşta ışıklı eşya devri
+
+- Taktik haritada Işık büyüsü uygulanan eşya 5 ft içindeki uygun bir grup üyesine verilebilir. Oyun devir anında mesafeyi, görüşü ve iki karakterin durumunu yeniden kontrol eder. Bu işlem meşale devriyle aynı mesafe kuralını kullanır.
+- Her ışığın büyücüsü ve taşıyıcısı ayrı izlenir. Devir süreyi yenilemez. Tamamlanan savaşta ve geri çekilmede yeni taşıyıcı keşfe aktarılır. İptalde önceki taşıyıcı korunur.
+- Eski sürümde başlamış savaşlarda büyücüsü kayıtlı olmayan ışıklar çalışmaya devam eder. Bu ışıklar bir sonraki karşılaşmadan itibaren devredilebilir.
+- test-light-transfer-v1292.cjs ve üç yeni arayüz kontrolü devir sınırlarını, süreleri, iptali ve lider değişimini sınar.

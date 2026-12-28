@@ -939,6 +939,16 @@ const test=async(api)=>{
  await click('vgFieldCast');check('light assigned',a.character.fieldMagic.rows[0].carrier===b.id);
  get('vgMoveCarrier').value=a.id;await click('vgMoveLight');
  check('light moved',a.character.fieldMagic.rows[0].carrier===a.id);
+ const battle=K.startEncounter(g,'Geçit',a.id);api.campaignUI.configureBattle(g);
+ const ctx={campaign:true,lockedAllies:['ally1'],campStart:battle.startStamp};
+ api.open(battle.character,true,()=>{},ctx);
+ const stale=get('mbGiveLight0ally1'),state=battle.character.mixedCombat;
+ state.completion.tokens.ally1.pos=[18,18,0];await stale.onclick();
+ check('reject distant light handoff',state.encounter.objectLights[0].carrier==='self');
+ state.completion.tokens.ally1.pos=state.completion.tokens.self.pos.slice();
+ await click('mbNext');await click('mbGiveLight0ally1');
+ check('handoff keeps duration',state.encounter.objectLights[0].carrier==='ally1'&&state.encounter.objectLights[0].rounds===599);
+ K.endEncounter(g,'');check('light carrier committed',a.character.fieldMagic.rows[0].carrier===b.id);
  api.db.campaigns.pop();
  }
  return n;

@@ -74,6 +74,14 @@ const buildEncounter=(C,RX,S,CR)=>{
   }
   return drops
  }
+ function passLight(s,t,e,l,to,apply=false){
+  if(!t.map||!l?.caster||!e.objectLights.includes(l)||l.rounds<=0||l.carrier===to)return false;
+  if(!torchReady(s,t,l.carrier)||!torchReady(s,t,to))return false;
+  const a=t.tokens[l.carrier].pos,b=t.tokens[to].pos;
+  if(opaque(t,a)||opaque(t,b)||C.dist(a,b)>5||!C.lineOfSight(t,a,b))return false;
+  if(apply)l.carrier=to;
+  return true
+ }
  function torchMove(s,t,e,l,to,apply=false){
   if(!t.map||!e.lights.includes(l)||!l.fuel||to===l.carrier)return false;
   const ready=k=>torchReady(s,t,k);
@@ -188,7 +196,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   return found
  }
  const state=(o,enemyCount=3,allyCount=2)=>({
-  objectLights:(Array.isArray(o?.objectLights)?o.objectLights:[]).filter(l=>watchKeys.slice(0,allyCount+1).includes(l?.carrier)&&Number.isInteger(l.rounds)&&l.rounds>0&&l.rounds<=600).slice(0,5).map(({carrier,rounds})=>({carrier,rounds})),
+  objectLights:(Array.isArray(o?.objectLights)?o.objectLights:[]).filter(l=>watchKeys.slice(0,allyCount+1).includes(l?.carrier)&&Number.isInteger(l.rounds)&&l.rounds>0&&l.rounds<=600).slice(0,5).map(({caster,carrier,rounds})=>watchKeys.slice(0,allyCount+1).includes(caster)?{caster,carrier,rounds}:{carrier,rounds}),
   flameRecast:o?.flameRecast===true,
   flameAllies:Object.fromEntries(watchKeys.slice(1,allyCount+1).flatMap(key=>{
    const n=o?.flameAllies?.[key];return Number.isInteger(n)&&n>0&&n<=100?[[key,n]]:[]
@@ -420,7 +428,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   return {kind:'wait',reason:'Görüş veya menzil yok'};
  }
 
- return {dropTorches,torchReady,torchMove,torchCount,ignite,burn,lightState,lightAt,putLight,sensedScene,teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
+ return {passLight,dropTorches,torchReady,torchMove,torchCount,ignite,burn,lightState,lightAt,putLight,sensedScene,teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
 };
 const Encounter=typeof Completion!=='undefined'?buildEncounter(Completion,Reactions,SpellCombat,CombatRules):null;
 if(typeof module!=='undefined')module.exports=buildEncounter;

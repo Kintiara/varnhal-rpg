@@ -194,6 +194,15 @@ const Campaign=(()=>{
      if(Number.isInteger(fuel)&&fuel>1&&fuel<=600)ch.campTorchUntil=at+(fuel-1)*6;
      else delete ch.campTorchUntil
     };
+    // Each caster owns a separate field record, even when two items share a carrier.
+    const memberFor=key=>getMember(g,key==='self'?e.leader:e.allies.find(a=>a.key===key)?.id);
+    for(const light of Array.isArray(ms?.encounter?.objectLights)?ms.encounter.objectLights:[]){
+     const caster=memberFor(light?.caster),owner=memberFor(light?.carrier);
+     if(!caster||!owner)continue;
+     const rows=caster.character.fieldMagic?.rows;
+     const row=Array.isArray(rows)&&rows.find(r=>r?.id==='Light');
+     if(row&&row.carrier)row.carrier=owner.id
+    }
     saveTorch(m.character,'self');
     if(typeof FieldMagic!=='undefined')FieldMagic.captureFlame(m.character,ms?.encounter,at);
     for(const a of e.allies){const member=getMember(g,a.id);if(member)saveTorch(member.character,a.key)}
