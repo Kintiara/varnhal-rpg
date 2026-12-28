@@ -96,6 +96,7 @@ const buildEncounter=(C,RX,S,CR)=>{
  }
  function burn(e,rounds=1){
   if(!Number.isInteger(rounds)||rounds<1)return 0;
+  if(e.flameRounds)e.flameRounds=Math.max(0,e.flameRounds-rounds);
   const before=e.lights.length;
   e.lights=e.lights.filter(l=>!l.fuel||(l.fuel-=rounds)>0);
   return before-e.lights.length
@@ -113,7 +114,8 @@ const buildEncounter=(C,RX,S,CR)=>{
  function lightAt(t,e,p,s){
   let level=levelNames.indexOf(e.scene.light);
   if(!t?.map||!p||level===2)return e.scene.light;
-  for(const l of e.lights){
+  const sources=e.flameRounds>0?[...e.lights,{carrier:'self',bright:20,outer:40}]:e.lights;
+  for(const l of sources){
    const origin=l.carrier?t.tokens[l.carrier]?.pos:l.pos;
    if(!origin||opaque(t,origin)||opaque(t,p))continue;
    if(l.carrier&&s&&actor(s,t,l.carrier)?.effects?.some(x=>x.label==='Sürgünde'))continue;
@@ -178,7 +180,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   }
   return found
  }
- const state=(o,enemyCount=3,allyCount=2)=>({lights:lightState(o?.lights,enemyCount,allyCount),scene:sceneState(o?.scene),team:Object.fromEntries(watchKeys.slice(0,allyCount+1).map(k=>[k,teamState(o?.team?.[k],enemyCount)])),allies:Object.fromEntries(Array.from({length:allyCount},(_,i)=>'ally'+(i+1)).map(k=>[k,allyState(o?.allies?.[k])])),falls:Object.fromEntries(Array.from({length:allyCount},(_,i)=>'ally'+(i+1)).map(k=>[k,{pending:o?.falls?.[k]?.pending===true,feather:n(o?.falls?.[k]?.feather,0,10,0)}])),rows:Array.from({length:enemyCount},(_,i)=>{const x=o?.rows?.[i];return {profile:Object.hasOwn(profiles,x?.profile)?x.profile:'manual',acted:x?.acted===true,reactionUsed:x?.reactionUsed===true,turn:n(x?.turn,1,9999,1),watch:watchState(x?.watch)}})});
+ const state=(o,enemyCount=3,allyCount=2)=>({flameRounds:Number.isInteger(o?.flameRounds)&&o.flameRounds>0&&o.flameRounds<=100?o.flameRounds:0,lights:lightState(o?.lights,enemyCount,allyCount),scene:sceneState(o?.scene),team:Object.fromEntries(watchKeys.slice(0,allyCount+1).map(k=>[k,teamState(o?.team?.[k],enemyCount)])),allies:Object.fromEntries(Array.from({length:allyCount},(_,i)=>'ally'+(i+1)).map(k=>[k,allyState(o?.allies?.[k])])),falls:Object.fromEntries(Array.from({length:allyCount},(_,i)=>'ally'+(i+1)).map(k=>[k,{pending:o?.falls?.[k]?.pending===true,feather:n(o?.falls?.[k]?.feather,0,10,0)}])),rows:Array.from({length:enemyCount},(_,i)=>{const x=o?.rows?.[i];return {profile:Object.hasOwn(profiles,x?.profile)?x.profile:'manual',acted:x?.acted===true,reactionUsed:x?.reactionUsed===true,turn:n(x?.turn,1,9999,1),watch:watchState(x?.watch)}})});
  const profile=(e,i)=>profiles[e.rows[i]?.profile]||null;
  function assign(e,i,id){if(!e.rows[i]||id!=='manual'&&!Object.hasOwn(profiles,id))return false;e.lights=e.lights.filter(l=>l.carrier!=='enemy'+i);for(const w of Object.values(e.team))w.targets=w.targets.filter(x=>x!==i);e.rows[i]={profile:id,acted:false,reactionUsed:false,turn:1,watch:watchState(null)};return true}
  const remaining=(e,rx,i,degree)=>degree===0?Infinity:Math.max(0,(profile(e,i)?.slots[degree-1]||0)-(rx.castCounts[i]?.[degree]||0));
