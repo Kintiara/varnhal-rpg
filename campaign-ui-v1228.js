@@ -55,7 +55,8 @@ const CampaignUI=(()=>{
    const row=FieldMagic.state(m.character,g.clock,g.seconds).rows.find(r=>r.id==='Light');
    if(!row?.carrier)continue;
    const carrier=row.carrier===battle.leader?'self':battle.allies.find(a=>a.id===row.carrier)?.key;
-   if(carrier)en.objectLights.push({carrier,rounds:Math.min(600,Math.ceil(FieldMagic.remaining(row,g.clock,g.seconds)/6))})
+   const caster=m.id===battle.leader?'self':battle.allies.find(a=>a.id===m.id)?.key;
+   if(carrier&&caster)en.objectLights.push({caster,carrier,rounds:Math.min(600,Math.ceil(FieldMagic.remaining(row,g.clock,g.seconds)/6))})
   }
   resumeLight(c,'self');
   for(const a of battle.allies)resumeLight(K.getMember(g,a.id)?.character,a.key);
