@@ -517,3 +517,10 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Keşiften gelen Büyü Zırhı ve Uzun Adım etkileri, aynı raundaki ek oyuncu sıralarında erken sona ermez. Kahraman ve bağlı müttefikler için kalan süre kampanyadaki bitiş anından hesaplanır.
 - Açık bir kampanya karşılaşmasında eğitim ekranının raund sıfırlama düğmesi gösterilmez. Yeni karşılaşma kampanya masasından başlatılır.
 - test-campaign-duration-v1288.cjs aynı raundaki iki sırayı, bağlı müttefiki, elle ilerletilen raundu ve normal süreli etkileri sınar.
+
+## Dev.12.89 · Savaş atölyesinde Alev oluştur
+
+- Oyuncu bonus eylemle 100 raund süren bir ışık oluşturur. Aynı büyünün ateş fırlatma düğmesi eylem kullanır. İsabet ve hasar zarları mevcut büyü akışında çözülür. Atış iptal edilirse saldırı eylemi korunur.
+- Haritada ışık karakterle hareket eder. Parlak ışık 20 ft, loş ışık 40 ft sınırına ulaşır. Meşale yakıtı ayrı tutulur. Bu sürümde alev karşılaşma içinde takip edilir.
+- test-produce-flame-v1289.cjs ve dokuz arayüz kontrolü ışık, engel, süre, kritik, seviye, menzil ve iptal davranışlarını sınar.
+- Kural kaynağı https://www.dndbeyond.com/sources/dnd/br-2024/spell-descriptions#ProduceFlame

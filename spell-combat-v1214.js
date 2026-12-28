@@ -61,7 +61,7 @@ function clearConc(list){return list.filter(e=>!(e.conc&&e.source==='self'))}
 function hostile(s){return !!(s.attack||s.save!==undefined||s.auto||rules[s.id]?.save!==undefined||rules[s.id]&&!rules[s.id].benefit||s.condition&&!s.benefit)}
 async function resolve(s,ctx,roll){
  const rule=rules[s.id]||{},r={damage:0,hits:0,crits:0,parts:[],heal:0,temp:0,effect:null,logs:[],manual:false,cleanse:s.cleanse||[]};let success=true,crit=false,attackAC=ctx.ac,bonusUnused=Number.isInteger(ctx.damageBonus)?ctx.damageBonus:0,affinityUnused=Number.isInteger(ctx.affinityBonus)?ctx.affinityBonus:0;
- if(s.id==='Produce Flame'||s.id==='Divine Smite'){r.manual=true;return r}
+ if((s.id==='Produce Flame'&&!ctx.hurlFlame)||s.id==='Divine Smite'){r.manual=true;return r}
  const save=s.save??rule.save,slot=Math.max(s.level,ctx.slot||0),extra=Math.max(0,slot-s.level),scale=s.level===0?1+Number(ctx.level>=5)+Number(ctx.level>=11)+Number(ctx.level>=17):1;
  const dice=s.dice?[s.dice[0]*(s.id==='Eldritch Blast'?1:scale)+(s.up??scalable[s.id]??0)*extra,s.dice[1]]:null;
  async function take(f,n,label){const v=await roll(f,n,s.tr+' · '+label);if(v===null||!Array.isArray(v)||v.length!==n||v.some(x=>!Number.isInteger(x)||x<1||x>f))throw Error('cancel');r.logs.push(label+' ['+v.join(', ')+']');return v}
