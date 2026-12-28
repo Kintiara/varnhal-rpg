@@ -910,7 +910,7 @@ const test=async(api)=>{
  let cancel=true;
  api.dice.batch=async(d,n)=>{calls.push([d,n]);return d===20?Array(n).fill(20):cancel?null:Array(n).fill(2)};
  await click('mbFlameLight');
- check('flame light uses bonus only',state.action&&!state.bonus&&state.encounter.flameRounds===100&&!calls.length);
+ check('flame light uses bonus only',state.action&&!state.bonus&&state.encounter.flameRounds===100&&state.encounter.flameRecast&&!calls.length);
  change('mbDistance',65);await click('mbCast');
  check('flame out of range',state.action&&!calls.length);
  change('mbDistance',60);await click('mbCast');
