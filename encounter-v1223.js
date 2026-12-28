@@ -76,18 +76,17 @@ const buildEncounter=(C,RX,S,CR)=>{
  }
  function passLight(s,t,e,l,to,apply=false){
   if(!t.map||!l?.caster||!e.objectLights.includes(l)||l.rounds<=0||l.carrier===to)return false;
-  if(!torchReady(s,t,l.carrier)||!torchReady(s,t,to))return false;
-  const a=t.tokens[l.carrier].pos,b=t.tokens[to].pos;
-  if(opaque(t,a)||opaque(t,b)||C.dist(a,b)>5||!C.lineOfSight(t,a,b))return false;
-  if(apply)l.carrier=to;
-  return true
+  return moveLight(s,t,l,to,apply)
  }
  function torchMove(s,t,e,l,to,apply=false){
   if(!t.map||!e.lights.includes(l)||!l.fuel||to===l.carrier)return false;
+  return moveLight(s,t,l,to,apply,e.lights)
+ }
+ function moveLight(s,t,l,to,apply,exclusive=[]){
   const ready=k=>torchReady(s,t,k);
   if(l.carrier&&!ready(l.carrier))return false;
   const from=l.carrier?t.tokens[l.carrier].pos:l.pos;
-  if(opaque(t,from))return false;
+  if(!coord(from)||opaque(t,from))return false;
   let dest;
   if(to==='ground'){
    if(!l.carrier||from[2]!==0)return false;
@@ -98,7 +97,7 @@ const buildEncounter=(C,RX,S,CR)=>{
    if(C.dist(from,p)>5||opaque(t,p)||!C.lineOfSight(t,from,p))return false;
    dest={carrier:to}
   }
-  if(e.lights.some(a=>lightKey(a)===lightKey(dest)))return false;
+  if(exclusive.some(a=>lightKey(a)===lightKey(dest)))return false;
   if(apply){delete l.fallen;delete l.pos;delete l.carrier;Object.assign(l,dest)}
   return true
  }
@@ -128,8 +127,12 @@ const buildEncounter=(C,RX,S,CR)=>{
   if(!t?.map||!p||level===2)return e.scene.light;
   const flames=Object.keys(e.flameAllies||{});
   if(e.flameRounds>0)flames.push('self');
-  for(const l of e.objectLights||[])if(!flames.includes(l.carrier))flames.push(l.carrier);
-  const sources=flames.length?[...e.lights,...flames.map(carrier=>({carrier,bright:20,outer:40}))]:e.lights;
+  const sources=flames.length||e.objectLights?.length?[...e.lights]:e.lights;
+  for(const l of e.objectLights||[]){
+   if(l.pos)sources.push({pos:l.pos,bright:20,outer:40});
+   else if(!flames.includes(l.carrier))flames.push(l.carrier)
+  }
+  for(const carrier of flames)sources.push({carrier,bright:20,outer:40});
   for(const l of sources){
    const origin=l.carrier?t.tokens[l.carrier]?.pos:l.pos;
    if(!origin||opaque(t,origin)||opaque(t,p))continue;
@@ -195,8 +198,19 @@ const buildEncounter=(C,RX,S,CR)=>{
   }
   return found
  }
+ function objectLightState(rows,allyCount){
+  const keys=watchKeys.slice(0,allyCount+1);
+  return (Array.isArray(rows)?rows:[]).flatMap(l=>{
+   if(!Number.isInteger(l?.rounds)||l.rounds<1||l.rounds>600)return [];
+   const {caster,carrier,pos,rounds}=l;
+   if(keys.includes(carrier))return [keys.includes(caster)?{caster,carrier,rounds}:{carrier,rounds}];
+   if(!carrier&&keys.includes(caster)&&coord(pos)&&pos[2]===0&&[...pos].every(Number.isInteger))
+    return [{caster,pos:[...pos],rounds}];
+   return []
+  }).slice(0,5)
+ }
  const state=(o,enemyCount=3,allyCount=2)=>({
-  objectLights:(Array.isArray(o?.objectLights)?o.objectLights:[]).filter(l=>watchKeys.slice(0,allyCount+1).includes(l?.carrier)&&Number.isInteger(l.rounds)&&l.rounds>0&&l.rounds<=600).slice(0,5).map(({caster,carrier,rounds})=>watchKeys.slice(0,allyCount+1).includes(caster)?{caster,carrier,rounds}:{carrier,rounds}),
+  objectLights:objectLightState(o?.objectLights,allyCount),
   flameRecast:o?.flameRecast===true,
   flameAllies:Object.fromEntries(watchKeys.slice(1,allyCount+1).flatMap(key=>{
    const n=o?.flameAllies?.[key];return Number.isInteger(n)&&n>0&&n<=100?[[key,n]]:[]

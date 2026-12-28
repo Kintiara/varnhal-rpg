@@ -23,7 +23,7 @@ for(const result of ['İptal edildi','Geri çekilme']){
  const first=en.objectLights[0],second=en.objectLights[1];
  t.tokens.self.pos=[2,1,0];t.tokens.ally1.pos=[1,1,0];t.tokens.ally2.pos=[1,2,0];
  const give=k=>E.passLight(s,t,en,second,k,true);
- assert(!give('enemy0'));assert(!give('ally1'));assert(!give('ground'));
+ assert(!give('enemy0'));assert(!give('ally1'));t.tokens.ally1.pos[2]=1;assert(!give('ground'));t.tokens.ally1.pos[2]=0;
  t.map=false;assert(!give('self'));t.map=true;
  t.terrain['2,1']='wall';assert(!give('self'));delete t.terrain['2,1'];
  t.tokens.ally1.effects=[{label:'Sürgünde'}];assert(!give('self'));t.tokens.ally1.effects=[];
