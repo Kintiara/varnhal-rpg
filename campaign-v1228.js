@@ -195,6 +195,7 @@ const Campaign=(()=>{
      else delete ch.campTorchUntil
     };
     saveTorch(m.character,'self');
+    if(typeof FieldMagic!=='undefined')FieldMagic.captureFlame(m.character,ms?.encounter,at);
     for(const a of e.allies){const member=getMember(g,a.id);if(member)saveTorch(member.character,a.key)}
     CampaignEffects.capture(m.character,ms?.effects,ms?.supportMagic,'self',at);g.clock=Math.floor(at/60);g.seconds=at%60}
    if(ms?.completion?.tokens&&ms?.encounter?.allies)for(const a of e.allies){

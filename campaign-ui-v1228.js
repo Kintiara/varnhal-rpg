@@ -41,13 +41,17 @@ const CampaignUI=(()=>{
    token.effects=SpellCombat.effects([...(Array.isArray(old.manual)?old.manual:[]).filter(v=>typeof v==='string').map(label=>({label,spell:'Kampanya durumu:'+label,note:'Kampanyadan taşınan durum',source:'enemy',turns:0})),...CampaignEffects.effects(ch,CampaignEffects.stamp(g))]);Completion.syncAllyDeath(token);Object.assign(p,AllyParty.state({...p,regular:old.regular,pact:old.pact,spent:old.spent,relentlessUses:old.relentlessUses,rageRecoveryUsed:old.rageRecoveryUsed,metabolismUsed:old.metabolismUsed,smiteFree:old.completion?.smiteFree}));a.startRegular=p.regular.slice();a.startPact=p.pact;
   }
   for(const k of Completion.allyKeys(t).filter(k=>!battle.allies.some(a=>a.key===k))){const token=t.tokens[k];token.name='Boş yuva (ZE)';token.hp=0;token.death={...Completion.freshDeath(),dead:true,fail:3};Completion.syncAllyDeath(token)}
-  const resumeTorch=(ch,carrier)=>{
+  const resumeLight=(ch,carrier)=>{
+   if(!ch)return;
+   const rounds=FieldMagic.flameRounds(ch,g);
+   if(carrier==='self')en.flameRounds=rounds;
+   else if(rounds)en.flameAllies[carrier]=rounds;
    const until=ch?.campTorchUntil;
    if(Number.isInteger(until)&&until>battle.startStamp&&until<=battle.startStamp+3600)
     Encounter.putLight(t,en,{carrier,bright:20,outer:40,fuel:Math.ceil((until-battle.startStamp)/6)})
   };
-  resumeTorch(c,'self');
-  for(const a of battle.allies)resumeTorch(K.getMember(g,a.id)?.character,a.key);
+  resumeLight(c,'self');
+  for(const a of battle.allies)resumeLight(K.getMember(g,a.id)?.character,a.key);
   c.mixedCombat={...c.mixedCombat,...s};battle.configured=true;save();return true
  }
  function launch(g){if(!g.encounter||!configureBattle(g))return;openMixedCombat(g.encounter.character,false,()=>open(g.id,'battle'),{returnLabel:'Kampanya masasına dön',campaign:true,campStart:g.encounter.startStamp,lockedAllies:g.encounter.allies.map(a=>a.key)})}
@@ -104,7 +108,7 @@ const CampaignUI=(()=>{
    if(!hero)body=panel('Keşif büyüleri','<p>Önce gruba bir büyücü ekle ve etkin karakter yap.</p>'+btn('vgToParty','Gruba git'));
    else{const c=hero.character,entries=FieldMagic.entries(c,spellData,v=>Subclasses.spells(v)),f=FieldMagic.state(c,g.clock,g.seconds),materials=MagicMaterials.state(c),portable=CampaignEffects.rows(c,CampaignEffects.stamp(g));
     body=panel('Keşif ve ritüel · '+c.name,'<p>Bu panel keşif, etkileşim ve uzun süreli büyüleri ZE onayıyla kaydeder. Dünyaya etkisini ZE yorumlar; savaş büyüleri savaş masasında kullanılır.</p>'+select('vgFieldSpell','Büyü',[['','Büyü seç'],...entries.map(x=>[x.key,x.d.tr+(x.ritual?' · Ritüel':'')])],'')+'<div id="vgFieldModes"></div>'+area('vgFieldNote','ZE: Hedef / sonuç / anlatı')+select('vgFieldResult','Büyünün sonucu',[['success','Etki oluştu'],['failure','Büyü kullanıldı, etki oluşmadı']],'success')+'<label class="checkline"><input type="checkbox" id="vgFieldApprove"> ZE büyü koşullarını ve sonucu onayladı</label>'+btn('vgFieldCast','Büyüyü kaydet',ro||combat,true)+'<p>Ritüel 10 dakika ekler; uygun hazır büyüyü normal hakla da kullanabilirsin. Uzun kullanım ve ritüel önceki konsantrasyonu sonlandırır. Başarısız büyü de onaylanan bedeli harcar. Sadece modeldeki değerli malzemeler denetlenir. Büyü zırhı ve Uzun adım seçili grup üyelerine uygulanır, süreleri savaşa taşınır. Diğer keşif etkileri ZE yönetimindedir; tamamlanan savaş keşif konsantrasyonunu bitirir.</p>','campaign-wide')+
-    panel('Etkin keşif etkileri',portable.map(r=>'<div class="camp-entry"><h4>'+e(CampaignEffects.specs[r.id].label)+'</h4><small>'+Math.ceil((r.end-CampaignEffects.stamp(g))/60)+' dk kaldı · savaşta da etkin</small></div>').join('')+f.rows.map(r=>'<div class="camp-entry"><h4>'+e(r.name)+'</h4><small>'+durationText(FieldMagic.remaining(r,g.clock,g.seconds))+' kaldı'+(r.conc?' · Konsantrasyon':'')+'</small><p>'+e(r.note)+'</p></div>').join('')+(f.familiar?'<p>Tanıdık ruh: '+e(f.familiar)+'</p>':'')+(!portable.length&&!f.rows.length&&!f.familiar?'<p>Etkin keşif kaydı yok.</p>':'')+btn('vgFieldDrop','Konsantrasyonu bitir',ro||combat||!f.rows.some(r=>r.conc)))+
+    panel('Etkin keşif etkileri',portable.map(r=>'<div class="camp-entry"><h4>'+e(CampaignEffects.specs[r.id].label)+'</h4><small>'+Math.ceil((r.end-CampaignEffects.stamp(g))/60)+' dk kaldı · savaşta da etkin</small></div>').join('')+f.rows.map(r=>'<div class="camp-entry"><h4>'+e(r.name)+'</h4><small>'+durationText(FieldMagic.remaining(r,g.clock,g.seconds))+' kaldı'+(r.id==='Produce Flame'?' · Savaşta da etkin · 20 ft parlak, 40 ft’ye kadar loş ışık':'')+(r.conc?' · Konsantrasyon':'')+'</small><p>'+e(r.note)+'</p></div>').join('')+(f.familiar?'<p>Tanıdık ruh: '+e(f.familiar)+'</p>':'')+(!portable.length&&!f.rows.length&&!f.familiar?'<p>Etkin keşif kaydı yok.</p>':'')+btn('vgFieldDrop','Konsantrasyonu bitir',ro||combat||!f.rows.some(r=>r.conc)))+
     panel('Değerli büyü malzemeleri',Object.entries(MagicMaterials.items).map(([k,m])=>'<div class="camp-entry"><b>'+e(m.name)+'</b><p>'+materials[k]+' adet · '+m.gp+' altın asgari değer · '+(m.consumed?'Tüketilir':'Yeniden kullanılır')+'</p></div>').join('')+select('vgMat','Malzeme',Object.entries(MagicMaterials.items).map(([k,v])=>[k,v.name]),'incense')+input('vgMatQty','ZE ile ekle / çıkar','1','number','min="-999" max="999"')+btn('vgMatGrant','Malzeme kaydını güncelle',ro||combat)+'<p class="muted">ZE envantere ekler. Otomatik altın ödemesi yapılmaz.</p>');
    }
   }else if(tab==='prepare'){

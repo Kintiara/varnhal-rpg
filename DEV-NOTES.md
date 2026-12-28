@@ -524,3 +524,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Haritada ışık karakterle hareket eder. Parlak ışık 20 ft, loş ışık 40 ft sınırına ulaşır. Meşale yakıtı ayrı tutulur. Bu sürümde alev karşılaşma içinde takip edilir.
 - test-produce-flame-v1289.cjs ve dokuz arayüz kontrolü ışık, engel, süre, kritik, seviye, menzil ve iptal davranışlarını sınar.
 - Kural kaynağı https://www.dndbeyond.com/sources/dnd/br-2024/spell-descriptions#ProduceFlame
+
+## Dev.12.90 · Kampanyada Alev oluştur
+
+- Keşifte yakılan alev 10 dakika sürer. Savaş haritasında ışık, lider değişse bile büyüyü yapan karakterle hareket eder. Meşalenin yakıtı ayrı tutulur.
+- Savaşta yakılan veya yenilenen alev, karşılaşma tamamlandığında ya da grup geri çekildiğinde kalan süresiyle keşfe döner. İptal edilen karşılaşma kampanya saatini ve önceki alevi değiştirmez.
+- test-campaign-flame-v1290.cjs lider değişimini, yedekten dönüşü, yenilemeyi, iptali, meşaleyle birlikte kullanımı ve son saniyede başlayan savaşı sınar.

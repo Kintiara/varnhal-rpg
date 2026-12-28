@@ -35,7 +35,7 @@ const FieldMagic=(()=>{
  "Scrying":{minutes:10,cast:10},
  "True Seeing":{minutes:60,cast:0},
  "Invisibility":{minutes:60,cast:0},
- 'Light':{minutes:60,cast:0},'Mage Hand':{minutes:1,cast:0},'Minor Illusion':{minutes:1,cast:0},'Prestidigitation':{minutes:60,cast:0},
+ 'Produce Flame':{minutes:10,cast:0},'Light':{minutes:60,cast:0},'Mage Hand':{minutes:1,cast:0},'Minor Illusion':{minutes:1,cast:0},'Prestidigitation':{minutes:60,cast:0},
  'Dancing Lights':{minutes:1,cast:0},'Thaumaturgy':{minutes:1,cast:0},'Druidcraft':{minutes:0,cast:0},'Mending':{minutes:0,cast:1},
  'Guidance':{minutes:1,cast:0},'Resistance':{minutes:1,cast:0},'Detect Magic':{minutes:10,cast:0},'Find Familiar':{minutes:0,cast:60},
  'Speak with Animals':{minutes:10,cast:0},'Disguise Self':{minutes:60,cast:0},'Teleport':{minutes:0,cast:0},
@@ -55,6 +55,18 @@ const FieldMagic=(()=>{
   return Math.max(0,(row.end-clock)*60+offset-seconds)
  }
  function state(c,clock,seconds=0){const data=c.fieldMagic||{};return {rows:(Array.isArray(data.rows)?data.rows:[]).filter(r=>supported(r.id)&&Number.isSafeInteger(r.end)&&remaining(r,clock,seconds)>0&&typeof r.note==='string').slice(-30).map(r=>({...r})),familiar:str(data.familiar,100)}}
+ function flameRounds(c,g){
+  const row=state(c,g.clock,g.seconds).rows.find(r=>r.id==='Produce Flame');
+  return row?Math.min(100,Math.ceil(remaining(row,g.clock,g.seconds)/6)):0
+ }
+ function captureFlame(c,en,at){
+  // Keep the original absolute expiry unless the caster actually lit a new flame.
+  if(!en?.flameRecast||!Number.isInteger(en.flameRounds)||en.flameRounds<0||en.flameRounds>100)return;
+  const f=state(c,Math.floor(at/60),at%60),end=at+(en.flameRounds-1)*6;
+  f.rows=f.rows.filter(r=>r.id!=='Produce Flame');
+  if(end>at)f.rows.push({id:'Produce Flame',name:'Alev oluştur',note:'Savaşta yakıldı.',start:Math.floor((end-600)/60),end:Math.floor(end/60),endSeconds:end%60,conc:false});
+  c.fieldMagic=f
+ }
  function cast(g,c,entry,method,note,approved,maxHP,success=true,targetIds=null){
   if(g.archived||g.encounter||!g.party.some(m=>m.character===c)||!approved||!entry||!supported(entry.id)||!str(note))return {error:'ZE onayı, büyü ve sahne açıklaması gerekli.'};
   const d=entry.d,sp=specs[d.id],s=MixedCombat.state(c,maxHP),mode=modes(c,s,entry).find(x=>x.key===method),duration=sp.cast+(method==='ritual:0'?10:0);
@@ -79,5 +91,5 @@ const FieldMagic=(()=>{
  }
  function expire(g,c,endConc=false){if(!c.fieldMagic)return;const previous=Array.isArray(c.fieldMagic.rows)?c.fieldMagic.rows:[],f=state(c,g.clock,g.seconds);if(endConc)f.rows=f.rows.filter(r=>!r.conc);const lost=previous.find(r=>r.conc&&!f.rows.some(x=>x.id===r.id));if(lost&&c.mixedCombat?.conc===lost.id){c.mixedCombat.conc='';c.mixedCombat.pending=0}c.fieldMagic=f}
  function drop(g,c){const f=state(c,g.clock,g.seconds);if(!f.rows.some(r=>r.conc))return false;expire(g,c,true);Campaign.log(g,'büyü','Keşif konsantrasyonu sona erdi.',c.name);return true}
- return {specs,supported,entries,modes,state,remaining,cast,drop,expire};
+ return {flameRounds,captureFlame,specs,supported,entries,modes,state,remaining,cast,drop,expire};
 })();
