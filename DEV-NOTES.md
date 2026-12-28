@@ -543,3 +543,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Her ışığın büyücüsü ve taşıyıcısı ayrı izlenir. Devir süreyi yenilemez. Tamamlanan savaşta ve geri çekilmede yeni taşıyıcı keşfe aktarılır. İptalde önceki taşıyıcı korunur.
 - Eski sürümde başlamış savaşlarda büyücüsü kayıtlı olmayan ışıklar çalışmaya devam eder. Bu ışıklar bir sonraki karşılaşmadan itibaren devredilebilir.
 - test-light-transfer-v1292.cjs ve üç yeni arayüz kontrolü devir sınırlarını, süreleri, iptali ve lider değişimini sınar.
+
+## Dev.12.93 · Işıklı eşyayı yere bırakma ve alma
+
+- Taktik haritada ışıklı eşya taşıyıcının bulunduğu zemin karesine bırakılabilir. Işık o konumda kalır ve süresi işlemeye devam eder. Aynı karede birden fazla büyü birbirinden bağımsız yanabilir.
+- Uygun grup üyeleri 5 ft içinden eşyayı alabilir. Görüş, engel ve bilinç kontrolleri meşaleyle ortaktır. Karşılaşma sonunda yerde kalan ışığın taşıyıcısı temizlenir. İptalde önceki kayıt korunur. Envanter miktarları değişmez.
+- test-ground-light-v1293.cjs ve iki yeni arayüz kontrolü konumu, toplama sınırlarını, çakışan ışıkları, yedekten dönüşü ve karşılaşma sonunu sınar.

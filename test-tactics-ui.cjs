@@ -948,6 +948,11 @@ const test=async(api)=>{
  state.completion.tokens.ally1.pos=state.completion.tokens.self.pos.slice();
  await click('mbNext');await click('mbGiveLight0ally1');
  check('handoff keeps duration',state.encounter.objectLights[0].carrier==='ally1'&&state.encounter.objectLights[0].rounds===599);
+ await click('mbGiveLight0ground');
+ check('ground light controls',markup.includes('Yerde (')&&!markup.includes('mbGiveLight0ground')&&get('mbGiveLight0self'));
+ await click('mbGiveLight0self');
+ check('light collected',state.encounter.objectLights[0].carrier==='self'&&!state.encounter.objectLights[0].pos);
+ await click('mbGiveLight0ally1');
  K.endEncounter(g,'');check('light carrier committed',a.character.fieldMagic.rows[0].carrier===b.id);
  api.db.campaigns.pop();
  }

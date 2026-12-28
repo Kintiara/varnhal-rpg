@@ -198,10 +198,11 @@ const Campaign=(()=>{
     const memberFor=key=>getMember(g,key==='self'?e.leader:e.allies.find(a=>a.key===key)?.id);
     for(const light of Array.isArray(ms?.encounter?.objectLights)?ms.encounter.objectLights:[]){
      const caster=memberFor(light?.caster),owner=memberFor(light?.carrier);
-     if(!caster||!owner)continue;
+     const grounded=!light?.carrier&&Array.isArray(light?.pos)&&light.pos.length===3&&light.pos[2]===0&&[...light.pos].every(v=>Number.isInteger(v)&&v>=0&&v<=24);
+     if(!caster||(!owner&&!grounded))continue;
      const rows=caster.character.fieldMagic?.rows;
      const row=Array.isArray(rows)&&rows.find(r=>r?.id==='Light');
-     if(row&&row.carrier)row.carrier=owner.id
+     if(row&&row.carrier)row.carrier=grounded?'':owner.id
     }
     saveTorch(m.character,'self');
     if(typeof FieldMagic!=='undefined')FieldMagic.captureFlame(m.character,ms?.encounter,at);
