@@ -109,11 +109,19 @@ const buildCompletion=(M,B,S)=>{
  function setWindCarry(c,s,t,k,target,approved){if(!target||!windFocused(s,t,k)||!canWindCarry(c,s,t,k,target,approved))return false;clearWindCarry(s,t,k,target);const o=carryActor(s,t,target);o.effects=S.add(o.effects,{spell:carryMarker,label:'Rüzgârla taşınıyor',source:k==='self'?'self':'ally',...(k==='self'?{}:{casterKey:k}),note:'Keşiş ile birlikte taşınır; taşınma fırsat saldırısı tetiklemez.',clock:'endCaster',ticks:1,turns:0,dc:10});return true}
  function syncWindCarry(s,t){for(const target of carryActors(t)){const actor=carryActor(s,t,target);actor.effects=(actor.effects||[]).filter(e=>{if(e.spell!==carryMarker||carryNear(s,t,carryCaster(e),target)&&windFocused(s,t,carryCaster(e)))return true;passengerFall(s,t,target);return false})}}
  function pairedPosition(t,k,target,p,wallRun=false){const from=t.tokens[k].pos,other=t.tokens[target].pos,q=p.map((v,i)=>v+other[i]-from[i]);if(p[2]!==q[2]||q.some(x=>x<0||x>24)||!placeable(t,p,[k,target])||!placeable(t,q,[k,target])||wallRun&&p[2]>0&&(!wallAdjacent(t,p)||['wall','object','low'].includes(t.terrain[key(q)])))return null;return q}
- function pairedCost(t,k,target,to,budget,away,crawl,waterWalk,wallRun=false){
-  if(!pairedPosition(t,k,target,to,wallRun)||wallRun&&crawl)return Infinity;const from=t.tokens[k].pos,id=p=>p.join(','),costs=new Map([[id(from),0]]),queue=[{p:from,cost:0}];
-  while(queue.length){queue.sort((a,b)=>a.cost-b.cost);const {p,cost}=queue.shift();if(cost!==costs.get(id(p)))continue;if(id(p)===id(to))return cost;
-   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=wallRun?-1:0;dz<=(wallRun?1:0);dz++){if(!dx&&!dy&&!dz)continue;const q=[p[0]+dx,p[1]+dy,p[2]+dz];if(q.some(x=>x<0||x>24)||!pairedPosition(t,k,target,q,wallRun)||wallRun&&p[2]>0&&!wallAdjacent(t,p)||away&&dist(q,away)<dist(p,away))continue;const tr=q[2]?'':terrainAt(t,q),n=cost+(tr==='rough'||tr==='water'&&!waterWalk?10:5)+(crawl?5:0);if(n<=budget&&n<(costs.get(id(q))??Infinity)){costs.set(id(q),n);queue.push({p:q,cost:n})}}
-  }return Infinity;
+ function pairedCost(t,k,target,to,budget,away,crawl,waterWalk,wallRun=false,route=null){
+  if((to&&!pairedPosition(t,k,target,to,wallRun))||wallRun&&crawl)return Infinity;
+  const parents=route?new Map():null;
+  const from=t.tokens[k].pos,id=wallRun?p=>p.join(','):key,costs=new Map([[id(from),0]]),queue=[{p:from,cost:0}];
+  while(queue.length){queue.sort((a,b)=>a.cost-b.cost);const {p,cost}=queue.shift();if(cost!==costs.get(id(p)))continue;if(to&&id(p)===id(to)){
+    if(route)for(let step=p;step;step=parents.get(id(step)))route.unshift([...step]);
+    return cost
+   }
+   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)for(let dz=wallRun?-1:0;dz<=(wallRun?1:0);dz++){if(!dx&&!dy&&!dz)continue;const q=[p[0]+dx,p[1]+dy,p[2]+dz];if(q.some(x=>x<0||x>24)||!pairedPosition(t,k,target,q,wallRun)||wallRun&&p[2]>0&&!wallAdjacent(t,p)||away&&dist(q,away)<dist(p,away))continue;const tr=q[2]?'':terrainAt(t,q),n=cost+(tr==='rough'||tr==='water'&&!waterWalk?10:5)+(crawl?5:0);if(n<=budget&&n<(costs.get(id(q))??Infinity)){parents?.set(id(q),p);costs.set(id(q),n);queue.push({p:q,cost:n})}}
+  }
+  if(to)return Infinity;
+  costs.delete(id(from));
+  return costs
  }
  const wallAdjacent=(t,p)=>!['wall','object','low'].includes(t.terrain[key(p)])&&[[1,0],[-1,0],[0,1],[0,-1]].some(([dx,dy])=>t.terrain[key([p[0]+dx,p[1]+dy])]==='wall');
  // The map has five-foot coordinates; walls support only neighboring cells, never open air.
@@ -170,9 +178,9 @@ const buildCompletion=(M,B,S)=>{
   if(!t.map||!o||!enabledToken(t,k)||ctx.setup||o.pos[2]!==0)return null;
   const rules=movementRules(c,s,t,k,ctx);
   if(!rules)return new Map();
-  if(rules.passenger)return null;
   const budget=movementCap(c,s,t,k,ctx)-o.moved;
   if(budget<5)return new Map();
+  if(rules.passenger)return pairedCost(t,k,rules.passenger,null,budget,rules.away,rules.prone,rules.acro);
   return groundSearch(t,o.pos,null,k,k==='self'&&colossus(c,ctx),rules.away,rules.prone,rules.acro,null,budget)
  }
  function move(c,s,t,k,dest,ctx={},preview=null){if(!t.map||!t.tokens[k]||!enabledToken(t,k)||!Array.isArray(dest)||dest.length!==3||dest.some((x,i)=>!Number.isInteger(x)||x<0||x>24))return null;const p=coord(dest),o=t.tokens[k];if(ctx.setup){if(!placeable(t,p,[k]))return null;if(!preview)o.pos=p;return {cost:0}}
@@ -180,8 +188,9 @@ const buildCompletion=(M,B,S)=>{
   if(!rules)return null;
   const {away,sp,passenger,acro,prone}=rules,flying=p[2]>0||o.pos[2]>0,wallRun=flying&&!sp.fly&&acro&&ctx.climb;
   if(flying&&!sp.fly&&!wallRun&&!(sp.climb&&ctx.climb&&key(p)===key(o.pos)&&t.terrain[key(p)]==='wall'))return null;
-  const cap=movementCap(c,s,t,k,ctx,flying&&!wallRun?(sp.fly?'fly':'climb'):'ground'),budget=cap-o.moved,paired=passenger?pairedPosition(t,k,passenger,p,wallRun):null;if(passenger&&(!paired||flying&&!sp.fly&&!wallRun))return null;const cost=passenger?(flying&&sp.fly?dist(o.pos,p):pairedCost(t,k,passenger,p,budget,away,prone,acro,wallRun)):wallRun?acrobatCost(t,o.pos,p,k,budget,away,prone):flying&&sp.climb&&!sp.fly?dist(o.pos,p):pathCost(t,o.pos,p,k,k==='self'&&colossus(c,ctx),flying,away,prone&&!flying,acro,preview?.route);
+  const cap=movementCap(c,s,t,k,ctx,flying&&!wallRun?(sp.fly?'fly':'climb'):'ground'),budget=cap-o.moved,paired=passenger?pairedPosition(t,k,passenger,p,wallRun):null;if(passenger&&(!paired||flying&&!sp.fly&&!wallRun))return null;const cost=passenger?(flying&&sp.fly?dist(o.pos,p):pairedCost(t,k,passenger,p,budget,away,prone,acro,wallRun,wallRun?null:preview?.route)):wallRun?acrobatCost(t,o.pos,p,k,budget,away,prone):flying&&sp.climb&&!sp.fly?dist(o.pos,p):pathCost(t,o.pos,p,k,k==='self'&&colossus(c,ctx),flying,away,prone&&!flying,acro,preview?.route);
   if(preview){
+   if(passenger&&paired){preview.passenger=passenger;preview.paired=paired}
    preview.budget=Math.max(0,budget);
    if(Number.isFinite(cost))preview.cost=cost;
   }
