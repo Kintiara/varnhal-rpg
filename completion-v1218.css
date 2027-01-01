@@ -26,3 +26,8 @@
 .completion-board .cp-cell[data-light-source]::after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;color:#ffefad;font-size:17px;text-shadow:0 0 5px #ffa322,0 1px 2px #291703;pointer-events:none}
 .completion-board .cp-cell[data-light-source]:is(.friendly,.hostile,.rough,.water,.low)::after{inset:-2px -1px auto auto;font-size:11px;color:#fff4b9;background:#463219;border-radius:50%;width:11px;height:11px}
 .completion-board .cp-cell:focus-visible{outline:2px solid white;outline-offset:-2px}
+
+.completion-board .cp-cell[data-unseen]::before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,transparent 0 5px,#8291ad2b 5px 7px)}
+.completion-board .cp-cell[data-unseen]:not(.friendly,.hostile,.wall,.object){background-color:#121b29;border-color:#27344a}
+.completion-board .cp-cell[data-observer]{box-shadow:inset 0 0 0 2px #64e2ce}
+.completion-board .cp-cell[data-observer].selected{outline-offset:0}

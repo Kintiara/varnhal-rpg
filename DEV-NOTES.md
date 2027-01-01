@@ -555,3 +555,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - 25 × 25 haritada aydınlık, loş ve karanlık zeminler farklı renklerle görünür. Yıldızlar ışık kaynaklarını gösterir. Seçilen karenin ışık düzeyi açıklamada ve ekran okuyucu etiketinde yer alır.
 - Zemin aydınlatması açılıp kapatılabilir. Karakterlerin karanlık görüşünden bağımsızdır. Harita, ışık kaynaklarının konumlarını her çizimde bir kez belirler ve savaşın mesafe ve görüş kurallarını kullanır.
 - Altı yeni simüle arayüz kontrolü taşıyıcıları, duvarları, yerdeki ışığı, katman seçimini ve kare bilgisini sınar.
+
+## Dev.12.95 · Gözlemciye göre görüş önizlemesi
+
+- Taktik savaş alanında ortam ışığı ile seçili karakterin zemin görüşü arasında geçiş yapılabilir. Gözlemcinin karesi turkuaz çerçevelidir. Seçili karenin ortam ışığı ile gözlemcinin gördüğü düzey birlikte gösterilir.
+- Görüş önizlemesi gözcü ayarlarındaki menzili ve karanlık görüşünü kullanır. Duvarlar, yükseklik, körlük ve bilinç durumu hesaba katılır. Görüş dışındaki kaynak simgeleri kaldırılır. Karakter simgeleri görünür kalır. Bu özellik gizlenme zarlarını veya hedefleri değiştirmez.
+- test-sight-view-v1295.cjs ve dört arayüz kontrolü gözlemci seçimini, görüş engellerini ve ortam görünümüne dönüşü sınar.

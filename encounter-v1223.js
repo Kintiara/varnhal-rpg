@@ -159,12 +159,32 @@ const buildEncounter=(C,RX,S,CR)=>{
   if(!t?.map||!p||e.scene.light==='bright')return e.scene.light;
   return lightView(t,e,s).at(p)
  }
+ function perceived(light,distance,radius){
+  return radius>0&&distance<=radius?levelNames[Math.min(2,levelNames.indexOf(light)+1)]:light
+ }
+ // A ground preview only. No checks, hidden targets or combat state are changed.
+ function sightView(t,e,s,key,view){
+  const enemy=/^enemy[0-5]$/.test(key),w=enemy?e.rows[Number(key.slice(5))]?.watch:watchKeys.includes(key)?e.team[key]:null;
+  if(!t?.map||!w||!t.tokens[key])return null;
+  const unit=actor(s,t,key),origin=t.tokens[key].pos;
+  const labels=[...(unit?.effects||[]).map(x=>x.label),...(key==='self'?s.manual||[]:[])];
+  const unavailable=!unit||unit.hp<=0||labels.includes('Sürgünde')||CR.flags(labels).incapacitated;
+  const reason=unavailable?'inactive':labels.includes('Kör')?'blind':null;
+  const light=view||lightView(t,e,s);
+  function at(p){
+   if(reason)return reason;
+   const distance=C.dist(origin,p);
+   if(distance>w.range)return 'far';
+   if(opaque(t,p)||opaque(t,origin)||!C.lineOfSight(t,origin,p))return 'blocked';
+   return perceived(light.at(p),distance,w.darkvision)
+  }
+  return {at,range:w.range,darkvision:w.darkvision,origin}
+ }
  function sensedScene(s,t,e,w,from,to){
   if(!t?.map||!to||w?.sense!=='sight')return e.scene;
   const a=t.tokens[from]?.pos,b=t.tokens[to]?.pos;
   if(!a||!b)return e.scene;
-  const light=lightAt(t,e,b,s),improve=w.darkvision>0&&C.dist(a,b)<=w.darkvision;
-  return {...e.scene,light:improve?levelNames[Math.min(2,levelNames.indexOf(light)+1)]:light}
+  return {...e.scene,light:perceived(lightAt(t,e,b,s),C.dist(a,b),w.darkvision)}
  }
  function watchState(o){return {darkvision:validRadius(o?.darkvision)?o.darkvision:0,bonus:n(o?.bonus,-10,30,0),mode:['normal','adv','dis'].includes(o?.mode)?o.mode:'normal',sense:o?.sense==='hearing'?'hearing':'sight',range:n(o?.range,5,120,60),targets:[...new Set(Array.isArray(o?.targets)?o.targets.filter(k=>watchKeys.includes(k)):[])]}}
  function setWatch(e,i,o){if(!e.rows[i]||!o||!validRadius(o.darkvision??0)||!Number.isInteger(o.bonus)||o.bonus< -10||o.bonus>30||!Number.isInteger(o.range)||o.range<5||o.range>120||!['normal','adv','dis'].includes(o.mode)||!['sight','hearing'].includes(o.sense)||!Array.isArray(o.targets)||o.targets.some(k=>!watchKeys.includes(k)))return false;e.rows[i].watch=watchState(o);return true}
@@ -457,7 +477,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   return {kind:'wait',reason:'Görüş veya menzil yok'};
  }
 
- return {lightView,passLight,dropTorches,torchReady,torchMove,torchCount,ignite,burn,lightState,lightAt,putLight,sensedScene,teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
+ return {sightView,lightView,passLight,dropTorches,torchReady,torchMove,torchCount,ignite,burn,lightState,lightAt,putLight,sensedScene,teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
 };
 const Encounter=typeof Completion!=='undefined'?buildEncounter(Completion,Reactions,SpellCombat,CombatRules):null;
 if(typeof module!=='undefined')module.exports=buildEncounter;
