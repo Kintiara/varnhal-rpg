@@ -970,6 +970,10 @@ const test=async(api)=>{
  change('cpShowLight',false);check('overlay off',!cell(9,8).dataset.light&&!cell(18,16).dataset.lightSource);
  change('cpShowLight',true);check('overlay restored',cell(9,8).dataset.lightSource==='1');
  cell(4,8).onclick();check('selected ground level',markup.includes('Seçili zemin · Loş'));
+ change('cpObserver','self');check('observer origin',cell(9,8).dataset.observer==='true');
+ check('observer blocked',cell(13,7).dataset.light==='blocked'&&cell(13,7).dataset.unseen==='true');
+ check('observer hides occluded light',!cell(18,16).dataset.lightSource);
+ change('cpObserver','');check('return to ambient',cell(18,16).dataset.lightSource==='1');
  }
  return n;
 };
