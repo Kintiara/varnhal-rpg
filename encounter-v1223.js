@@ -122,27 +122,42 @@ const buildEncounter=(C,RX,S,CR)=>{
   return true
  }
  const opaque=(t,p)=>p[2]===0&&['wall','object'].includes(t.terrain[p[0]+','+p[1]]);
- function lightAt(t,e,p,s){
-  let level=levelNames.indexOf(e.scene.light);
-  if(!t?.map||!p||level===2)return e.scene.light;
-  const flames=Object.keys(e.flameAllies||{});
-  if(e.flameRounds>0)flames.push('self');
-  const sources=flames.length||e.objectLights?.length?[...e.lights]:e.lights;
-  for(const l of e.objectLights||[]){
-   if(l.pos)sources.push({pos:l.pos,bright:20,outer:40});
-   else if(!flames.includes(l.carrier))flames.push(l.carrier)
-  }
-  for(const carrier of flames)sources.push({carrier,bright:20,outer:40});
-  for(const l of sources){
+ // Resolve moving origins once for a board render. Rebuild after movement or expiry.
+ function lightView(t,e,s){
+  const sources=[],markers=new Map();
+  function add(l,label){
    const origin=l.carrier?t.tokens[l.carrier]?.pos:l.pos;
-   if(!origin||opaque(t,origin)||opaque(t,p))continue;
-   if(l.carrier&&s&&actor(s,t,l.carrier)?.effects?.some(x=>x.label==='Sürgünde'))continue;
-   const d=C.dist(origin,p);
-   if(d>l.outer||!C.lineOfSight(t,origin,p))continue;
-   if(l.bright>0&&d<=l.bright)return 'bright';
-   level=Math.max(level,1)
+   if(!origin||opaque(t,origin))return;
+   if(l.carrier&&s&&actor(s,t,l.carrier)?.effects?.some(x=>x.label==='Sürgünde'))return;
+   const key=origin[0]+','+origin[1];
+   if(!markers.has(key))markers.set(key,[]);
+   markers.get(key).push(label+(origin[2]?' ↑'+origin[2]*5+' ft':''));
+   sources.push({origin,bright:l.bright,outer:l.outer})
   }
-  return levelNames[level]
+  if(t?.map){
+   for(const l of e.lights)add(l,l.fuel?'Meşale':'Yerel ışık');
+   for(const l of e.objectLights||[])add({...l,bright:20,outer:40},l.pos?'Işık büyüsü (yerde)':'Işık büyüsü');
+   const flames=Object.keys(e.flameAllies||{});
+   if(e.flameRounds>0)flames.push('self');
+   for(const carrier of flames)add({carrier,bright:20,outer:40},'Alev oluştur')
+  }
+  const base=e.scene.light;
+  function at(p){
+   if(!t?.map||!p||base==='bright'||!sources.length||opaque(t,p))return base;
+   let level=base;
+   for(const l of sources){
+    const d=C.dist(l.origin,p);
+    if(d>l.outer||!C.lineOfSight(t,l.origin,p))continue;
+    if(l.bright>0&&d<=l.bright)return 'bright';
+    level='dim'
+   }
+   return level
+  }
+  return {at,markers}
+ }
+ function lightAt(t,e,p,s){
+  if(!t?.map||!p||e.scene.light==='bright')return e.scene.light;
+  return lightView(t,e,s).at(p)
  }
  function sensedScene(s,t,e,w,from,to){
   if(!t?.map||!to||w?.sense!=='sight')return e.scene;
@@ -442,7 +457,7 @@ const buildEncounter=(C,RX,S,CR)=>{
   return {kind:'wait',reason:'Görüş veya menzil yok'};
  }
 
- return {passLight,dropTorches,torchReady,torchMove,torchCount,ignite,burn,lightState,lightAt,putLight,sensedScene,teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
+ return {lightView,passLight,dropTorches,torchReady,torchMove,torchCount,ignite,burn,lightState,lightAt,putLight,sensedScene,teamState,sceneState,setTeamWatch,teamScore,teamDetect,canBasic,basicAction,canHide,npcHide,canFind,passiveFind,findEnemy,dodgeSave,dodgeAgainst,watchState,setWatch,passiveScore,canNotice,passiveDetect,hiddenActors,canSearch,searchHidden,profiles,standAlly,deathRoll,weaponTarget,hitAlly,allyProfiles,allyProfile,assignAlly,canAllyAct,allyPlan,allyAct,reactionPlan,lightPlan,monkPlan,cleaveEligible,nextAlly,state,profile,assign,remaining,canAct,canCast,canReact,commitReaction,commit,next,reset,coord,areaSpec,areaGeometry,areaTargets,markFall,falling,descendAlly,commitFeather,fallAlly,movement,decision};
 };
 const Encounter=typeof Completion!=='undefined'?buildEncounter(Completion,Reactions,SpellCombat,CombatRules):null;
 if(typeof module!=='undefined')module.exports=buildEncounter;
