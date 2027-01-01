@@ -574,3 +574,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Normal zemin hareketinin ara kareleri yeşil, bütçeyi aşan rota kesik turuncu çerçeveyle gösterilir. Uçuş, tırmanma ve birlikte taşıma için ara kare çizilmez. Önizleme hareket hakkı harcamaz.
 - Rota araması kalan en kısa mesafeyi kullanır. Eşit maliyetli seçeneklerde düz hatta yakın adımlara öncelik verir. 160 farklı test haritasında önceki hesapla aynı maliyetler doğrulandı.
 - test-move-preview-v1297.cjs ve üç yeni arayüz kontrolü engel, zorlu arazi, sürünme, yetki ve hareket bütçesini sınar.
+
+## Dev.12.98 · Erişilebilir hareket alanı
+
+- Taktik haritada “Ulaşılabilir zemin karelerini göster” seçeneği, kalan hareketle varılabilen kareleri yeşil noktalarla işaretler. Kare açıklamaları maliyeti ft cinsinden gösterir. Bu katman zemin aydınlatmasından bağımsızdır.
+- Hareket alanını tek geçişte hesaplayan arama, hedef önizlemesi ile aynı maliyet ve engel kurallarını kullanır. Havada, sahne düzenlerken veya başka bir karakteri taşırken bu görünüm kullanılamaz.
+- test-ground-range-v1298.cjs bir sahnede başlangıç dışındaki 624 kareyi tekil rota sonuçlarıyla karşılaştırır. Dört arayüz kontrolü de katmanları ve maliyet etiketlerini sınar.

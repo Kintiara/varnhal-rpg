@@ -978,6 +978,10 @@ const test=async(api)=>{
  check('observer blocked',cell(13,7).dataset.light==='blocked'&&cell(13,7).dataset.unseen==='true');
  check('observer hides occluded light',!cell(18,16).dataset.lightSource);
  change('cpObserver','');check('return to ambient',cell(18,16).dataset.lightSource==='1');
+ change('cpShowRange',true);check('reach costs',cell(8,8).dataset.moveCost==='5'&&cell(8,8)['aria-label'].includes('Hareket 5 ft'));
+ check('range excludes wall and far cell',!cell(12,8).dataset.moveCost&&!cell(0,8).dataset.moveCost);
+ change('cpShowLight',false);check('range independent',cell(8,8).dataset.moveCost==='5');
+ change('cpShowLight',true);change('cpShowRange',false);check('range off',!cell(8,8).dataset.moveCost);
  const board=get('cpBoardScroll');board.scrollLeft=122;board.scrollTop=58;
  cell(17,23).onclick();
  check('map scroll retained',get('cpBoardScroll').scrollLeft===122&&get('cpBoardScroll').scrollTop===58);
