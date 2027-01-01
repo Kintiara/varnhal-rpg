@@ -531,6 +531,11 @@ const test=async(api)=>{
  await click('mbNext');check('wall runner falls when ending turn aloft',c.mixedCombat.completion.fallPending===15);await click('cpSlowFall');check('Slow Fall lands wall runner safely',!c.mixedCombat.completion.fallPending&&!c.mixedCombat.completion.tokens.self.pos[2]&&!c.mixedCombat.reaction);
  // Dev.12.50: focused Step of the Wind transports willing ally with map movement.
  c=mk('Monk','v-shadow',10);api.board(c,[mk('Fighter','Champion',5)]);c.mixedCombat.completion.tokens.ally1.pos=[11,10,0];api.open(c,true,()=>{});change('mbWindFocus',true);change('mbWindCarry','ally1');check('carrier consent required before spending resources',get('mbStepWind').disabled);change('mbWindCarryApproved',true);await click('mbStepWind');check('focused wind applies ally carry marker',c.mixedCombat.spent['Monk:focus']===1&&c.mixedCombat.completion.tokens.ally1.effects.some(e=>e.spell==='ally-class-wind-carry'));
+ change('cpShowRange',true);change('cpX',9);change('cpY',10);
+ const pairedCell=(x,y)=>elements.find(el=>el.dataset.cpCell===x+','+y);
+ check('paired arrival',pairedCell(10,10).class.includes('cp-passenger')&&pairedCell(10,10)['aria-label'].includes('varış'));
+ check('paired cost',pairedCell(9,10).dataset.moveCost==='5');
+ change('cpShowRange',false);
  change('cpX',14);change('cpY',10);await click('cpMove');check('board moves carrier and passenger without passenger movement',c.mixedCombat.completion.tokens.self.pos[0]===14&&c.mixedCombat.completion.tokens.ally1.pos[0]===15&&c.mixedCombat.completion.tokens.ally1.moved===0);
  await click('mbNext');check('carrier turn end releases passenger',!c.mixedCombat.completion.tokens.ally1.effects.some(e=>e.spell==='ally-class-wind-carry'));
  // Dev.12.51: vertical paired path and independent pending falls.

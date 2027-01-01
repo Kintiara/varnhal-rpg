@@ -39,3 +39,5 @@
 .completion-board .cp-cell[data-move-cost]{position:relative}
 .completion-board .cp-cell[data-move-cost]::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 5px 17px,#89ffd7 0 2px,#133f39 2px 3px,transparent 3.5px)}
 .completion-board .cp-cell[data-move-cost][data-unseen]::before{background:radial-gradient(circle at 5px 17px,#89ffd7 0 2px,#133f39 2px 3px,transparent 3.5px),repeating-linear-gradient(135deg,transparent 0 5px,#8291ad2b 5px 7px)}
+
+.completion-board .cp-cell.cp-passenger{outline:2px dashed #d1a3ff;outline-offset:-3px}

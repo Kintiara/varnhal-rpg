@@ -580,3 +580,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Taktik haritada “Ulaşılabilir zemin karelerini göster” seçeneği, kalan hareketle varılabilen kareleri yeşil noktalarla işaretler. Kare açıklamaları maliyeti ft cinsinden gösterir. Bu katman zemin aydınlatmasından bağımsızdır.
 - Hareket alanını tek geçişte hesaplayan arama, hedef önizlemesi ile aynı maliyet ve engel kurallarını kullanır. Havada, sahne düzenlerken veya başka bir karakteri taşırken bu görünüm kullanılamaz.
 - test-ground-range-v1298.cjs bir sahnede başlangıç dışındaki 624 kareyi tekil rota sonuçlarıyla karşılaştırır. Dört arayüz kontrolü de katmanları ve maliyet etiketlerini sınar.
+
+## Dev.12.99 · Birlikte hareket alanı
+
+- Keşiş Rüzgâr Adımı ile bir müttefiki taşırken ulaşılabilir zemin kareleri iki karakterin geçişine göre belirlenir. İkinci karakterin varacağı kare mor kesik çerçeveyle ve koordinatlarıyla gösterilir.
+- Önizleme ve gerçek hareket aynı rota aramasını kullanır. Havada ve duvar koşusunda zemin rotası çizilmez.
+- test-paired-range-v1299.cjs iki karakterin birlikte hareketinde 99 hedefi, engelleri ve harcanan hareketi sınar. İki yeni arayüz kontrolü varış karesini ve maliyeti denetler.
