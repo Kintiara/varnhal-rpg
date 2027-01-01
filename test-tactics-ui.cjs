@@ -974,6 +974,18 @@ const test=async(api)=>{
  check('observer blocked',cell(13,7).dataset.light==='blocked'&&cell(13,7).dataset.unseen==='true');
  check('observer hides occluded light',!cell(18,16).dataset.lightSource);
  change('cpObserver','');check('return to ambient',cell(18,16).dataset.lightSource==='1');
+ const board=get('cpBoardScroll');board.scrollLeft=122;board.scrollTop=58;
+ cell(17,23).onclick();
+ check('map scroll retained',get('cpBoardScroll').scrollLeft===122&&get('cpBoardScroll').scrollTop===58);
+ check('one tab stop',elements.filter(e=>e.dataset.cpCell&&e.tabindex==='0').length===1&&cell(17,23)['aria-pressed']==='true');
+ let focus='',prevented=0;
+ for(const el of elements.filter(e=>e.dataset.cpCell))el.focus=()=>focus=el.dataset.cpCell;
+ const key=(x,y,key,ctrlKey=false)=>cell(x,y).onkeydown({key,ctrlKey,preventDefault(){prevented++}});
+ key(17,23,'ArrowDown');check('key focus only',focus==='17,24'&&cell(17,23)['aria-pressed']==='true');
+ key(17,24,'End');key(24,24,'ArrowRight');check('no row wrap',focus==='24,24');
+ key(24,24,'Home',true);key(0,0,'ArrowUp');check('board start',focus==='0,0');
+ key(0,0,'Tab');check('tab leaves board',prevented===5);
+ change('cpShowLight',false);check('scroll retained on toggle',get('cpBoardScroll').scrollTop===58);
  }
  return n;
 };
