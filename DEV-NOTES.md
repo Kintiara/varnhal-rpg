@@ -561,3 +561,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Taktik savaş alanında ortam ışığı ile seçili karakterin zemin görüşü arasında geçiş yapılabilir. Gözlemcinin karesi turkuaz çerçevelidir. Seçili karenin ortam ışığı ile gözlemcinin gördüğü düzey birlikte gösterilir.
 - Görüş önizlemesi gözcü ayarlarındaki menzili ve karanlık görüşünü kullanır. Duvarlar, yükseklik, körlük ve bilinç durumu hesaba katılır. Görüş dışındaki kaynak simgeleri kaldırılır. Karakter simgeleri görünür kalır. Bu özellik gizlenme zarlarını veya hedefleri değiştirmez.
 - test-sight-view-v1295.cjs ve dört arayüz kontrolü gözlemci seçimini, görüş engellerini ve ortam görünümüne dönüşü sınar.
+
+## Dev.12.96 · Taktik haritada klavye ve kaydırma
+
+- Kare seçildiğinde veya katmanlar değiştiğinde haritanın yatay ve dikey kaydırma konumu korunur.
+- Tab tuşu haritaya tek durakta girer. Yön tuşları odağı taşır, Enter veya boşluk seçim yapar. Home ve End satırın, Ctrl ile birlikte haritanın başına veya sonuna gider.
+- Yedi simüle arayüz kontrolü kaydırmayı, odak ve seçim ayrımını, kenarları ve Tab ile çıkışı sınar.
