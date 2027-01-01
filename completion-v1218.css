@@ -12,3 +12,17 @@
 .cp-cell.sacred-light{box-shadow:inset 0 0 0 2px #e2b45c}.cp-cell.sacred-dim{box-shadow:inset 0 0 0 1px #8b7545}
 
 .cp-cell.spell-area{box-shadow:inset 0 0 0 2px #f8bb52;background-color:#674822!important}.encounter-panel .stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* Keep terrain glyphs, team colors, selection outlines and spell borders visible. */
+.cp-light-key{margin:8px 0;align-items:center}
+.cp-light-key [data-light]::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;border:1px solid #ffffff42;vertical-align:middle}
+.cp-light-key [data-light=bright]::before{background:#98763d}
+.cp-light-key [data-light=dim]::before{background:#425572}
+.cp-light-key [data-light=dark]::before{background:#0d141e}
+.completion-board .cp-cell[data-light]{position:relative}
+.completion-board .cp-cell[data-light=bright]:not(.friendly,.hostile,.wall,.object){background-image:linear-gradient(#ffbf503b,#ffbf503b);border-color:#696043}
+.completion-board .cp-cell[data-light=dim]:not(.friendly,.hostile,.wall,.object){background-image:linear-gradient(#546daf42,#546daf42);border-color:#424f63}
+.completion-board .cp-cell[data-light=dark]:not(.friendly,.hostile,.wall,.object){background-image:linear-gradient(#050b1b94,#050b1b94);border-color:#253041}
+.completion-board .cp-cell[data-light-source]::after{content:"✦";position:absolute;inset:0;display:grid;place-items:center;color:#ffefad;font-size:17px;text-shadow:0 0 5px #ffa322,0 1px 2px #291703;pointer-events:none}
+.completion-board .cp-cell[data-light-source]:is(.friendly,.hostile,.rough,.water,.low)::after{inset:-2px -1px auto auto;font-size:11px;color:#fff4b9;background:#463219;border-radius:50%;width:11px;height:11px}
+.completion-board .cp-cell:focus-visible{outline:2px solid white;outline-offset:-2px}

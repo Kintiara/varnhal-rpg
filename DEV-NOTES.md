@@ -549,3 +549,9 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Taktik haritada ışıklı eşya taşıyıcının bulunduğu zemin karesine bırakılabilir. Işık o konumda kalır ve süresi işlemeye devam eder. Aynı karede birden fazla büyü birbirinden bağımsız yanabilir.
 - Uygun grup üyeleri 5 ft içinden eşyayı alabilir. Görüş, engel ve bilinç kontrolleri meşaleyle ortaktır. Karşılaşma sonunda yerde kalan ışığın taşıyıcısı temizlenir. İptalde önceki kayıt korunur. Envanter miktarları değişmez.
 - test-ground-light-v1293.cjs ve iki yeni arayüz kontrolü konumu, toplama sınırlarını, çakışan ışıkları, yedekten dönüşü ve karşılaşma sonunu sınar.
+
+## Dev.12.94 · Taktik haritada zemin aydınlatması
+
+- 25 × 25 haritada aydınlık, loş ve karanlık zeminler farklı renklerle görünür. Yıldızlar ışık kaynaklarını gösterir. Seçilen karenin ışık düzeyi açıklamada ve ekran okuyucu etiketinde yer alır.
+- Zemin aydınlatması açılıp kapatılabilir. Karakterlerin karanlık görüşünden bağımsızdır. Harita, ışık kaynaklarının konumlarını her çizimde bir kez belirler ve savaşın mesafe ve görüş kurallarını kullanır.
+- Altı yeni simüle arayüz kontrolü taşıyıcıları, duvarları, yerdeki ışığı, katman seçimini ve kare bilgisini sınar.
