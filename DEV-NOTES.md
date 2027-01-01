@@ -567,3 +567,10 @@ This work includes material from the System Reference Document 5.2.1 (“SRD 5.2
 - Kare seçildiğinde veya katmanlar değiştiğinde haritanın yatay ve dikey kaydırma konumu korunur.
 - Tab tuşu haritaya tek durakta girer. Yön tuşları odağı taşır, Enter veya boşluk seçim yapar. Home ve End satırın, Ctrl ile birlikte haritanın başına veya sonuna gider.
 - Yedi simüle arayüz kontrolü kaydırmayı, odak ve seçim ayrımını, kenarları ve Tab ile çıkışı sınar.
+
+## Dev.12.97 · Hareket önizlemesi
+
+- Taktik haritada seçilen hedefin mesafesi, hareket maliyeti, kullanılabilir ve kalan hareket gösterilir. Dolu, engelli ve erişilemeyen hedefler için işlemden önce açıklama görünür.
+- Normal zemin hareketinin ara kareleri yeşil, bütçeyi aşan rota kesik turuncu çerçeveyle gösterilir. Uçuş, tırmanma ve birlikte taşıma için ara kare çizilmez. Önizleme hareket hakkı harcamaz.
+- Rota araması kalan en kısa mesafeyi kullanır. Eşit maliyetli seçeneklerde düz hatta yakın adımlara öncelik verir. 160 farklı test haritasında önceki hesapla aynı maliyetler doğrulandı.
+- test-move-preview-v1297.cjs ve üç yeni arayüz kontrolü engel, zorlu arazi, sürünme, yetki ve hareket bütçesini sınar.

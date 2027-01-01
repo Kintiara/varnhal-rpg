@@ -970,6 +970,10 @@ const test=async(api)=>{
  change('cpShowLight',false);check('overlay off',!cell(9,8).dataset.light&&!cell(18,16).dataset.lightSource);
  change('cpShowLight',true);check('overlay restored',cell(9,8).dataset.lightSource==='1');
  cell(4,8).onclick();check('selected ground level',markup.includes('Seçili zemin · Loş'));
+ check('route and price',markup.includes('Maliyet 25 ft')&&cell(6,8).class.includes('cp-route'));
+ cell(0,8).onclick();check('out of budget preview',markup.includes('Hareket yetersiz')&&cell(6,8).class.includes('cp-route-excess'));
+ cell(12,8).onclick();check('wall movement preview',markup.includes('Kareye girilemiyor'));
+ cell(4,8).onclick();
  change('cpObserver','self');check('observer origin',cell(9,8).dataset.observer==='true');
  check('observer blocked',cell(13,7).dataset.light==='blocked'&&cell(13,7).dataset.unseen==='true');
  check('observer hides occluded light',!cell(18,16).dataset.lightSource);

@@ -129,16 +129,25 @@ const buildCompletion=(M,B,S)=>{
   }return Infinity;
  }
  function finishAcrobat(c,s,t,k,ctx={}){clearWindCarry(s,t,k);const o=t.tokens[k];if(!t.map||!o||!o.pos[2]||acrobatLevel(c,s,k)<9||speed(c,t,k,ctx).fly)return false;if(k==='self'){if(!t.fallPending)t.fallPending=o.pos[2]*5;return true}const f=s.encounter?.falls?.[k];if(!f||f.pending)return false;s.encounter.falls[k]={pending:true,feather:0};return true}
- function pathCost(t,from,to,k,ignore=false,fly=false,awayFrom=null,crawl=false,waterWalk=false){
+ function pathCost(t,from,to,k,ignore=false,fly=false,awayFrom=null,crawl=false,waterWalk=false,route=null){
    if(!placeable(t,to,[k]))return Infinity;
    // Shortest path on 5-ft board, respecting blocking terrain, creatures and difficult ground.
    if(fly){return dist(from,to)}
    if(from[2]!==0||to[2]!==0)return Infinity;
-   const start=key(from),end=key(to),costs=new Map([[start,0]]),todo=[[...from,0]];
-   while(todo.length){todo.sort((a,b)=>a[3]-b[3]);const [x,y,z,cost]=todo.shift(),p=[x,y,z];if(cost!==costs.get(key(p)))continue;if(key(p)===end)return cost;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){if(!dx&&!dy)continue;const q=[x+dx,y+dy,0];if(q[0]<0||q[0]>24||q[1]<0||q[1]>24||awayFrom&&dist(q,awayFrom)<dist(p,awayFrom))continue;const terrain=terrainAt(t,q);if(terrain==='wall'||terrain==='object'||terrain==='low'&&!ignore||occupied(t,q,[k]))continue;const nxt=cost+(terrain==='rough'&&!ignore||terrain==='water'&&!waterWalk?10:5)+(crawl?5:0);if(nxt<(costs.get(key(q))??Infinity)){costs.set(key(q),nxt);todo.push([...q,nxt])}}}
+   const previous=route?new Map():null,start=key(from),end=key(to),costs=new Map([[start,0]]),todo=[[...from,0]];
+   // A 5 ft step can reduce the maximum axis gap by at most one square.
+   const priority=p=>p[3]+5*Math.max(Math.abs(p[0]-to[0]),Math.abs(p[1]-to[1]));
+   const offset=p=>Math.abs((p[0]-from[0])*(to[1]-from[1])-(p[1]-from[1])*(to[0]-from[0]));
+   while(todo.length){
+    todo.sort((a,b)=>priority(a)-priority(b)||offset(a)-offset(b)||b[3]-a[3]);
+    const [x,y,z,cost]=todo.shift(),p=[x,y,z];if(cost!==costs.get(key(p)))continue;if(key(p)===end){
+     if(route)for(let step=p;step;step=previous.get(key(step)))route.unshift(step);
+     return cost
+   }
+   for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){if(!dx&&!dy)continue;const q=[x+dx,y+dy,0];if(q[0]<0||q[0]>24||q[1]<0||q[1]>24||awayFrom&&dist(q,awayFrom)<dist(p,awayFrom))continue;const terrain=terrainAt(t,q);if(terrain==='wall'||terrain==='object'||terrain==='low'&&!ignore||occupied(t,q,[k]))continue;const nxt=cost+(terrain==='rough'&&!ignore||terrain==='water'&&!waterWalk?10:5)+(crawl?5:0);if(nxt<(costs.get(key(q))??Infinity)){previous?.set(key(q),p);costs.set(key(q),nxt);todo.push([...q,nxt])}}}
    return Infinity;
  }
- function move(c,s,t,k,dest,ctx){if(!t.map||!enabledToken(t,k)||!Array.isArray(dest)||dest.some((x,i)=>!Number.isInteger(x)||x<0||x>24))return null;const p=coord(dest),o=t.tokens[k];if(ctx.setup){if(!placeable(t,p,[k]))return null;o.pos=p;return {cost:0}}
+ function move(c,s,t,k,dest,ctx={},preview=null){if(!t.map||!t.tokens[k]||!enabledToken(t,k)||!Array.isArray(dest)||dest.length!==3||dest.some((x,i)=>!Number.isInteger(x)||x<0||x>24))return null;const p=coord(dest),o=t.tokens[k];if(ctx.setup){if(!placeable(t,p,[k]))return null;if(!preview)o.pos=p;return {cost:0}}
   const hostile=k.startsWith('enemy'),gmActor=hostile||k.startsWith('ally');if(gmActor){if(!ctx.gmMove)return null}else if(!['self','companion','dragon'].includes(k)||s.hp<=0||ctx.incapacitated||k==='self'&&(t.fallPending||ctx.speedZero||ctx.overburdened))return null;
   if(k.startsWith('ally')&&(o.hp<=0||s.encounter?.falls?.[k]?.pending))return null;const effects=hostile?s.targets[Number(k.slice(5))]?.effects||[]:k==='self'?s.effects||[]:o.effects||[],labels=effects.map(e=>e.label);
   if(hostile&&S.dazed(s.targets[Number(k.slice(5))])&&s.encounter?.rows?.[Number(k.slice(5))]?.acted)return null;
@@ -147,7 +156,27 @@ const buildCompletion=(M,B,S)=>{
   const sp=speed(c,t,k,ctx),flying=p[2]>0||o.pos[2]>0;
   const passenger=windPassenger(s,t,k),acro=acrobat(c,s,k),wallRun=flying&&!sp.fly&&acro&&ctx.climb,prone=[...labels,...(k==='self'?s.manual||[]:[])].includes('Yere düşmüş');
   if(flying&&!sp.fly&&!wallRun&&!(sp.climb&&ctx.climb&&key(p)===key(o.pos)&&t.terrain[key(p)]==='wall'))return null;
-  const cap=movementCap(c,s,t,k,ctx,flying&&!wallRun?(sp.fly?'fly':'climb'):'ground'),budget=cap-o.moved,paired=passenger?pairedPosition(t,k,passenger,p,wallRun):null;if(passenger&&(!paired||flying&&!sp.fly&&!wallRun))return null;const cost=passenger?(flying&&sp.fly?dist(o.pos,p):pairedCost(t,k,passenger,p,budget,away,prone,acro,wallRun)):wallRun?acrobatCost(t,o.pos,p,k,budget,away,prone):flying&&sp.climb&&!sp.fly?dist(o.pos,p):pathCost(t,o.pos,p,k,k==='self'&&colossus(c,ctx),flying,away,prone&&!flying,acro);if(!Number.isFinite(cost)||cost>budget)return null;o.pos=p;o.moved+=cost;if(passenger)t.tokens[passenger].pos=paired;return {cost,...(passenger?{carried:passenger}:{})}
+  const cap=movementCap(c,s,t,k,ctx,flying&&!wallRun?(sp.fly?'fly':'climb'):'ground'),budget=cap-o.moved,paired=passenger?pairedPosition(t,k,passenger,p,wallRun):null;if(passenger&&(!paired||flying&&!sp.fly&&!wallRun))return null;const cost=passenger?(flying&&sp.fly?dist(o.pos,p):pairedCost(t,k,passenger,p,budget,away,prone,acro,wallRun)):wallRun?acrobatCost(t,o.pos,p,k,budget,away,prone):flying&&sp.climb&&!sp.fly?dist(o.pos,p):pathCost(t,o.pos,p,k,k==='self'&&colossus(c,ctx),flying,away,prone&&!flying,acro,preview?.route);
+  if(preview){
+   preview.budget=Math.max(0,budget);
+   if(Number.isFinite(cost))preview.cost=cost;
+  }
+  if(!Number.isFinite(cost)||cost>budget)return null;
+  if(preview)return {cost};
+  o.pos=p;o.moved+=cost;if(passenger)t.tokens[passenger].pos=paired;return {cost,...(passenger?{carried:passenger}:{})}
+ }
+ function movePreview(c,s,t,k,dest,ctx={}){
+  if(!t.map||!t.tokens[k]||!enabledToken(t,k))return null;
+  const plan={route:[],distance:dist(t.tokens[k].pos,dest)};
+  const result=move(c,s,t,k,dest,ctx,plan);
+  if(result)return {...plan,ok:true,cost:result.cost};
+  let reason='Hareket koşulları sağlanmıyor';
+  if(!ctx.setup&&!ctx.gmMove&&(k.startsWith('enemy')||k.startsWith('ally')))reason='ZE hareket izni gerekli';
+  else if(occupied(t,dest,[k]))reason='Kare dolu';
+  else if(!placeable(t,dest,[k]))reason='Kareye girilemiyor';
+  else if(plan.cost!=null&&plan.cost>plan.budget)reason='Hareket yetersiz';
+  else if(plan.budget!=null)reason='Geçilebilir rota yok';
+  return {...plan,ok:false,reason}
  }
  // Instinctive Pounce is voluntary, additional ground movement granted by the Rage bonus action.
  // Return the actual traversed route so the GM can decide which opportunity attacks to resolve.
@@ -291,7 +320,7 @@ const buildCompletion=(M,B,S)=>{
  function next(c,s,t,ctx){tickIce(t,'self');t.safeMove=0;if(t.sacredTurns>0&&--t.sacredTurns===0)t.sacred='';t.bladeStep=0;t.glamourLeft=0;t.glamourMoved=[];t.blessedUsed=false;t.cover=false;t.offhand=false;t.offhandUsed=false;t.runeUsed=false;t.veilLeft=0;t.veilMoved=[];t.companionLeft=0;t.dragon.acted=false;for(const [k,o] of Object.entries(t.tokens))if(!k.startsWith('enemy')&&!k.startsWith('ally')){o.moved=0;o.freeMoved=false}
   if(t.nimbus>0)--t.nimbus;if(t.wings>0&&--t.wings===0&&t.tokens.self.pos[2]>0&&!s.effects.some(e=>e.spell==='Fly'))t.fallPending=t.tokens.self.pos[2]*5;if(t.sanctuary&&(--t.sanctuary.turns<=0||ctx.incapacitated))t.sanctuary=null;if(t.dragon.turns>0)--t.dragon.turns;if(t.stolen&&--t.stolen.turns<=0)t.stolen=null;if(!ctx.moon&&t.moonOn)endMoon(s,t);syncDragon(s,t)}
  function rest(c,s,t,long){t.iceZones=[];t.sacredTurns=0;t.sacred='';next(c,s,t,{incapacitated:false,moon:false});t.sanctuary=null;t.nimbus=0;t.wings=0;t.fallPending=0;t.tokens.self.pos[2]=0;t.veilLeft=0;t.dragon.active=false;if(s.conc==='Summon Dragon')B.drop(s);if(long){for(const k of [...allyKeys(t),'companion','dragon'])t.tokens[k].temp=0;t.smiteFree=false;t.nimbusUsed=false;t.wingUsed=false;t.dragon.freeUsed=false;t.stealUsed=false;t.stolen=null;if(t.companionKnown)t.tokens.companion.hp=t.tokens.companion.max}}
- return {basicDashModes,basicDashBonus,resolveDexAreaSave,resolveItemSpell,canWindCarry,setWindCarry,clearWindCarry,windPassenger,syncWindCarry,acrobat,acrobatCost,finishAcrobat,canSlowFall,monkSpeed,movementCap,windJump,pouncePlan,commitPounce,withdrawPlan,commitWithdraw,dragonKnown,terrainAt,iceZone,tickIce,allyAC,allySpeed,allyMoveCap,allyKeys,freshDeath,dying,downed,syncAllyDeath,allyDeathSave,healToken,teleport,relocate,sacredAllowed,activateSacred,sacredBonus,safeStep,standEnemy,jump,push,pushFrom,followPush,healable,creatureHP,healCreature,preserveLife,channelTarget,syncForms,supportTargets,grantSupport,startGlamour,glamourMove,has,active,doctrines,doctrine,early,oathIds,styles,spellOptions,extraSpells,state,chooseLore,chooseStyle,knownStyles,styleHas,chooseBlessed,roll,bonus,dist,key,coord,enabledToken,placeable,lineOfSight,targetDistance,mapDistance,colossus,moonForms,moonForm,reach,speed,move,terrain,coverAt,inSanctuary,inAura,sanctuary,wings,wingAllowed,restoreWings,stopWings,fall,stand,nimbus,restoreNimbus,targetStart,holySave,smiteOptions,prepareHit,commitHit,potent,potentTemp,advancedMagic,useAdvancedMagic,startVeil,veilMove,portal,transform,endMoon,moonAttack,conjureCompanion,commandCompanion,petAttack,summon,syncDragon,dragonResist,dragonAttack,hurtAlly,hurtAllyParts,addItem,attune,useItem,steal,remoteHand,pledge,rite,addArchive,searchArchive,next,rest,spiritTypes};
+ return {basicDashModes,basicDashBonus,resolveDexAreaSave,resolveItemSpell,canWindCarry,setWindCarry,clearWindCarry,windPassenger,syncWindCarry,acrobat,acrobatCost,finishAcrobat,canSlowFall,monkSpeed,movementCap,windJump,pouncePlan,commitPounce,withdrawPlan,commitWithdraw,dragonKnown,terrainAt,iceZone,tickIce,allyAC,allySpeed,allyMoveCap,allyKeys,freshDeath,dying,downed,syncAllyDeath,allyDeathSave,healToken,teleport,relocate,sacredAllowed,activateSacred,sacredBonus,safeStep,standEnemy,jump,push,pushFrom,followPush,healable,creatureHP,healCreature,preserveLife,channelTarget,syncForms,supportTargets,grantSupport,startGlamour,glamourMove,has,active,doctrines,doctrine,early,oathIds,styles,spellOptions,extraSpells,state,chooseLore,chooseStyle,knownStyles,styleHas,chooseBlessed,roll,bonus,dist,key,coord,enabledToken,placeable,lineOfSight,targetDistance,mapDistance,colossus,moonForms,moonForm,reach,speed,move,movePreview,terrain,coverAt,inSanctuary,inAura,sanctuary,wings,wingAllowed,restoreWings,stopWings,fall,stand,nimbus,restoreNimbus,targetStart,holySave,smiteOptions,prepareHit,commitHit,potent,potentTemp,advancedMagic,useAdvancedMagic,startVeil,veilMove,portal,transform,endMoon,moonAttack,conjureCompanion,commandCompanion,petAttack,summon,syncDragon,dragonResist,dragonAttack,hurtAlly,hurtAllyParts,addItem,attune,useItem,steal,remoteHand,pledge,rite,addArchive,searchArchive,next,rest,spiritTypes};
 };
 const Completion=typeof Multiclass!=='undefined'?buildCompletion(Multiclass,MixedCombat,SpellCombat):null;
 if(typeof module!=='undefined')module.exports=buildCompletion;
